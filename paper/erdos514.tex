@@ -1,0 +1,193 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newcommand{\C}{\mathbb C}
+\newcommand{\R}{\mathbb R}
+\title{Alternating exponential counterexamples for Erd\H{o}s Problem 514(iii)}
+\author{Sven Hardy Benson\\\small Research note with AI assistance}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We give a self-contained classical construction of an entire function,
+algebraically transcendental over $\C[z]$, for which the quotient of its
+modulus by any positive power of its maximum modulus has lower limit zero
+along every continuous path escaping to infinity. A second construction
+defeats any prescribed divergent comparison function. The alternating
+exponential idea is adapted from the public note \cite{alternating};
+Hayman's earlier work \cite{hayman} supplies historical context, not an
+assumption of the argument. This note is not a kernel-verified proof.
+\end{abstract}
+
+\section{Statements}
+For an entire function $f$ and $r\ge0$, write
+$M_f(r)=\max_{|z|=r}|f(z)|$. A path to infinity means a continuous
+$\gamma:\R\to\C$ with $|\gamma(t)|\to+\infty$ as $t\to+\infty$.
+\begin{theorem}\label{thm:power}
+There exists an entire function $f$ algebraically transcendental over
+$\C[z]$ such that for every $\varepsilon>0$ and every path to infinity,
+\[
+\liminf_{t\to\infty}
+\frac{|f(\gamma(t))|}{M_f(|\gamma(t)|)^\varepsilon}=0.
+\]
+\end{theorem}
+\begin{theorem}\label{thm:phi}
+For each function $\Phi:\R\to\R$ satisfying
+$\Phi(u)\to+\infty$ as $u\to+\infty$, there exists an entire function $f$
+as in Theorem~\ref{thm:power} which additionally satisfies, on every path
+to infinity,
+\[
+\liminf_{t\to\infty}
+\frac{|f(\gamma(t))|}{\Phi(M_f(|\gamma(t)|))}=0.
+\]
+The quotient is considered on its eventually positive-denominator tail.
+\end{theorem}
+The order of quantifiers in the second theorem is essential:
+$f$ may depend on $\Phi$. No regularity of $\Phi$ is needed.
+
+\section{Construction and convergence}
+For integers $n\ge1$ put $r_n=n+1$, $c_n=n+1/2$ and $s_n=(-1)^{n+1}$.
+Let $\lambda_0=0$. For Theorem~\ref{thm:power} take
+\begin{equation}\label{eq:rec}
+\lambda_n=2n(n+1)(\lambda_{n-1}+n).
+\end{equation}
+For Theorem~\ref{thm:phi} take integers at least the right-hand side,
+with an additional condition specified below. In either case the coefficients
+strictly increase and $\lambda_n\ge 2n$.
+Set
+\[
+g_n(z)=\exp(\lambda_n(s_nz-c_n)),\qquad
+f(z)=\sum_{n=1}^\infty g_n(z).
+\]
+On $|z|\le R$, for $n\ge R$,
+\[
+|g_n(z)|=\exp(\lambda_n(s_n\operatorname{Re}z-c_n))
+\le e^{-\lambda_n/2}\le e^{-n}.
+\]
+The Weierstrass M-test and locally uniform convergence theorem for
+holomorphic functions show that $f$ is entire. The same estimate holds
+on the imaginary axis for every $n\ge1$, so
+\begin{equation}\label{eq:axis}
+|f(iy)|\le\sum_{n=1}^\infty e^{-n}=(e-1)^{-1}<1.
+\end{equation}
+Every summand is positive real on the real axis. Thus for $r\ge0$,
+\[
+M_f(r)\ge f(r)\ge e^{\lambda_1(r-c_1)}\longrightarrow+\infty.
+\]
+Compactness of each circle and continuity give the maximum, including at
+$r=0$. Evaluating at $s_nr_n$ also gives
+\begin{equation}\label{eq:peak}
+M_f(r_n)\ge e^{\lambda_n/2}.
+\end{equation}
+
+\section{Coefficient choice and barriers}
+Put $B_n=(n+1)e^{(n+1)\lambda_{n-1}}$. In the prescribed-comparison case,
+after choosing $\lambda_{n-1}$, choose $\lambda_n$ to satisfy the lower
+bound in \eqref{eq:rec} and
+\begin{equation}\label{eq:phi}
+\Phi(u)\ge nB_n \quad\text{for every }u\ge e^{\lambda_n/2}.
+\end{equation}
+The limit of $\Phi$ provides a threshold beyond which $\Phi(u)\ge nB_n$;
+the exponential eventually exceeds that threshold. The least qualifying
+positive integer is a well-defined choice. There is no circular dependence.
+
+For either sequence, the recurrence inequality yields
+\begin{equation}\label{eq:exp}
+e^{\lambda_n/(2n)}
+\ge e^{(n+1)\lambda_{n-1}}e^{n(n+1)}\ge n B_n,
+\end{equation}
+where the last inequality uses $e^x\ge 1+x$ for $x\ge0$.
+
+Suppose $|z|=r_n$ and $s_n\operatorname{Re}z\le0$. For $m<n$,
+monotonicity and $|\operatorname{Re}z|\le r_n$ give
+$|g_m(z)|\le e^{(n+1)\lambda_{n-1}}$. For $m=n$, $|g_n(z)|\le1$.
+For $m>n$, $c_m-r_n=m-n-1/2\ge1/2$ and $|g_m(z)|\le e^{-m}$.
+The tail sum is less than one. Therefore
+\begin{equation}\label{eq:barrier}
+|f(z)|\le (n-1)e^{(n+1)\lambda_{n-1}}+2\le B_n.
+\end{equation}
+This also covers $n=1$, when the prefix is empty.
+
+Fix $\varepsilon>0$. If $n\ge1/\varepsilon$, equations
+\eqref{eq:peak} and \eqref{eq:exp} give
+$M_f(r_n)^\varepsilon\ge e^{\lambda_n\varepsilon/2}
+\ge e^{\lambda_n/(2n)}\ge nB_n$.
+Hence on the opposite half-circle
+\[
+\frac{|f(z)|}{M_f(r_n)^\varepsilon}\le\frac1n.
+\]
+In the prescribed-comparison case, \eqref{eq:peak}, \eqref{eq:phi}
+and \eqref{eq:barrier} likewise imply
+$|f(z)|/\Phi(M_f(r_n))\le1/n$ there.
+
+\section{Every escaping path}
+Fix a path $\gamma$, a time $T$ and a tolerance $\eta>0$. Increase $T$
+if necessary until the denominator in the quotient under consideration
+is positive and greater than $1/\eta$ for every $t\ge T$.
+This is possible since $M_f(r)\to+\infty$ and, in the second case,
+$\Phi(u)\to+\infty$.
+
+If some $t\ge T$ has $\operatorname{Re}\gamma(t)=0$, then
+\eqref{eq:axis} makes the ratio less than $\eta$. Otherwise the continuous
+real function $\operatorname{Re}\gamma$ has a constant nonzero sign on
+$[T,\infty)$. Choose an arbitrarily large $n$ for which $s_n$ is the
+opposite sign, $r_n>|\gamma(T)|$, $1/n<\eta$ and, for a power comparison,
+$n\ge1/\varepsilon$. By the intermediate value theorem, the continuous
+function $|\gamma(t)|$ attains $r_n$ at some $t\ge T$.
+There the opposite-half-circle bound makes the ratio less than $\eta$.
+Thus for every tolerance there are arbitrarily late times with smaller
+ratio; eventual nonnegativity gives lower limit zero.
+No differentiability or monotonicity of the path is assumed.
+
+\section{Algebraic transcendence}
+For compatibility with Mathlib's \texttt{Polynomial.algebraPi}, it is
+not enough merely to show that $f$ is not a polynomial. Suppose a nonzero
+polynomial relation over $\C[z]$ holds:
+\[
+\sum_{j=0}^d p_j(z) f(z)^j=0,\qquad p_d\ne0.
+\]
+On the positive real axis, $f(r)>0$ and $f(r)\ge e^{\lambda_1(r-c_1)}$.
+Dividing by $f(r)^d$ gives
+\[
+p_d(r)=-\sum_{j<d}\frac{p_j(r)}{f(r)^{d-j}}.
+\]
+Every term on the right tends to zero, because exponential growth
+dominates all polynomial powers. For $d=0$ the sum is empty.
+But no nonzero polynomial tends to zero along the positive real axis:
+a nonzero constant has nonzero limit, while a positive-degree polynomial
+diverges in modulus by its leading term. This contradiction proves
+algebraic transcendence. Together with the preceding sections this
+completes both proofs.
+
+\section{Scope and formalization}
+Theorem~\ref{thm:power} refutes the universal positive-power assertion in
+part (iii) of Erd\H{o}s Problem 514 \cite{erdos}: a quotient tending to
+infinity cannot have lower limit zero. Theorem~\ref{thm:phi} refutes a
+universal divergent comparison chosen independently of $f$.
+The construction does not establish Hayman's specific finite-order
+property along asymptotic paths, settle parts (i) or (ii), or address
+the quantifier variant allowing an arbitrary comparison chosen after $f$.
+The earlier Lean reduction is imported from Formal Conjectures
+\cite{formal} via the supplied Palomar project. The new series,
+convergence, barrier and transcendence proof obligations have not been
+kernel-verified. No priority, independent review or institutional
+endorsement is claimed.
+
+\begin{thebibliography}{9}
+\bibitem{erdos} T. Bloom (maintainer), Erd\H{o}s Problem 514.
+\url{https://www.erdosproblems.com/514}.
+\bibitem{hayman} W. K. Hayman, On the growth of integral functions on
+asymptotic paths, J. Indian Math. Soc. (N.S.) 24 (1960), 251--264.
+\bibitem{haymanlingham} W. K. Hayman and E. F. Lingham, Research problems
+in function theory (2018), Problem 2.6.
+\url{https://arxiv.org/abs/1809.07200}.
+\bibitem{alternating} Public alternating-exponential note, April 28, 2026,
+GitHub repository yuta0x89/ErdosProblems.
+\href{https://github.com/yuta0x89/ErdosProblems/blob/main/notes/514/erdos_514_third_question_forum_note.tex}{Source note};
+\href{https://www.erdosproblems.com/forum/thread/514}{problem discussion}.
+\bibitem{formal} Formal Conjectures, Erd\H{o}s Problem 514,
+\href{https://github.com/google-deepmind/formal-conjectures/pull/8514}{PR 8514}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,20 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos514.not_exists_fast_path",
+    "Erdos514.parts_iii_of_hayman"
+  ],
+  "definition_names": [
+    "Erdos514.IsPathToInfinity",
+    "Erdos514.maxModulus",
+    "Erdos514.IsOfInfiniteOrder",
+    "Erdos514.HasFiniteOrderOnAsymptoticPaths"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
