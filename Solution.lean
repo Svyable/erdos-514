@@ -50,4 +50,18 @@ theorem prescribed_comparison :
             ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖) < η :=
   PrescribedComparison.prescribedComparison
 
+/-- No divergent comparison fixed independently of the entire function
+can force a fast path for every transcendental entire function. -/
+theorem not_exists_universal_comparison :
+    ¬ ∃ Φ : ℝ → ℝ, Tendsto Φ atTop atTop ∧
+      ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+        ∃ γ : ℝ → ℂ, IsPathToInfinity γ ∧
+          Tendsto (fun t => ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖)) atTop atTop := by
+  rintro ⟨Φ, hΦ, hall⟩
+  obtain ⟨f, ⟨hdiff, htrans, _, _⟩, hsmall⟩ := prescribed_comparison Φ hΦ
+  obtain ⟨γ, hγ, hlim⟩ := hall f hdiff htrans
+  obtain ⟨T, hT⟩ := eventually_atTop.1 (hlim.eventually_ge_atTop 1)
+  obtain ⟨t, ht, hlt⟩ := hsmall γ hγ 1 zero_lt_one T
+  exact (not_lt_of_ge (hT t ht)) hlt
+
 end Erdos514

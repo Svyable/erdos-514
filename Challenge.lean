@@ -75,4 +75,13 @@ theorem prescribed_comparison :
             ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖) < η := by
   sorry
 
+/-- No divergent comparison fixed independently of the entire function
+can force a fast path for every transcendental entire function. -/
+theorem not_exists_universal_comparison :
+    ¬ ∃ Φ : ℝ → ℝ, Tendsto Φ atTop atTop ∧
+      ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+        ∃ γ : ℝ → ℂ, IsPathToInfinity γ ∧
+          Tendsto (fun t => ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖)) atTop atTop := by
+  sorry
+
 end Erdos514

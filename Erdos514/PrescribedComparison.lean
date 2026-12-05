@@ -568,7 +568,7 @@ noncomputable def adaptedCoefficients (Φ : ℝ → ℝ) (hΦ : Tendsto Φ atTop
   | 0 => 0
   | n + 1 => Classical.choose (exists_next Φ hΦ n (adaptedCoefficients Φ hΦ n))
 
-noncomputable def adaptedSchedule (Φ : ℝ → ℝ) (hΦ : Tendsto Φ atTop atTop) :
+@[instance_reducible] noncomputable def adaptedSchedule (Φ : ℝ → ℝ) (hΦ : Tendsto Φ atTop atTop) :
     CoefficientSchedule where
   value := adaptedCoefficients Φ hΦ
   lower n := (Classical.choose_spec (exists_next Φ hΦ n (adaptedCoefficients Φ hΦ n))).1
@@ -576,7 +576,7 @@ noncomputable def adaptedSchedule (Φ : ℝ → ℝ) (hΦ : Tendsto Φ atTop atT
 /-- The witness defeats Φ as well as every positive power simultaneously. -/
 theorem prescribedComparison : PrescribedComparisonGoal := by
   intro Φ hΦ
-  letI : CoefficientSchedule := adaptedSchedule Φ hΦ
+  let : CoefficientSchedule := adaptedSchedule Φ hΦ
   refine ⟨counterexample, isUniversalPowerCounterexample, ?_⟩
   intro γ hγ η hη
   apply comparison_small_ratio Φ hΦ _ hγ hη

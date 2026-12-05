@@ -8,3 +8,5 @@ public import Solution
 #print axioms Erdos514.not_parts_iii
 
 #print axioms Erdos514.prescribed_comparison
+
+#print axioms Erdos514.not_exists_universal_comparison
