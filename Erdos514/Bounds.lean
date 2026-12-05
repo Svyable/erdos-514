@@ -103,7 +103,7 @@ def OnBarrier (n : ℕ) (z : ℂ) : Prop :=
 
 theorem prefix_term_bound {n i : ℕ} {z : ℂ} (hz : OnBarrier n z)
     (hi : i ≤ n) : ‖term i z‖ ≤ prefixBound n := by
-  rcases lt_or_eq_of_le hi with hlt | rfl
+  rcases lt_or_eq_of_le hi with hlt | heq
   · apply (norm_term_le_majorant hz.1.le i).trans
     rw [majorant, prefixBound, Real.exp_le_exp]
     have hc : (coefficient (i + 1) : ℝ) ≤ (coefficient n : ℝ) := by
@@ -114,7 +114,8 @@ theorem prefix_term_bound {n i : ℕ} {z : ℂ} (hz : OnBarrier n z)
             mul_le_mul_of_nonneg_left (by linarith [show (0 : ℝ) ≤ i by positivity])
               (by positivity)
       _ ≤ _ := mul_le_mul_of_nonneg_right hc (by unfold radius; positivity)
-  · apply le_trans _ (prefixBound_one n)
+  · subst i
+    apply le_trans _ (prefixBound_one n)
     rw [norm_term, ← Real.exp_zero, Real.exp_le_exp]
     have hs := hz.2
     by_cases h : n % 2 = 0 <;> simp [h] at hs ⊢ <;>
@@ -180,8 +181,8 @@ theorem barrier_small {n : ℕ} {z : ℂ} (hz : OnBarrier n z)
       maxModulus counterexample (radius n) ^ ε := by
     calc
       _ ≤ prefixBound n * Real.exp (((n : ℝ) + 1) * ((n : ℝ) + 2)) :=
-        mul_le_mul_of_nonneg_left (by linarith [Real.add_one_le_exp
-          (((n : ℝ) + 1) * ((n : ℝ) + 2))]) hP.le
+        mul_le_mul_of_nonneg_left (by simpa only [add_comm] using
+          Real.add_one_le_exp (((n : ℝ) + 1) * ((n : ℝ) + 2))) hP.le
       _ = Real.exp ((coefficient n : ℝ) * radius n +
           ((n : ℝ) + 1) * ((n : ℝ) + 2)) := by rw [prefixBound, Real.exp_add]
       _ ≤ Real.exp ((coefficient (n + 1) : ℝ) / 2 * ε) :=

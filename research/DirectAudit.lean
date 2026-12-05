@@ -9,3 +9,7 @@ import DirectProof
 #print axioms Erdos514.DirectConstruction.barrier_small
 
 #print axioms Erdos514.DirectConstruction.counterexample_small_ratio
+
+#print axioms Erdos514.DirectConstruction.transcendental_counterexample
+#print axioms Erdos514.DirectConstruction.directConstruction
+#print axioms Erdos514.DirectConstruction.not_parts_iii
