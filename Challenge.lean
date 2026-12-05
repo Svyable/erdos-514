@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.RingTheory.Algebraic.Defs
@@ -45,6 +47,13 @@ theorem parts_iii_of_hayman
     (hayman : ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
       Tendsto (maxModulus f) atTop atTop ∧ IsOfInfiniteOrder f ∧
       HasFiniteOrderOnAsymptoticPaths f) :
+    ¬ ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+      ∃ ε > (0 : ℝ), ∃ γ, IsPathToInfinity γ ∧
+        Tendsto (fun t ↦ ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop atTop := by
+  sorry
+
+/-- The unconditional negative answer to the power-comparison question. -/
+theorem not_parts_iii :
     ¬ ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
       ∃ ε > (0 : ℝ), ∃ γ, IsPathToInfinity γ ∧
         Tendsto (fun t ↦ ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop atTop := by

@@ -170,10 +170,16 @@ The construction does not establish Hayman's specific finite-order
 property along asymptotic paths, settle parts (i) or (ii), or address
 the quantifier variant allowing an arbitrary comparison chosen after $f$.
 The earlier Lean reduction is imported from Formal Conjectures
-\cite{formal} via the supplied Palomar project. The new series,
-convergence, barrier and transcendence proof obligations have not been
-kernel-verified. No priority, independent review or institutional
-endorsement is claimed.
+\cite{formal} via the supplied Palomar project. The direct Lean implementation follows the same construction with
+zero-based indexing and a slightly looser finite-prefix and geometric-tail
+bound. Its witness theorem is \texttt{DirectConstruction.directConstruction};
+the exact negative answer is \texttt{Erdos514.not\_parts\_iii} in
+\texttt{Solution.lean}. The formal transcendence argument uses little-$o$
+estimates to show that the leading term of any alleged polynomial relation
+dominates the sum of the other terms. Verification is recorded per commit
+by the repository's Lean, axiom-audit and independent Comparator checks.
+Theorem~\ref{thm:phi} remains classical only.
+No priority, independent review or institutional endorsement is claimed.
 
 \begin{thebibliography}{9}
 \bibitem{erdos} T. Bloom (maintainer), Erd\H{o}s Problem 514.

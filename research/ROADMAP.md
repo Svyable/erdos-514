@@ -1,18 +1,21 @@
-# Formalization roadmap
+# Proof map and scope
 
-The manuscript contains classical proofs, not a certified unconditional Lean result. The direct series is separate from the prior solution. No new theorem is admitted. Do not change the Comparator target until an actual proof exists.
+The direct proof implements the explicit counterexample in Theorem A of the manuscript. It does not invoke the Hayman existence theorem.
 
-| Stage | Proof obligation |
+| Stage | Declaration / module |
 | --- | --- |
-| 1 | Coefficient positivity, monotonicity and recurrence inequality; parity of signs |
-| 2 | Geometric summable majorant on bounded disks; locally uniform convergence; entire limit |
-| 3 | Positivity on the real axis, compact-circle maximum and divergence of maximum modulus |
-| 4 | Finite prefix, current term and geometric tail bounds; opposite semicircle estimate |
-| 5 | Intermediate value argument: every tail either meets the imaginary axis or lies in a fixed open half-plane; arbitrarily large radii of each parity |
-| 6 | Algebraic transcendence for Polynomial.algebraPi: rule out every nonzero polynomial relation via leading coefficient and real exponential growth |
-| 7 | Prove DirectConstructionGoal, then assemble the unconditional negative theorem |
-| 8 | Generalize the coefficient recurrence to least integers satisfying the prescribed comparison thresholds; prove PrescribedComparisonGoal |
+| Coefficients and convergence | `coefficient_ge`, `summable_terms`, `differentiable_counterexample` |
+| Imaginary-axis bound | `norm_counterexample_axis` |
+| Real growth and maximum modulus | `real_growth`, `maxModulus_tendsto`, `peak_lower` |
+| Opposite semicircle bounds | `barrier_upper`, `barrier_small` |
+| Geometry of every escaping path | `axis_or_semicircle`, `arbitrarily_small_on_path` |
+| All positive powers | `counterexample_small_ratio` |
+| Algebraic transcendence over ℂ[X] | `transcendental_counterexample` |
+| Explicit witness | `directConstruction : DirectConstructionGoal` |
+| Original statement | `Erdos514.not_parts_iii` in Solution.lean |
 
-Acceptance: pinned Mathlib; no custom axioms, unsafe proof shortcuts, or admitted lemmas in proof modules; build and axiom inspection; independent Comparator replay of the exact unconditional theorem against a matching challenge; document all dependencies and proof scope. Challenge is a specification only and intentionally admits its statements. The existing Comparator configuration certifies neither the direct series nor the new existence claim.
+All direct declarations are in the namespace `Erdos514.DirectConstruction` except the public statement wrapper. The construction uses the same integer recurrence as the paper and zero-based indices for summands. The Lean barrier bound uses a finite positive constant for the geometric tail instead of evaluating that sum exactly.
 
-Use the existing reduction as a regression test. A proof of the explicit witness's property, not merely the existence of an abstract function with that property, is the principal target. The broader comparison result must preserve its quantifier order. Do not claim Hayman's exact existential theorem follows from the direct construction.
+Acceptance gates: pinned Lean/Mathlib build, axiom audit of the witness and the exact negative theorem, and independent Comparator replay against the matching statement in Challenge.lean. Only the standard axioms propext, Classical.choice and Quot.sound are permitted. The source-only Challenge file contains intentional admissions and is not an imported dependency of Solution.lean. Check CI on the revision being assessed; authored proof code alone does not establish successful verification.
+
+Remaining scope: the classical arbitrary-prescribed-comparison extension (`PrescribedComparisonGoal`) is not formalized. Its quantifier order is distinct. The direct construction does not prove Hayman's exact existential theorem, the length-estimate question, or the positive first part of Erdős 514.

@@ -19,6 +19,18 @@ jobs:
           build: true
       - name: Check direct-construction candidate
         run: lake env lean research/DirectConstruction.lean
+      - name: Audit direct proof foundations
+        run: |
+          set -o pipefail
+          lake env lean research/DirectAudit.lean | tee direct-audit.txt
+          python3 - <<'PY'
+          import pathlib, re
+          s = pathlib.Path('direct-audit.txt').read_text()
+          groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
+          assert len(groups) == 10, s
+          for group in groups:
+              assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
+          PY
       - name: Inspect original proof axioms
         run: |
           set -o pipefail
@@ -28,7 +40,7 @@ jobs:
           import pathlib, re
           s = pathlib.Path('audit.txt').read_text()
           groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
-          assert len(groups) == 2, s
+          assert len(groups) == 3, s
           for group in groups:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
           PY
@@ -45,3 +57,20 @@ jobs:
         run: |
           pdflatex -halt-on-error -interaction=nonstopmode erdos514.tex
           pdflatex -halt-on-error -interaction=nonstopmode erdos514.tex
+  comparator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Enable sandbox
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Replay all three theorems with independent kernels
+        run: bash scripts/verify-comparator.sh
