@@ -35,8 +35,9 @@ theorem polynomial_littleO (p : ℂ[X]) :
   have hpow : (fun x : ℝ => (x : ℂ) ^ p.natDegree) =o[atTop]
       (fun x : ℝ => Real.exp (4 * x)) := by
     refine IsLittleO.of_bound fun c hc => ?_
-    filter_upwards [(Real.isLittleO_pow_exp_pos_mul_atTop p.natDegree
+    filter_upwards [(isLittleO_pow_exp_pos_mul_atTop p.natDegree
       (by norm_num : (0 : ℝ) < 4)).bound hc] with x hx
+    change ‖x ^ p.natDegree‖ ≤ c * ‖Real.exp (4 * x)‖ at hx
     simpa only [norm_pow, Complex.norm_real] using hx
   have hexp : (fun x : ℝ => Real.exp (4 * x)) =O[atTop]
       (fun x : ℝ => counterexample (x : ℂ)) := by
@@ -56,8 +57,8 @@ the sufficiently large positive real axis. -/
 theorem one_bigO_polynomial {p : ℂ[X]} (hp : p ≠ 0) :
     (fun _ : ℝ => (1 : ℂ)) =O[atTop] (fun x : ℝ => p.eval (x : ℂ)) := by
   have hdeg : (1 : ℂ[X]).degree ≤ p.degree := by
-    rw [Polynomial.degree_one]
-    exact Polynomial.degree_nonneg.mpr hp
+    rw [Polynomial.degree_one, Polynomial.degree_eq_natDegree hp]
+    exact_mod_cast Nat.zero_le p.natDegree
   have h := (Polynomial.isBigO_cobounded_of_degree_le hdeg).comp_tendsto real_coe_cobounded
   simpa only [Function.comp_def, Polynomial.eval_one] using h
 
@@ -113,10 +114,10 @@ theorem transcendental_counterexample : Transcendental ℂ[X] counterexample := 
     filter_upwards [hC, norm_counterexample_real_eventually_ge_one] with x hx hf
     have hpne : p.leadingCoeff.eval (x : ℂ) ≠ 0 := by
       intro h
-      simp [h] at hx
+      norm_num [h] at hx
     have hfne : counterexample (x : ℂ) ≠ 0 := by
       intro h
-      simp [h] at hf
+      norm_num [h] at hf
     exact norm_pos_iff.mpr (mul_ne_zero hpne (pow_ne_zero _ hfne))
   obtain ⟨x, hx⟩ := (hlower.eventuallyLT_norm_of_eventually_pos hpos).exists
   have heq := eq_neg_of_add_eq_zero_left (hrel x)
