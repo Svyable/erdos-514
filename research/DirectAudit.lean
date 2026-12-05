@@ -7,3 +7,5 @@ import DirectProof
 #print axioms Erdos514.DirectConstruction.maxModulus_tendsto
 #print axioms Erdos514.DirectConstruction.peak_lower
 #print axioms Erdos514.DirectConstruction.barrier_small
+
+#print axioms Erdos514.DirectConstruction.counterexample_small_ratio

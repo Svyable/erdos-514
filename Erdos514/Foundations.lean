@@ -41,8 +41,7 @@ theorem norm_term (n : ℕ) (z : ℂ) :
       Real.exp ((coefficient (n + 1) : ℝ) *
         ((if n % 2 = 0 then z.re else -z.re) - ((n : ℝ) + 3 / 2))) := by
   by_cases h : n % 2 = 0 <;>
-    norm_num [term, sign, h, Complex.norm_exp, Complex.mul_re, Complex.div_re] <;>
-    ring
+    norm_num [term, sign, h, Complex.norm_exp, Complex.mul_re, Complex.div_re]
 
 /-- Uniform positive majorant on a disk of radius R. -/
 noncomputable def majorant (R : ℝ) (n : ℕ) : ℝ :=
@@ -69,7 +68,7 @@ theorem majorant_tail {R : ℝ} {n : ℕ} (h : R ≤ (n : ℝ) + 1) :
 theorem summable_majorant (R : ℝ) : Summable (majorant R) := by
   obtain ⟨N, hN⟩ := exists_nat_ge R
   apply (summable_nat_add_iff N).mp
-  refine Real.summable_exp_neg_nat.of_nonneg_of_le (fun i => by positivity) ?_
+  refine Real.summable_exp_neg_nat.of_nonneg_of_le (fun i => by unfold majorant; positivity) ?_
   intro i
   have hcast : (N : ℝ) ≤ ((i + N : ℕ) : ℝ) := by exact_mod_cast (show N ≤ i + N by omega)
   apply (majorant_tail (by linarith [hN.trans hcast] : R ≤ ((i + N : ℕ) : ℝ) + 1)).trans
@@ -109,7 +108,7 @@ noncomputable def axisBound : ℝ := ∑' n : ℕ, majorant 0 n
 
 theorem axisBound_nonneg : 0 ≤ axisBound := by
   unfold axisBound
-  exact tsum_nonneg (fun _ => by positivity)
+  exact tsum_nonneg (fun _ => by unfold majorant; positivity)
 
 theorem norm_counterexample_axis {z : ℂ} (hz : z.re = 0) :
     ‖counterexample z‖ ≤ axisBound := by
