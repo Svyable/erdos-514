@@ -1,6 +1,10 @@
-import Erdos514.Bounds
+module
+
+public import Erdos514.Bounds
 
 /-! Assembly of the analytic and topological estimates. -/
+
+@[expose] public section
 
 open Filter
 open scoped Topology

@@ -1,5 +1,7 @@
-import Mathlib
-import Erdos514.Defs
+module
+
+public import Mathlib
+public import Erdos514.Defs
 
 /-!
 # The geometric obstruction, independent of the analytic construction.
@@ -8,6 +10,8 @@ Two opposite semicircle barriers above the starting radius of a path,
 together with an imaginary-axis barrier, force a small value. This lemma
 does not assume monotonicity, smoothness, or rectifiability of the path.
 -/
+
+@[expose] public section
 
 open Filter Set
 

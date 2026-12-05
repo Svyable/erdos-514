@@ -1,4 +1,6 @@
-import DirectProof
+module
+
+public import DirectProof
 
 #print axioms Erdos514.DirectConstruction.differentiable_counterexample
 #print axioms Erdos514.DirectConstruction.norm_counterexample_axis

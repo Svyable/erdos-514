@@ -1,4 +1,6 @@
-import Erdos514.SmallRatio
+module
+
+public import Erdos514.SmallRatio
 
 /-!
 # Algebraic transcendence and the unconditional negative answer
@@ -6,6 +8,8 @@ import Erdos514.SmallRatio
 Use the leading monomial asymptotics for polynomials over ℂ, rather than
 merely proving that the witness is not a polynomial function.
 -/
+
+@[expose] public section
 
 open Filter Polynomial Bornology Asymptotics
 open scoped Topology BigOperators

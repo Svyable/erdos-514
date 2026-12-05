@@ -1,12 +1,16 @@
-import Mathlib
-import Erdos514.DirectConstruction
+module
+
+public import Mathlib
+public import Erdos514.DirectConstruction
 
 /-!
 # Analytic foundations for the explicit witness
 
-Candidate proofs for coefficient growth, locally uniform convergence,
+Proofs for coefficient growth, locally uniform convergence,
 holomorphicity, and a uniform bound on the imaginary axis. No admissions.
 -/
+
+@[expose] public section
 
 open Filter Set
 open scoped BigOperators Topology

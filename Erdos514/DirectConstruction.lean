@@ -1,14 +1,17 @@
-import Mathlib
-import Erdos514.Defs
+module
+
+public import Mathlib
+public import Erdos514.Defs
 
 /-!
-# Direct alternating-exponential construction (work in progress)
+# Direct alternating-exponential construction
 
 The definitions encode the manuscript exactly, with zero-based indexing for
-the summands. The reduction at the end is a candidate proof. The main
-existence theorem is a proposition to establish, not an asserted theorem.
-This file is intentionally separate from the original Comparator solution.
+the summands. The predicate below is the precise target. The proof of that target is in
+Erdos514.Transcendence, and the public Comparator wrapper is in Solution.
 -/
+
+@[expose] public section
 
 open Filter Polynomial
 open scoped BigOperators

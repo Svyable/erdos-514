@@ -1,8 +1,10 @@
-import Erdos514.Foundations
-import Erdos514.PathBarrier
+module
 
-import Erdos514.Bounds
+public import Erdos514.Foundations
+public import Erdos514.PathBarrier
 
-import Erdos514.SmallRatio
+public import Erdos514.Bounds
 
-import Erdos514.Transcendence
+public import Erdos514.SmallRatio
+
+public import Erdos514.Transcendence

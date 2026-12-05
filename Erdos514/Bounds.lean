@@ -1,7 +1,11 @@
-import Erdos514.Foundations
-import Erdos514.PathBarrier
+module
+
+public import Erdos514.Foundations
+public import Erdos514.PathBarrier
 
 /-! Quantitative estimates for the explicit alternating exponential series. -/
+
+@[expose] public section
 
 open Filter Set Finset
 open scoped BigOperators Topology
