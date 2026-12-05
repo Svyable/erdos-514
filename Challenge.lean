@@ -50,4 +50,11 @@ theorem parts_iii_of_hayman
         Tendsto (fun t ↦ ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop atTop := by
   sorry
 
+/-- The unconditional negative answer to the power-comparison question. -/
+theorem not_parts_iii :
+    ¬ ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+      ∃ ε > (0 : ℝ), ∃ γ, IsPathToInfinity γ ∧
+        Tendsto (fun t ↦ ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop atTop := by
+  sorry
+
 end Erdos514

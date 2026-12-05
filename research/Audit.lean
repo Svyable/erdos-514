@@ -2,3 +2,5 @@ import Solution
 
 #print axioms Erdos514.not_exists_fast_path
 #print axioms Erdos514.parts_iii_of_hayman
+
+#print axioms Erdos514.not_parts_iii

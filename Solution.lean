@@ -1,6 +1,7 @@
 module
 
 public import Erdos514
+public import DirectProof
 
 @[expose] public section
 
@@ -24,5 +25,12 @@ theorem parts_iii_of_hayman
       ∃ ε > (0 : ℝ), ∃ γ, IsPathToInfinity γ ∧
         Tendsto (fun t ↦ ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop atTop :=
   FastPath.parts_iii_of_hayman hayman
+
+/-- The unconditional negative answer to the power-comparison question. -/
+theorem not_parts_iii :
+    ¬ ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+      ∃ ε > (0 : ℝ), ∃ γ, IsPathToInfinity γ ∧
+        Tendsto (fun t ↦ ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop atTop :=
+  DirectConstruction.not_parts_iii
 
 end Erdos514

@@ -177,12 +177,13 @@ theorem barrier_small {n : ℕ} {z : ℂ} (hz : OnBarrier n z)
       _ ≤ (((n : ℝ) + 2) * ((coefficient n : ℝ) + ((n : ℝ) + 1))) *
           (ε * ((n : ℝ) + 1)) := mul_le_mul_of_nonneg_left he (by positivity)
       _ = _ := by ring
+  have haux : 1 + ((n : ℝ) + 1) * ((n : ℝ) + 2) ≤ Real.exp (((n : ℝ) + 1) * ((n : ℝ) + 2)) := by
+    simpa only [add_comm] using (Real.add_one_le_exp (((n : ℝ) + 1) * ((n : ℝ) + 2)))
   have hD : prefixBound n * (1 + ((n : ℝ) + 1) * ((n : ℝ) + 2)) ≤
       maxModulus counterexample (radius n) ^ ε := by
     calc
       _ ≤ prefixBound n * Real.exp (((n : ℝ) + 1) * ((n : ℝ) + 2)) :=
-        mul_le_mul_of_nonneg_left (by simpa only [add_comm] using
-          Real.add_one_le_exp (((n : ℝ) + 1) * ((n : ℝ) + 2))) hP.le
+        mul_le_mul_of_nonneg_left haux hP.le
       _ = Real.exp ((coefficient n : ℝ) * radius n +
           ((n : ℝ) + 1) * ((n : ℝ) + 2)) := by rw [prefixBound, Real.exp_add]
       _ ≤ Real.exp ((coefficient (n + 1) : ℝ) / 2 * ε) :=
