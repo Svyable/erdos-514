@@ -1,0 +1,5 @@
+import DirectProof
+
+#print axioms Erdos514.DirectConstruction.differentiable_counterexample
+#print axioms Erdos514.DirectConstruction.norm_counterexample_axis
+#print axioms Erdos514.DirectConstruction.arbitrarily_small_on_path
