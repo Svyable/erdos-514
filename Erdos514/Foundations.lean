@@ -55,7 +55,7 @@ theorem norm_term_le_majorant {R : ℝ} {z : ℂ} (hz : ‖z‖ ≤ R) (n : ℕ)
   have h := abs_le.mp (Complex.abs_re_le_norm z)
   split <;> linarith
 
-theorem majorant_tail {R : ℝ} {n : ℕ} (h : R ≤ (n : ℝ)) :
+theorem majorant_tail {R : ℝ} {n : ℕ} (h : R ≤ (n : ℝ) + 1) :
     majorant R n ≤ Real.exp (-(n : ℝ) - 1) := by
   rw [majorant, Real.exp_le_exp]
   have hc : 2 * ((n : ℝ) + 1) ≤ (coefficient (n + 1) : ℝ) := by
@@ -72,7 +72,7 @@ theorem summable_majorant (R : ℝ) : Summable (majorant R) := by
   refine Real.summable_exp_neg_nat.of_nonneg_of_le (fun i => by positivity) ?_
   intro i
   have hcast : (N : ℝ) ≤ ((i + N : ℕ) : ℝ) := by exact_mod_cast (show N ≤ i + N by omega)
-  apply (majorant_tail (hN.trans hcast)).trans
+  apply (majorant_tail (by linarith [hN.trans hcast] : R ≤ ((i + N : ℕ) : ℝ) + 1)).trans
   apply Real.exp_le_exp.mpr
   push_cast
   linarith [show (0 : ℝ) ≤ N by positivity]
