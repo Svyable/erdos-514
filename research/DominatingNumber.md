@@ -155,3 +155,7 @@ classification, but that does not establish novelty.
   https://doi.org/10.1007/978-1-4020-5764-9_7
 - Repository adaptive theorem, proof and attribution:
   https://github.com/Svyable/erdos-514/pull/4
+
+## Direct analytic replacement (subsequent research)
+
+[LocalizedSectorEnvelope.md](LocalizedSectorEnvelope.md) proves the exact radial-envelope input by a Cauchy-integral construction in disjoint sectors. It removes the classical dependence on Hayman's original article for this classification. The contour lemma is not yet machine-verified; the two reductions in PR #7 passed their Lean/axiom audit. The proof is subject to independent mathematical review and priority checks.
