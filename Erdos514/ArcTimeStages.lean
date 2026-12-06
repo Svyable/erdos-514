@@ -92,9 +92,9 @@ theorem stages_agree {S : ℕ → ℝ} (hS : StrictMono S)
     have hle := hS.monotone hpq'
     have heq : S (p+1) = S q := le_antisymm hle (hq.1.trans hp.2)
     have hindex : p+1 = q := hS.injective heq
-    have ht : t = S (p+1) := le_antisymm hp.2 (by simpa only [heq] using hq.1)
-    rw [ht]
-    simpa only [← hindex] using hjoin p
+    have ht : t = S (p+1) := le_antisymm hp.2 (hle.trans hq.1)
+    rw [ht, ← hindex]
+    exact hjoin p
   rcases lt_trichotomy i j with h | h | h
   · exact hforward i j h hi hj
   · subst j; rfl
