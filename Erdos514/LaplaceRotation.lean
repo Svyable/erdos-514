@@ -70,10 +70,12 @@ theorem norm_arc_polynomialKernel (k : ℕ) (z : ℂ) {R : ℝ} (hR : 0 ≤ R)
         (z * phase u ^ (k + 1)) R := by
     unfold polynomialKernel kernel
     simp only [mul_pow]
-    congr 1
-    · ring
-    · congr 1
-      ring
+    have h : -((R : ℂ) ^ (k + 2) * phase u ^ (k + 2)) +
+        z * ((R : ℂ) ^ (k + 1) * phase u ^ (k + 1)) =
+        -(phase u ^ (k + 2)) * (R : ℂ) ^ (k + 1 + 1) +
+        z * phase u ^ (k + 1) * (R : ℂ) ^ (k + 1) := by ring
+    rw [h]
+    ring
   simp only [arcIntegrand, he, norm_mul, Complex.norm_real, Real.norm_of_nonneg hR,
     Complex.norm_I, norm_phase, norm_pow, one_pow, mul_one, one_mul,
     norm_kernel (k + 1) k _ _ hR]
@@ -100,10 +102,12 @@ theorem laplace_rotate (k : ℕ) (z : ℂ) {θ α : ℝ}
     rw [ray_polynomialKernel]
     simp
   have hb : IntegrableOn (rayIntegrand (polynomialKernel k z) (phase θ)) (Ioi 0) := by
-    convert (kernel_integrable (k + 1) k (hc.trans_le hend)
-      (z * phase θ ^ (k + 1))).const_mul (phase θ ^ (k + 1)) using 1
-    funext t
-    exact ray_polynomialKernel k z (phase θ) t
+    have he : rayIntegrand (polynomialKernel k z) (phase θ) =
+        fun t => phase θ ^ (k + 1) * kernel (k + 1) k (phase θ ^ (k + 2))
+          (z * phase θ ^ (k + 1)) t := funext (ray_polynomialKernel k z (phase θ))
+    rw [he]
+    exact (kernel_integrable (k + 1) k (hc.trans_le hend)
+      (z * phase θ ^ (k + 1))).const_mul _
   have hclose : ∀ ε : ℝ, 0 < ε → ∀ᶠ R : ℝ in atTop,
       ∀ u ∈ uIcc 0 θ, ‖arcIntegrand (polynomialKernel k z) R u‖ ≤ ε := by
     intro ε hε
@@ -145,8 +149,6 @@ theorem kernel_real (k m : ℕ) (x t : ℝ) :
     kernel k m 1 (x : ℂ) t = (majorant k m 1 x t : ℂ) := by
   unfold kernel majorant
   push_cast
-  rw [Complex.ofReal_exp]
-  ring_nf
 
 /-- Every interval [1,b] with b ≤ x contributes at least b^(k+1)-1.
 This lower bound diverges with k for any fixed b>1. -/
@@ -186,12 +188,10 @@ theorem spike_peak_lower (k : ℕ) {x b : ℝ} (hb : 1 ≤ b) (hbx : b ≤ x) :
   have hf : spike k (x : ℂ) = ((∫ t in Ioi (0 : ℝ), f t) : ℂ) := by
     unfold spike laplace
     simp_rw [kernel_real]
-    rw [integral_complex_ofReal]
-    dsimp [f]
-    rw [integral_const_mul]
-    push_cast
-    rfl
-  rw [hf, Complex.norm_real, Real.norm_eq_abs]
+    simp only [integral_complex_ofReal, f, integral_const_mul, Complex.ofReal_mul,
+      Complex.ofReal_add, Complex.ofReal_natCast, Complex.ofReal_one]
+  rw [hf]
+  simp only [integral_complex_ofReal, Complex.norm_real, Real.norm_eq_abs]
   exact hbound.trans (hrestrict.trans (le_abs_self _))
 
 theorem spike_peak_tendsto {x : ℝ} (hx : 1 < x) :
