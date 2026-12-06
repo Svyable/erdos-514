@@ -96,10 +96,12 @@ theorem recurrence_majorant {S R E : ℕ → ℝ} {A C K Q B : ℝ}
         add_le_add (mul_le_mul_of_nonneg_left ih hA)
           (mul_le_mul_of_nonneg_left (hR n) hC)
       _ ≤ A * (B * Q ^ n * E n) + (C * K) * (B * Q ^ n * E n) := by
-        apply add_le_add_left
-        rw [mul_assoc C K]
-        apply mul_le_mul_of_nonneg_left _ (mul_nonneg hC hK)
-        exact le_mul_of_one_le_left hEn hBQ
+        have hforce : C * (K * E n) ≤ (C * K) * (B * Q ^ n * E n) := by
+          calc
+            C * (K * E n) = (C * K) * E n := by ring
+            _ ≤ (C * K) * (B * Q ^ n * E n) :=
+              mul_le_mul_of_nonneg_left (le_mul_of_one_le_left hEn hBQ) (mul_nonneg hC hK)
+        exact add_le_add le_rfl hforce
       _ = (A + C * K) * (B * Q ^ n * E n) := by ring
       _ ≤ Q * (B * Q ^ n * E n) := mul_le_mul_of_nonneg_right hAQ hbase
       _ = B * Q ^ (n+1) * E n := by rw [pow_succ]; ring
