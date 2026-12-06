@@ -251,7 +251,7 @@ additional Comparator targets. Consult the current CI evidence.
 
 \section{A cardinality classification: structured proof}
 \label{sec:cardinal}
-We record the proposed extension of the comparison problem in a
+We record the cardinality extension of the comparison problem in a
 hierarchically structured form, inspired by Leslie Lamport's approach
 to mathematical proofs. Each numbered claim has an explicit
 justification; the dependency on the original superpolynomial path
@@ -435,7 +435,7 @@ on an unbounded sequence of times and the denominator diverges,
 giving lower limit zero. Otherwise use the path bound
 $|f(\gamma(t))|\le e^{|\gamma(t)|^C}$ eventually.
 For the infinitely many good $n$, continuity and escape provide
-times $t_n$ with $|\gamma(t_n)|=n$; such times necessarily tend
+times $t_n\ge0$ with $|\gamma(t_n)|=n$; such times necessarily tend
 to infinity by compactness of bounded time intervals.
 Then for all sufficiently large good $n$,
 \[
@@ -443,7 +443,12 @@ Then for all sufficiently large good $n$,
  \le\exp(n^C-n^n)\longrightarrow0.
 \]
 Thus a single $f$ defeats all members of $\mathcal F$ on every
-escaping path, proving the lower bound.
+escaping path, proving the lower bound. In fact all these quotients have
+lower limit exactly zero, since their denominators are eventually positive.
+The dominating number is uncountable by diagonalizing any countable family
+$(h_i)$ with $g(n)=1+\max_{i\le n}h_i(n)$, and is at most the continuum
+because $\mathbb N^{\mathbb N}$ itself is dominating. Therefore
+$\aleph_0<\mathfrak d\le2^{\aleph_0}$.
 
 \medskip\noindent\textbf{$\langle1\rangle$5. QED.}
 The upper and lower bounds agree. \hfill$\square$
@@ -453,7 +458,7 @@ The upper and lower bounds agree. \hfill$\square$
 The construction of localized finite-order entire functions and the
 radial-envelope phenomenon are classical; see Hayman \cite{hayman}.
 This section gives a direct Laplace-integral proof of the needed
-envelope. The proposed cardinal classification is a deduction
+envelope. The cardinal classification is a deduction
 from the classical path theorem, the explicit construction, and
 elementary cardinal characteristics. No assertion of mathematical
 priority, endorsement, or registry acceptance is made. The
