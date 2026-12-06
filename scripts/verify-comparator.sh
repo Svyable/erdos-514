@@ -10,7 +10,7 @@ for tool in lake leanexport leanchecker nanoda_bin con-ron; do
 done
 config=$(mktemp)
 trap 'rm -f "$config"' EXIT
-python3 - comparator.json "$config" "$prefix" <<'PY'
+python3 - "${1:-comparator.json}" "$config" "$prefix" <<'PY'
 import json, pathlib, sys
 src, dst, prefix = sys.argv[1:]
 cfg = json.loads(pathlib.Path(src).read_text())

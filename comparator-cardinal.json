@@ -1,0 +1,21 @@
+{
+  "challenge_module": "CardinalChallenge",
+  "solution_module": "CardinalSolution",
+  "theorem_names": [
+    "Erdos514.CardinalPublication.radial_envelope",
+    "Erdos514.CardinalPublication.exact_cardinal_threshold"
+  ],
+  "definition_names": [
+    "Erdos514.IsPathToInfinity",
+    "Erdos514.maxModulus",
+    "Erdos514.HasFiniteOrderOnAsymptoticPaths",
+    "Erdos514.CardinalPublication.minimumDominatingCardinal",
+    "Erdos514.CardinalPublication.minimumUniversalComparisonCardinal"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

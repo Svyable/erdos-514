@@ -25,3 +25,11 @@ roots = ["Solution"]
 [[lean_lib]]
 name = "DirectProof"
 roots = ["DirectProof"]
+
+[[lean_lib]]
+name = "CardinalChallenge"
+roots = ["CardinalChallenge"]
+
+[[lean_lib]]
+name = "CardinalSolution"
+roots = ["CardinalSolution"]

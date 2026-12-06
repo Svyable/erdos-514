@@ -10,6 +10,10 @@
 \date{December 2026}
 \begin{document}
 \maketitle
+\begin{center}
+\emph{Dedicated to Leslie Lamport and Paul Erd\H{o}s,\\
+for the discipline of proof and the inexhaustibility of mathematical questions.}
+\end{center}
 \begin{abstract}
 We give a self-contained classical construction of an entire function,
 algebraically transcendental over $\C[z]$, for which the quotient of its
@@ -244,6 +248,220 @@ mere notation change. The countable result was Lean-verified in
 PR~5; the exact lower-limit and menu-negation declarations are
 additional Comparator targets. Consult the current CI evidence.
 
+
+\section{A cardinality classification: structured proof}
+\label{sec:cardinal}
+We record the proposed extension of the comparison problem in a
+hierarchically structured form, inspired by Leslie Lamport's approach
+to mathematical proofs. Each numbered claim has an explicit
+justification; the dependency on the original superpolynomial path
+theorem is identified. The accompanying independent Lean challenge
+and solution are \texttt{CardinalChallenge.lean} and
+\texttt{CardinalSolution.lean}. Certification of the extension is
+determined by the repository's actual build, axiom audit, and
+independent replay results, not by the presence of a proof file.
+
+\begin{theorem}[Universal comparison cardinality]\label{thm:cardinal}
+Let $\mathcal F$ be a family of functions $\Phi:\R\to\R$ tending to
+$+\infty$. Call $\mathcal F$ universal if, for every transcendental
+entire $f$, some $\Phi\in\mathcal F$ and some continuous escaping path
+$\gamma$ satisfy
+\[
+ |f(\gamma(t))|/\Phi(M_f(|\gamma(t)|))\longrightarrow+\infty.
+\]
+The least possible cardinality of such a family is the dominating
+number $\mathfrak d$, the least size of an eventually dominating family
+in $\mathbb N^{\mathbb N}$.
+\end{theorem}
+
+\noindent\textbf{Proof structure.}
+We prove the upper bound by an adaptive comparison, and the lower
+bound by constructing an arbitrary radial envelope. The two bounds
+are independent.
+
+\medskip\noindent\textbf{$\langle1\rangle$1. Adaptive comparison.}
+For each transcendental entire $f$, there exists a continuous escaping
+path $\gamma$ with $A(t)=|f(\gamma(t))|\to+\infty$, by the classical
+superpolynomial path theorem (part (i) of Problem 514). Set
+$B(t)=M_f(|\gamma(t)|)$, which is bounded on each finite interval
+$[0,T]$, by compactness and continuity of $f$.
+For real $u$ put
+\[
+ D(u)=\inf\left(\{\max(1,u)\}\cup
+ \{\max(1,\sqrt{A(t)}):t\ge0,\ B(t)\ge u\}\right).
+\]
+The candidate set is nonempty and bounded below by one.
+For any $L\ge1$, choose $T$ with $\sqrt{A(t)}\ge L$ for $t\ge T$.
+If $u$ exceeds both $L$ and the upper bound of $B$ on $[0,T]$,
+all candidates are at least $L$, hence $D(u)\ge L$.
+Thus $D\to+\infty$. For $t\ge0$,
+$1\le D(B(t))\le\max(1,\sqrt{A(t)})$, and consequently
+$A(t)/D(B(t))\to+\infty$.
+
+\medskip\noindent\textbf{$\langle1\rangle$2. Upper bound.}
+Choose a dominating family $H\subseteq\mathbb N^{\mathbb N}$ of
+size $\mathfrak d$. For $h\in H$, define the nondecreasing step function
+\[
+ P_h(u)=\max\bigl(\{1\}\cup
+ \{n\in\mathbb N:\max(n,h(n))\le u\}\bigr).
+\]
+The maximum exists and $P_h(u)\to+\infty$.
+For the adaptive $D$ in $\langle1\rangle$1, choose integer thresholds
+$a(n)$ such that $D(u)\ge n$ whenever $u\ge a(n)$. Some $h\in H$
+dominates $a$ for $n\ge N$. Every admitted index $n\ge N$
+is at most $D(u)$ and each earlier one is at most $N$.
+Hence $P_h(u)\le\max(1,N)D(u)$, and the same path works for $P_h$.
+This proves the upper bound $\mathfrak d$.
+
+\medskip\noindent\textbf{$\langle1\rangle$3. Radial envelope.}
+For every $g:\mathbb N\to\mathbb N$, we construct an entire $f$ with
+$M_f(n)\ge g(n)+e^n$ for integers $n\ge2$ such that along every
+escaping path on which $|f|$ tends to infinity, eventually
+$|f(\gamma(t))|\le \exp(|\gamma(t)|^C)$ for some finite $C$.
+
+\smallskip\noindent\textbf{$\langle2\rangle$1. Entire spike.}
+For an integer $k\ge1$ put
+\[
+ L_k(z)=\int_0^\infty k t^{k-1}\exp(-t^{k+1}+zt^k)\,dt.
+\]
+On any bounded parameter disk, the integrand and its derivative in $z$
+are dominated by integrable polynomial-exponential functions:
+for $t\ge\max(1,2|z|)$ the real exponent is at most
+$-t^{k+1}/2$. Uniform domination on compact disks justifies
+differentiation under the integral. Thus $L_k$ is entire.
+
+\smallskip\noindent\textbf{$\langle2\rangle$2. Compact and global bounds.}
+If $|z|\le1-\delta$ with $\delta>0$, then for $t\ge0$,
+\[
+ -t^{k+1}+\operatorname{Re}(z)t^k\le1-\delta t^k.
+\]
+Indeed, the difference after adding $\delta t^k$ is at most
+$(1-t)t^k\le1$. Since
+$\int_0^\infty k t^{k-1}e^{-ct^k}\,dt=1/c$ for $c>0$,
+we obtain $|L_k(z)|\le e/\delta$, uniformly in $k$.
+For $r=|z|$,
+\[
+ -t^{k+1}+\operatorname{Re}(z)t^k
+ \le (r+1)^{k+1}-t^k:
+\]
+the inequality follows by splitting at $t=r+1$.
+It gives $|L_k(z)|\le\exp((r+1)^{k+1})$, a finite-order
+bound for each fixed $k$.
+
+\smallskip\noindent\textbf{$\langle2\rangle$3. Exterior bound.}
+Fix $0<\beta<\pi/2$ and set
+$\sigma=\pi/2-\beta/2$, $\alpha=\pi/2-\beta/4$.
+For $k$ large enough, $(1+1/k)\sigma\le\alpha$.
+If $z=0$ or $|\arg z|\ge\beta$, choose
+$\tau\in\{0,\sigma,-\sigma\}$ so that
+$\operatorname{Re}(ze^{i\tau})\le0$: take zero when
+$\operatorname{Re}z\le0$, and otherwise choose the sign of $\arg z$.
+Rotate the ray of integration for the entire integrand
+$Q(w)=kw^{k-1}e^{-w^{k+1}+zw^k}$ through $\theta=\tau/k$.
+To justify this rotation, integrate around the two rays truncated
+at radius $R$ and the connecting circular arc. The entire
+integrand has a primitive. Along the arc, with angle $v$ between
+zero and $\theta$,
+$\operatorname{Re}(w^{k+1})=R^{k+1}\cos((k+1)v)\ge
+R^{k+1}\cos\alpha$. The arc integral is bounded in modulus by
+$k|\theta|R^k e^{-R^{k+1}\cos\alpha+|z|R^k}\to0$.
+Both infinite ray integrals converge absolutely by the same decay
+estimate. The resulting identity is
+\[
+ L_k(z)=e^{i\tau}\int_0^\infty k t^{k-1}
+ e^{-e^{i(k+1)\theta}t^{k+1}+ze^{i\tau}t^k}\,dt.
+\]
+With $c=\cos\alpha>0$, its modulus is bounded by
+$\int_0^\infty k t^{k-1}e^{-ct^{k+1}}\,dt\le e^c/c$,
+because $-ct^{k+1}\le c-ct^k$ for $t\ge0$.
+This bound is independent of the degree and of exterior $z$.
+
+\smallskip\noindent\textbf{$\langle2\rangle$4. Unbounded peak.}
+For real $x>1$, the integrand is positive, and its exponential
+factor is at least one on $[1,x]$. Thus
+$L_k(x)\ge x^k-1\to+\infty$.
+
+\smallskip\noindent\textbf{$\langle2\rangle$5. Disjoint sectors and series.}
+For $n\ge2$, take
+$\theta_n=2^{-n}$, $\beta_n=\theta_n/8$,
+$s_n=n-1/2$, and the open angular sector $W_n$ with
+center $\theta_n$ and half-width $\beta_n$.
+These sectors are pairwise disjoint by the geometric spacing.
+Choose a positive amplitude $a_n$, independent of the degree,
+small enough that
+\[
+ h_n(z)=a_n L_{k_n}(e^{-i\theta_n}z/s_n)
+\]
+has modulus at most $2^{-n}$ on $|z|\le n-1$ and outside $W_n$,
+using $\langle2\rangle$2 and $\langle2\rangle$3.
+Then choose $k_n$ sufficiently large that
+$|h_n(ne^{i\theta_n})|\ge g(n)+e^n+1$, using
+$\langle2\rangle$4. The series $f=\sum_{n\ge2}h_n$ converges
+locally uniformly by the disk estimate, so $f$ is entire.
+At the indicated peak all other terms together have modulus at most
+one. Thus $M_f(n)\ge g(n)+e^n$ and $M_f(r)\to\infty$ by
+the maximum-modulus principle.
+This excludes polynomial growth, and also every nonzero polynomial
+relation over $\C[z]$: if $\sum_{j=0}^d a_j(z)f(z)^j=0$
+with $a_d\ne0$ and $d\ge1$, then for large $|z|$ and $|f(z)|>1$,
+\[
+ |f(z)|\le \sum_{j<d}|a_j(z)/a_d(z)|.
+\]
+The right side is polynomially bounded uniformly in large $|z|$,
+contradicting the peaks. A relation of degree zero is impossible.
+
+\smallskip\noindent\textbf{$\langle2\rangle$6. Path confinement.}
+Outside the union of the sectors $|f|\le1$.
+A tail of any escaping path on which $|f|\to\infty$ lies in that
+union. Its continuous image is connected and must therefore lie in
+one $W_j$, since the sectors are disjoint open sets.
+Within $W_j$, the remaining terms have combined modulus at most one;
+the fixed-degree bound in $\langle2\rangle$2 shows that
+$|f(z)|\le\exp(|z|^C)$ there for all sufficiently large $|z|$
+and some finite $C$.
+This proves $\langle1\rangle$3.
+
+\medskip\noindent\textbf{$\langle1\rangle$4. Lower bound.}
+Suppose $\mathcal F$ has cardinality less than $\mathfrak d$.
+For each $\Phi\in\mathcal F$ choose integer thresholds $a_\Phi(n)$
+such that $u\ge a_\Phi(n)$ implies $\Phi(u)\ge\exp(n^n)$.
+The threshold family is not dominating, so there is one integer
+sequence $g$ with infinitely many $n$ satisfying
+$g(n)>a_\Phi(n)$ for each $\Phi$.
+Construct $f$ using $\langle1\rangle$3.
+Fix $\Phi$ and a continuous escaping path.
+If $|f(\gamma(t))|$ does not diverge, the numerator is bounded
+on an unbounded sequence of times and the denominator diverges,
+giving lower limit zero. Otherwise use the path bound
+$|f(\gamma(t))|\le e^{|\gamma(t)|^C}$ eventually.
+For the infinitely many good $n$, continuity and escape provide
+times $t_n$ with $|\gamma(t_n)|=n$; such times necessarily tend
+to infinity by compactness of bounded time intervals.
+Then for all sufficiently large good $n$,
+\[
+ 0\le\frac{|f(\gamma(t_n))|}{\Phi(M_f(n))}
+ \le\exp(n^C-n^n)\longrightarrow0.
+\]
+Thus a single $f$ defeats all members of $\mathcal F$ on every
+escaping path, proving the lower bound.
+
+\medskip\noindent\textbf{$\langle1\rangle$5. QED.}
+The upper and lower bounds agree. \hfill$\square$
+
+\medskip
+\noindent\textbf{Attribution and verification.}
+The construction of localized finite-order entire functions and the
+radial-envelope phenomenon are classical; see Hayman \cite{hayman}.
+This section gives a direct Laplace-integral proof of the needed
+envelope. The proposed cardinal classification is a deduction
+from the classical path theorem, the explicit construction, and
+elementary cardinal characteristics. No assertion of mathematical
+priority, endorsement, or registry acceptance is made. The
+formalization imports an attributed proof of part (i) by HongJin HE;
+see the repository provenance notice. The explicit dependency
+structure is inspired by Lamport's \emph{How to Write a Proof}
+\cite{lamport}.
+
 \begin{thebibliography}{9}
 \bibitem{erdos} T. Bloom (maintainer), Erd\H{o}s Problem 514.
 \url{https://www.erdosproblems.com/514}.
@@ -258,5 +476,7 @@ GitHub repository yuta0x89/ErdosProblems.
 \href{https://www.erdosproblems.com/forum/thread/514}{problem discussion}.
 \bibitem{formal} Formal Conjectures, Erd\H{o}s Problem 514,
 \href{https://github.com/google-deepmind/formal-conjectures/pull/8514}{PR 8514}.
+\bibitem{lamport} L. Lamport, How to write a proof,
+American Mathematical Monthly 102 (1995), 600--608.
 \end{thebibliography}
 \end{document}
