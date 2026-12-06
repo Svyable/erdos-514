@@ -1,6 +1,6 @@
 module
 
-public import Erdos514.LaplaceRotation
+public import Erdos514.SectorSpikes
 public import Erdos514.ArcRotation
 
 #print axioms Erdos514.LaplaceKernel.majorant_integrable
@@ -19,3 +19,7 @@ public import Erdos514.ArcRotation
 #print axioms Erdos514.LaplaceKernel.laplace_rotate
 #print axioms Erdos514.LaplaceKernel.spike_exterior_of_angle
 #print axioms Erdos514.LaplaceKernel.spike_peak_tendsto
+
+#print axioms Erdos514.SectorSpikes.localized_spikes
+#print axioms Erdos514.SectorSpikes.haymanEnvelope
+#print axioms Erdos514.SectorSpikes.exact_threshold_unconditional
