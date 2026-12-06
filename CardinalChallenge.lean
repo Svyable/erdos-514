@@ -20,4 +20,7 @@ theorem small_menu_exact_liminf : SmallMenuStatement := by
 theorem cardinal_bounds : CardinalBoundsStatement := by
   sorry
 
+theorem small_menu_and_all_powers : SmallMenuAndPowersStatement := by
+  sorry
+
 end Erdos514.CardinalPublication

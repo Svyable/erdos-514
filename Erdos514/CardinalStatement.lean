@@ -61,4 +61,15 @@ def SmallMenuStatement : Prop :=
 def CardinalBoundsStatement : Prop :=
   ℵ₀ < minimumUniversalComparisonCardinal ∧ minimumUniversalComparisonCardinal ≤ 𝔠
 
+/-- A single counterexample defeats a small menu and every positive real power. -/
+def SmallMenuAndPowersStatement : Prop :=
+  ∀ (ι : Type) (F : ι → ℝ → ℝ), (∀ i, Tendsto (F i) atTop atTop) →
+    Cardinal.mk ι < minimumDominatingCardinal →
+    ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
+      Tendsto (maxModulus f) atTop atTop ∧
+      (∀ i : ι, ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+        Filter.liminf (fun t => ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖)) atTop = 0) ∧
+      ∀ ε : ℝ, 0 < ε → ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+        Filter.liminf (fun t => ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop = 0
+
 end Erdos514.CardinalPublication
