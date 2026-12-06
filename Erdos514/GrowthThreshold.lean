@@ -53,7 +53,7 @@ theorem step_hull_le {h : ℕ → ℕ} {n : ℕ} {u : ℝ}
     exact_mod_cast hn
   · obtain ⟨k, hk, rfl⟩ := hy
     have hkn : k ≤ n := by
-      by_contra h
+      by_contra hkn'
       have hh : h n ≤ max k (hull h k) :=
         (le_hull (h := h) (show n ≤ k by omega)).trans (le_max_right _ _)
       have hh' : (h n : ℝ) ≤ ((max k (hull h k) : ℕ) : ℝ) := by
@@ -230,7 +230,7 @@ theorem unbounded_of_dominating {ι : Type} (H : ι → ℕ → ℕ)
     (hH : Dominating H) : UnboundedFamily H := by
   intro g
   obtain ⟨i, hi⟩ := hH (fun n => g n + 1)
-  exact hi.frequently.mono fun n hn => lt_of_lt_of_le (Nat.lt_succ_self _) hn
+  exact ⟨i, hi.frequently.mono fun n hn => lt_of_lt_of_le (Nat.lt_succ_self _) hn⟩
 
 theorem unboundedSizes_nonempty : unboundedSizes.Nonempty := by
   obtain ⟨c, H, hH⟩ := dominatingSizes_nonempty
