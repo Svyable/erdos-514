@@ -30,7 +30,7 @@ theorem ray_integral_eq_of_primitive {F P : ℂ → ℂ}
   have hderiv (t : ℝ) :
       HasDerivAt (fun t : ℝ => P ((t : ℂ) * a)) (rayIntegrand F a t) t := by
     have hi : HasDerivAt (fun x : ℂ => x * a) a (t : ℂ) := by
-      simpa only [one_mul] using (hasDerivAt_id (t : ℂ)).mul_const a
+      simpa only [id_eq, one_mul] using (hasDerivAt_id (t : ℂ)).mul_const a
     have h := ((hP ((t : ℂ) * a)).comp (t : ℂ) hi).comp_ofReal
     simpa [rayIntegrand, mul_comm] using h
   have hc : Continuous (rayIntegrand F a) := by
@@ -50,7 +50,7 @@ theorem closing_integral_eq_of_primitive {F P : ℂ → ℂ}
         (closingIntegrand F a b R u) u := by
     have hi : HasDerivAt (fun x : ℂ => (R : ℂ) * (a + x * (b - a)))
         ((R : ℂ) * (b - a)) (u : ℂ) := by
-      simpa only [one_mul] using
+      simpa only [id_eq, one_mul] using
         (((hasDerivAt_id (u : ℂ)).mul_const (b - a)).const_add a).const_mul (R : ℂ)
     have h := ((hP ((R : ℂ) * (a + (u : ℂ) * (b - a)))).comp (u : ℂ) hi).comp_ofReal
     simpa [closingIntegrand, mul_comm] using h
@@ -60,7 +60,7 @@ theorem closing_integral_eq_of_primitive {F P : ℂ → ℂ}
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun u _ => hderiv u) (hc.intervalIntegrable 0 1)
   simpa only [Complex.ofReal_zero, Complex.ofReal_one, zero_mul, one_mul,
-    add_zero, add_sub_cancel_left] using h
+    add_zero, show a + (b - a) = b by abel] using h
 
 /-- If the integrands on both infinite rays are integrable and the
 closing segment tends uniformly to zero, the two ray integrals agree. -/
