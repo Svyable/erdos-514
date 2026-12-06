@@ -32,7 +32,7 @@ theorem dominatingSizes_nonempty : dominatingSizes.Nonempty := by
   refine ⟨fun i => e i, ?_⟩
   intro g
   refine ⟨e.symm g, Eventually.of_forall fun n => ?_⟩
-  simp only [Equiv.apply_symm_apply]
+  simp only [Equiv.apply_symm_apply, le_refl]
 
 theorem dominatingSizes_subset_universalSizes : dominatingSizes ⊆ universalSizes := by
   rintro c ⟨H, hH⟩
