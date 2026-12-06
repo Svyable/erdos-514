@@ -138,6 +138,62 @@ theorem length_variant_real_constant (h : WeightedEscapeExistence) :
       by gcongr
     _ = _ := (ENNReal.ofReal_mul (by positivity)).symm
 
+/-- All positive-power big-O bounds on the same length function imply
+arbitrarily small positive constants at each exponent. The extended-real
+formulation avoids the junk value of `toReal ⊤` and needs no division by length. -/
+theorem subpower_of_power_bounds {L : ℝ → ℝ≥0∞} {M : ℝ → ℝ}
+    (hM : Tendsto M atTop atTop)
+    (hbound : ∀ ε > (0 : ℝ), ∃ C > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+      L r ≤ ENNReal.ofReal (C * M r ^ ε)) :
+    ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+      L r ≤ ENNReal.ofReal (δ * M r ^ ε) := by
+  intro ε hε δ hδ
+  have hh : 0 < ε / 2 := by positivity
+  obtain ⟨C, hC, hCbound⟩ := hbound (ε / 2) hh
+  have hpow : Tendsto (fun r : ℝ => M r ^ (ε / 2)) atTop atTop :=
+    (tendsto_rpow_atTop hh).comp hM
+  filter_upwards [hCbound, hM.eventually_ge_atTop 1,
+    hpow.eventually_ge_atTop (C / δ)] with r hr hMr hp
+  have hpos : 0 < M r := zero_lt_one.trans_le hMr
+  have hmul : C ≤ δ * M r ^ (ε / 2) := by
+    have h := (div_le_iff₀ hδ).mp hp
+    simpa only [mul_comm] using h
+  refine hr.trans (ENNReal.ofReal_le_ofReal ?_)
+  calc
+    C * M r ^ (ε / 2) ≤ (δ * M r ^ (ε / 2)) * M r ^ (ε / 2) :=
+      mul_le_mul_of_nonneg_right hmul (Real.rpow_nonneg hpos.le _)
+    _ = δ * M r ^ ε := by
+      rw [mul_assoc, ← Real.rpow_add hpos]
+      rw [show ε / 2 + ε / 2 = ε by ring]
+
+/-- A path along which the modulus diverges forces the circle maximum
+to diverge as well, by the disk maximum-modulus bound. -/
+theorem maxModulus_tendsto_of_escape {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    {γ : ℝ → ℂ} (hg : Tendsto (fun t => ‖f (γ t)‖) atTop atTop) :
+    Tendsto (maxModulus f) atTop atTop := by
+  refine tendsto_atTop.2 ?_
+  intro b
+  obtain ⟨t, ht⟩ := (hg.eventually_ge_atTop b).exists
+  filter_upwards [eventually_ge_atTop (max 1 ‖γ t‖)] with r hr
+  have hr0 : 0 < r := zero_lt_one.trans_le ((le_max_left _ _).trans hr)
+  exact ht.trans (norm_le_maxModulus_disk hf hr0 ((le_max_right _ _).trans hr))
+
+/-- Full-disc little-o variant of 514(ii): one and the same
+superpolynomial path works for every exponent and every positive
+error constant. The sole unproved existence input is explicit. -/
+theorem length_variant_little_o (h : WeightedEscapeExistence) :
+    ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+      ∃ γ : ℝ → ℂ, IsArcLengthParam γ ∧ IsPathToInfinity γ ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          lengthInDisc γ r ≤ ENNReal.ofReal (δ * maxModulus f r ^ ε) := by
+  intro f hf ht
+  obtain ⟨γ, hparam, hpath, hgrowth, hlen⟩ := length_variant_real_constant h f hf ht
+  have hval : Tendsto (fun t => ‖f (γ t)‖) atTop atTop := by
+    simpa only [pow_zero, div_one] using hgrowth 0
+  exact ⟨γ, hparam, hpath, hgrowth,
+    subpower_of_power_bounds (maxModulus_tendsto_of_escape hf hval) hlen⟩
+
 /-- Arc length parametrization gives the elementary endpoint bound. -/
 theorem dist_le_duration {γ : ℝ → ℂ} (hγ : IsArcLengthParam γ)
     {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : dist (γ a) (γ b) ≤ b - a := by
