@@ -135,7 +135,7 @@ theorem length_variant_real_constant (h : WeightedEscapeExistence) :
   calc
     _ ≤ C * ENNReal.ofReal (maxModulus f r ^ ε) := hr
     _ ≤ ENNReal.ofReal (C.toReal + 1) * ENNReal.ofReal (maxModulus f r ^ ε) :=
-      mul_le_mul_right' hC' _
+      by gcongr
     _ = _ := (ENNReal.ofReal_mul (by positivity)).symm
 
 /-- Arc length parametrization gives the elementary endpoint bound. -/
@@ -165,8 +165,8 @@ theorem duration_ge_of_crossings {γ : ℝ → ℂ} (hγ : IsArcLengthParam γ)
   induction k with
   | zero => simp
   | succ k ih =>
-      have hprev := ih (fun i hi => horder i (Nat.lt.step hi))
-        (fun i hi => hsep i (Nat.lt.step hi))
+      have hprev := ih (fun i hi => horder i (Nat.lt_succ_of_lt hi))
+        (fun i hi => hsep i (Nat.lt_succ_of_lt hi))
       have hnext := (hsep k (Nat.lt_succ_self k)).trans
         (dist_le_duration hγ (ht k) (horder k (Nat.lt_succ_self k)))
       push_cast
