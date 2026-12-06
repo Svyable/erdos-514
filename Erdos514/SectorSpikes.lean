@@ -64,7 +64,7 @@ theorem exists_rotation {β : ℝ} (hβ : 0 < β) (hβ' : β < Real.pi / 2)
     · rw [abs_of_nonneg hsign] at hab
       dsimp [σ]
       linarith [Real.pi_pos]
-  · refine ⟨-σ, by simpa [σ, abs_of_nonneg hσ], ?_⟩
+  · refine ⟨-σ, by rw [abs_neg, abs_of_nonneg (show 0 ≤ σ from hσ)], ?_⟩
     rw [re_mul_phase]
     apply mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _)
     rw [← Real.cos_neg (z.arg + -σ)]
@@ -232,8 +232,8 @@ theorem mem_region_of_normalized (n : ℕ) {z : ℂ} (hz : normalize n z ≠ 0)
       _ = z * 1 := by ring
       _ = z * (phase (center n) * phase (-center n)) := by rw [hp]
       _ = _ := by
-      have hsc : (scale n : ℂ) ≠ 0 := by exact_mod_cast (scale_pos n).ne'
-      field_simp [hsc] <;> ring
+        have hsc : (scale n : ℂ) ≠ 0 := by exact_mod_cast (scale_pos n).ne'
+        field_simp [hsc] <;> ring
   have hθ : (phase (center n)).arg = center n := arg_phase ⟨by linarith, by linarith⟩
   have hbounds : -width n < w.arg ∧ w.arg < width n := abs_lt.mp harg
   have hsum : (phase (center n)).arg + w.arg ∈ Ioc (-Real.pi) Real.pi := by
@@ -286,18 +286,22 @@ theorem scaled_finite_order (n k : ℕ) {a : ℝ} (ha : 0 < a) :
   have he : ‖spike k (normalize n z)‖ ≤ Real.exp ((2 : ℝ) ^ m * r ^ m) :=
     (spike_global_bound k _).trans (Real.exp_le_exp.mpr hpow)
   have hmono : (2 : ℝ) ^ m * r ^ m + D ≤ r ^ (m + 1) := by
-    rw [pow_succ]
-    have hr' := (le_max_right _ _).trans hr
-    have h1 := mul_le_mul_of_nonneg_right hr' (pow_nonneg hr0 m)
-    have h2 := mul_le_mul_of_nonneg_left (one_le_pow₀ hr1 : 1 ≤ r ^ m) hD.le
-    nlinarith
+    rw [pow_succ r m]
+    have hr' : (2 : ℝ) ^ m + D ≤ r := (le_max_right _ _).trans hr
+    calc
+      _ ≤ (2 : ℝ) ^ m * r ^ m + D * r ^ m :=
+        add_le_add le_rfl (by simpa only [mul_one] using
+          mul_le_mul_of_nonneg_left (one_le_pow₀ hr1 : 1 ≤ r ^ m) hD.le)
+      _ = ((2 : ℝ) ^ m + D) * r ^ m := by ring
+      _ ≤ r * r ^ m := mul_le_mul_of_nonneg_right hr' (pow_nonneg hr0 m)
+      _ = r ^ m * r := mul_comm _ _
   have hE : 1 ≤ Real.exp ((2 : ℝ) ^ m * r ^ m) := Real.one_le_exp (by positivity)
   have hDexp : a + |error| ≤ Real.exp D := by
     linarith [Real.add_one_le_exp D]
   rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ha.le, Real.rpow_natCast]
   calc
     _ ≤ a * Real.exp ((2 : ℝ) ^ m * r ^ m) + error :=
-      add_le_add_right (mul_le_mul_of_nonneg_left he ha.le) _
+      add_le_add (mul_le_mul_of_nonneg_left he ha.le) le_rfl
     _ ≤ (a + |error|) * Real.exp ((2 : ℝ) ^ m * r ^ m) := by
       nlinarith [mul_le_mul_of_nonneg_left hE (abs_nonneg error), le_abs_self error]
     _ ≤ Real.exp D * Real.exp ((2 : ℝ) ^ m * r ^ m) :=
