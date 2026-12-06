@@ -1,6 +1,6 @@
 module
 
-public import Erdos514.ArcTimeStages
+public import Erdos514.ArcTimeReparam
 
 #print axioms Erdos514.PathLength.length_le_weighted
 #print axioms Erdos514.PathLength.length_variant_of_weighted
@@ -47,3 +47,12 @@ public import Erdos514.ArcTimeStages
 
 #print axioms Erdos514.ArcTime.lipschitz_of_arclength_constant
 #print axioms Erdos514.ArcTime.assemble_time_power
+
+#print axioms Erdos514.ArcTime.variationClock_zero
+#print axioms Erdos514.ArcTime.variationClock_add
+#print axioms Erdos514.ArcTime.variationClock_mono
+#print axioms Erdos514.ArcTime.variationClock_fibre
+#print axioms Erdos514.ArcTime.continuous_clock_image
+#print axioms Erdos514.ArcTime.exists_arclength_reparam_of_clock
+#print axioms Erdos514.ArcTime.variationClock_continuous
+#print axioms Erdos514.ArcTime.exists_arclength_reparam
