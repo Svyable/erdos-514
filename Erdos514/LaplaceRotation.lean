@@ -148,7 +148,7 @@ theorem spike_exterior_of_angle (k : ℕ) (z : ℂ) {θ α : ℝ}
 theorem kernel_real (k m : ℕ) (x t : ℝ) :
     kernel k m 1 (x : ℂ) t = (majorant k m 1 x t : ℂ) := by
   unfold kernel majorant
-  push_cast
+  push_cast <;> rfl
 
 /-- Every interval [1,b] with b ≤ x contributes at least b^(k+1)-1.
 This lower bound diverges with k for any fixed b>1. -/
