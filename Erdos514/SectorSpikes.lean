@@ -154,14 +154,14 @@ theorem region_open (n : ℕ) : IsOpen (region n) := by
 theorem region_disjoint (i j : ℕ) (hij : i ≠ j) : Disjoint (region i) (region j) := by
   apply Set.disjoint_left.2
   intro z hi hj
-  have hi' : center i - width i < z.arg ∧ z.arg < center i + width i := hi.2
-  have hj' : center j - width j < z.arg ∧ z.arg < center j + width j := hj.2
+  obtain ⟨hil, hiu⟩ : center i - width i < z.arg ∧ z.arg < center i + width i := hi.2
+  obtain ⟨hjl, hju⟩ : center j - width j < z.arg ∧ z.arg < center j + width j := hj.2
   rcases lt_or_gt_of_ne hij with h | h
   · have hc := center_separated h
-    unfold width at hi' hj'
+    unfold width at hil hiu hjl hju
     linarith [center_pos i, center_pos j]
   · have hc := center_separated h
-    unfold width at hi' hj'
+    unfold width at hil hiu hjl hju
     linarith [center_pos i, center_pos j]
 
 noncomputable def scale (n : ℕ) : ℝ := (n : ℝ) + 3 / 2
@@ -231,9 +231,11 @@ theorem mem_region_of_normalized (n : ℕ) {z : ℂ} (hz : normalize n z ≠ 0)
     calc
       _ = z * 1 := by ring
       _ = z * (phase (center n) * phase (-center n)) := by rw [hp]
-      _ = _ := by field_simp [(scale_pos n).ne'] <;> ring
+      _ = _ := by
+      have hsc : (scale n : ℂ) ≠ 0 := by exact_mod_cast (scale_pos n).ne'
+      field_simp [hsc] <;> ring
   have hθ : (phase (center n)).arg = center n := arg_phase ⟨by linarith, by linarith⟩
-  have hbounds := abs_lt.mp harg
+  have hbounds : -width n < w.arg ∧ w.arg < width n := abs_lt.mp harg
   have hsum : (phase (center n)).arg + w.arg ∈ Ioc (-Real.pi) Real.pi := by
     rw [hθ]
     unfold width at hbounds
@@ -304,7 +306,7 @@ theorem scaled_finite_order (n k : ℕ) {a : ℝ} (ha : 0 < a) :
 
 /-- The degree can now be chosen after the desired peak height. -/
 theorem local_spike (n : ℕ) (A : ℝ) : Nonempty (LocalSpike (region n) n A) := by
-  have hβ : 0 < width n := by unfold width; positivity [center_pos n]
+  have hβ : 0 < width n := div_pos (center_pos n) (by norm_num)
   have hβ' : width n < Real.pi / 2 := by
     unfold width
     linarith [center_le_half n, Real.pi_gt_three]
