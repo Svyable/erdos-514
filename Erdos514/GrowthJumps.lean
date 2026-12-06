@@ -34,6 +34,7 @@ theorem advance_steps_le (T : ℕ → ℕ) (hT : ∀ k, k ≤ T k)
     advance T m a ≤ advance T n a := by
   obtain ⟨k, hk⟩ : ∃ k : ℕ, n = m + k := ⟨n - m, by omega⟩
   rw [hk]
+  clear hk hmn
   induction k with
   | zero => simp
   | succ k ih =>
@@ -94,11 +95,10 @@ theorem frequently_exceed_adaptive {ι : Type} (T : ι → ℕ → ℕ)
   obtain ⟨g, hg⟩ := hnd
   let x := majorant g e
   refine ⟨x, majorant_step g e, majorant_ge_e g e, fun i => ?_⟩
-  apply not_eventually.mp
-  intro hn
-  have hstep : ∀ᶠ n in atTop, x (n + 1) ≤ T i (x n) :=
-    hn.mono fun _ h => le_of_not_gt h
-  exact hg i ((eventual_step_implies_bound (T i) x (hT i) (hE i) hstep).mono
-    fun n h => (majorant_ge_g g e n).trans h)
+  have hnot : ¬ (∀ᶠ n in atTop, x (n + 1) ≤ T i (x n)) := by
+    intro hstep
+    exact hg i ((eventual_step_implies_bound (T i) x (hT i) (hE i) hstep).mono
+      fun n h => (majorant_ge_g g e n).trans h)
+  exact (not_eventually.mp hnot).mono fun _ h => lt_of_not_ge h
 
 end Erdos514.GrowthJumps

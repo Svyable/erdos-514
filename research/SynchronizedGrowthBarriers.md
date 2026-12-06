@@ -294,3 +294,7 @@ failed on two local elaboration mistakes despite PR #22 being
 merged. This change repairs the reported shadowed variable
 and missing existential witness; rerun CI before claiming
 that proof passes. No full geometric Lean proof is claimed.
+
+## Integration note
+
+The two elaboration failures in `GrowthJumps` are addressed by clearing dependent induction hypotheses and explicitly converting a negated eventual weak inequality to a frequent strict inequality. The branch incorporates #23's verified growth-threshold repair and preserves its function-side audit. CI must independently replay the revised jump proof; the geometric theorem remains a written argument, not a kernel-certified theorem.
