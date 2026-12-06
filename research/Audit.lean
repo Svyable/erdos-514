@@ -10,3 +10,5 @@ public import Solution
 #print axioms Erdos514.prescribed_comparison
 
 #print axioms Erdos514.not_exists_universal_comparison
+
+#print axioms Erdos514.adaptive_comparison

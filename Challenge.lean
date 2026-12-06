@@ -84,4 +84,14 @@ theorem not_exists_universal_comparison :
           Tendsto (fun t => ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖)) atTop atTop := by
   sorry
 
+/-- The adaptive reading, with a nondecreasing divergent comparison
+chosen after the entire function. The same path has superpolynomial growth. -/
+theorem adaptive_comparison :
+    ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+      ∃ γ : ℝ → ℂ, IsPathToInfinity γ ∧
+        (∀ n : ℕ, Tendsto (fun t ↦ ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∃ Φ : ℝ → ℝ, Monotone Φ ∧ (∀ u : ℝ, 1 ≤ Φ u) ∧ Tendsto Φ atTop atTop ∧
+          Tendsto (fun t ↦ ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖)) atTop atTop := by
+  sorry
+
 end Erdos514

@@ -10,8 +10,8 @@ Direct alternating-exponential counterexamples for the power and prescribed dive
 | Negative answer conditional on existence of a Hayman function | Lean proof imported |
 | One explicit entire function defeating every positive power of the maximum modulus | Lean-verified: `Erdos514.DirectConstruction.directConstruction` |
 | Unconditional negative answer in the exact upstream power-comparison formulation | Lean and independent kernels verified in [PR #1](https://github.com/Svyable/erdos-514/pull/1) and [run 47538807126](https://github.com/Svyable/erdos-514/actions/runs/47538807126) |
-| Counterexample for each prescribed divergent comparison function (same witness defeats all powers) | `Erdos514.prescribed_comparison`; initial Lean build and axiom audit [passed](https://github.com/Svyable/erdos-514/actions/runs/47572390774); check current CI for independent replay |
-| No universal divergent comparison function | `Erdos514.not_exists_universal_comparison`; exact corollary included in Comparator |
+| Counterexample for each prescribed divergent comparison function (same witness defeats all powers) | `Erdos514.prescribed_comparison`; initial Lean build and axiom audit [passed](https://github.com/Svyable/erdos-514/actions/runs/47572390774); independent replay [passed](https://github.com/Svyable/erdos-514/actions/runs/47572877434) |
+| No universal divergent comparison function | `Erdos514.not_exists_universal_comparison`; independently verified in [PR #2](https://github.com/Svyable/erdos-514/pull/2) |
 
 The classical result asserts that there is a single entire function \(f\), algebraically transcendental over \(\mathbb C[z]\), such that for every \(\varepsilon>0\) and every continuous path \(\gamma\) with \(|\gamma(t)|\to\infty\),
 
@@ -67,3 +67,7 @@ Verification evidence is the [CI run](https://github.com/Svyable/erdos-514/actio
 No novelty, external endorsement, or registry acceptance is claimed. Parts (i) and (ii) and the quantifier variant in which a comparison function may be chosen after \(f\) are outside the scope of this work. The direct construction does not prove Hayman's exact existence statement.
 
 Maintainer: Sven Hardy Benson. Research and formalization developed with AI assistance (Claude and ChatGPT). Apache-2.0; original definitions and ported proof credit the Formal Conjectures authors. Independent project, not affiliated with Google DeepMind or the Lean FRO.
+
+## Adaptive comparison (positive quantifier order)
+
+If the divergent comparison can depend on the entire function, the answer is positive. The [selection lemma](Erdos514/AdaptiveComparison.lean) is Lean/axiom verified in PR #3. The unconditional `Erdos514.adaptive_comparison` combines it with [HongJin HE's imported part-(i) proof](Erdos514/ImportedPartI/NOTICE.md), retaining superpolynomial growth on the same path; the exact new theorem is a Comparator target and subject to current CI. The imported proof is attributed, not claimed as original work. The distinct path-length question is not settled by this construction.

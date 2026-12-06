@@ -7,3 +7,5 @@
 Selection proof: with A(t) tending to infinity and B bounded above on each compact interval [0,T], define D(t)=sqrt(A(t)). For each u take the infimum of the set containing max(1,u) and every max(1,D(t)) with t≥0 and B(t)≥u. The set is nonempty and bounded below by 1; its infimum is monotone in u. For a given L choose T so D≥L after T, and bound B≤C on [0,T]. If u≥max(L,C+1), every candidate is ≥L, so the infimum tends to infinity. Along t≥0 the infimum is ≤max(1,D(t)), hence eventually A(t)/Φ(B(t))≥sqrt(A(t)), which tends to infinity. Apply with A=|f∘γ| and B=M_f(|γ|); local boundedness follows from continuity and compact disks. No regularity of A or B beyond the stated hypotheses is needed in the abstract selection lemma.
 
 The original question about path length is separate. This note does not assert a proof of part (i) or a new length bound.
+
+The unconditional adaptive bridge is now implemented in Solution.lean (`Erdos514.adaptive_comparison`) using the Apache-2.0 part-(i) formalization of HongJin HE at pinned revision b932841ff3d80f369a5a9308b6b3e88a78dd37ee. It is a candidate until the new CI and Comparator gates pass. See the imported attribution notice.
