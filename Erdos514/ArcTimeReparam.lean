@@ -28,7 +28,7 @@ theorem variationClock_add {p : ℝ → ℂ}
     variationClock p b = variationClock p a +
       (eVariationOn p (Icc a b)).toReal := by
   have hfa : eVariationOn p (Icc 0 a) ≠ ⊤ :=
-    hfin.mono (Icc_subset_Icc_right (hab.trans hb))
+    hfin.mono (Icc_subset_Icc le_rfl (hab.trans hb))
   have hfab : eVariationOn p (Icc a b) ≠ ⊤ :=
     hfin.mono (Icc_subset_Icc ha hb)
   unfold variationClock
@@ -144,5 +144,56 @@ theorem exists_arclength_reparam_of_clock {p : ℝ → ℂ}
     have hreal : (eVariationOn p (Icc x y)).toReal = b-a := by linarith
     have hfxy : eVariationOn p (Icc x y) ≠ ⊤ := hfin.mono hsub
     rw [hvar, ← hreal, ENNReal.ofReal_toReal hfxy]
+
+/-- The accumulated clock of a continuous rectifiable arc is continuous.
+Mathlib's one-sided short-interval variation estimates eliminate the need
+for a Lipschitz or differentiability assumption on the original arc. -/
+theorem variationClock_continuous {p : ℝ → ℂ}
+    (hfin : BoundedVariationOn p (Icc 0 1))
+    (hp : ContinuousOn p (Icc 0 1)) :
+    ContinuousOn (variationClock p) (Icc 0 1) := by
+  intro x hx
+  rw [Metric.continuousWithinAt_iff']
+  intro ε hε
+  have hl := hfin.tendsto_eVariationOn_Icc_zero_left
+    ((hp x hx).mono (show Icc (0 : ℝ) 1 ∩ Iic x ⊆ Icc 0 1 from inter_subset_left))
+  have hr := hfin.tendsto_eVariationOn_Icc_zero_right
+    ((hp x hx).mono (show Icc (0 : ℝ) 1 ∩ Ici x ⊆ Icc 0 1 from inter_subset_left))
+  have hε' : (0 : ℝ≥0∞) < ENNReal.ofReal ε := ENNReal.ofReal_pos.mpr hε
+  filter_upwards [self_mem_nhdsWithin, (tendsto_order.1 hl).2 _ hε',
+    (tendsto_order.1 hr).2 _ hε'] with y hy hleft hright
+  have hy' : y ∈ Icc (0 : ℝ) 1 := hy
+  rcases le_total y x with hyx | hxy
+  · have hsub : Icc y x ⊆ Icc (0 : ℝ) 1 := Icc_subset_Icc hy'.1 hx.2
+    rw [inter_eq_right.mpr hsub] at hleft
+    have hvfin : eVariationOn p (Icc y x) ≠ ⊤ := hfin.mono hsub
+    have hsmall := (ENNReal.toReal_lt_toReal hvfin ENNReal.ofReal_ne_top).2 hleft
+    rw [ENNReal.toReal_ofReal hε.le] at hsmall
+    have hadd := variationClock_add hfin hy'.1 hyx hx.2
+    have hnonneg : 0 ≤ (eVariationOn p (Icc y x)).toReal := ENNReal.toReal_nonneg
+    rw [Real.dist_eq, abs_of_nonpos (by linarith)]
+    linarith
+  · have hsub : Icc x y ⊆ Icc (0 : ℝ) 1 := Icc_subset_Icc hx.1 hy'.2
+    rw [inter_eq_right.mpr hsub] at hright
+    have hvfin : eVariationOn p (Icc x y) ≠ ⊤ := hfin.mono hsub
+    have hsmall := (ENNReal.toReal_lt_toReal hvfin ENNReal.ofReal_ne_top).2 hright
+    rw [ENNReal.toReal_ofReal hε.le] at hsmall
+    have hadd := variationClock_add hfin hx.1 hxy hy'.2
+    have hnonneg : 0 ≤ (eVariationOn p (Icc x y)).toReal := ENNReal.toReal_nonneg
+    rw [Real.dist_eq, abs_of_nonneg (by linarith)]
+    linarith
+
+/-- Full finite rectifiable arc reparametrization, with no clock-continuity
+hypothesis. This is a general theorem about paths, independent of the
+unproved analytic short-ascent existence statement. -/
+theorem exists_arclength_reparam {p : ℝ → ℂ}
+    (hfin : BoundedVariationOn p (Icc 0 1))
+    (hp : ContinuousOn p (Icc 0 1)) :
+    ∃ q : ℝ → ℂ,
+      q 0 = p 0 ∧ q (variationClock p 1) = p 1 ∧
+      (∀ t ∈ Icc 0 (variationClock p 1), q t ∈ p '' Icc 0 1) ∧
+      ∀ a b : ℝ, 0 ≤ a → a ≤ b → b ≤ variationClock p 1 →
+        eVariationOn q (Icc a b) = ENNReal.ofReal (b-a) :=
+  exists_arclength_reparam_of_clock hfin (variationClock_continuous hfin hp)
 
 end Erdos514.ArcTime
