@@ -141,7 +141,7 @@ theorem eventual_zero_of_bounded_thresholds {ι : Type} (F : ι → ℝ → ℝ)
   refine ⟨S.sum, S.differentiable_sum, S.transcendental_sum, S.maxModulus_tendsto, ?_⟩
   intro i γ hγ hesc η hη
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hg i)
-  obtain ⟨C, hC⟩ := S.finite_order_on_paths hγ.1 hesc
+  obtain ⟨C, hC⟩ := S.finite_order_on_paths γ hγ hesc
   obtain ⟨K, hK⟩ := exists_nat_ge (max (N : ℝ) (max 2 (max C (1 / η))))
   filter_upwards [hC, hγ.2.eventually_ge_atTop (K : ℝ)] with t ht hr
   let r : ℝ := ‖γ t‖
@@ -225,5 +225,50 @@ theorem weak_sizes_eq : weakSizes = unboundedSizes := by
 theorem exact_weak_threshold : weakNumber = boundingNumber := by
   unfold weakNumber boundingNumber
   rw [weak_sizes_eq]
+
+theorem unbounded_of_dominating {ι : Type} (H : ι → ℕ → ℕ)
+    (hH : Dominating H) : UnboundedFamily H := by
+  intro g
+  obtain ⟨i, hi⟩ := hH (fun n => g n + 1)
+  exact hi.frequently.mono fun n hn => lt_of_lt_of_le (Nat.lt_succ_self _) hn
+
+theorem unboundedSizes_nonempty : unboundedSizes.Nonempty := by
+  obtain ⟨c, H, hH⟩ := dominatingSizes_nonempty
+  exact ⟨c, H, unbounded_of_dominating H hH⟩
+
+theorem boundingNumber_isLeast : IsLeast unboundedSizes boundingNumber :=
+  ⟨csInf_mem unboundedSizes_nonempty, fun _ h => csInf_le' h⟩
+
+theorem weakNumber_isLeast : IsLeast weakSizes weakNumber := by
+  rw [exact_weak_threshold, weak_sizes_eq]
+  exact boundingNumber_isLeast
+
+theorem boundingNumber_le_dominatingNumber : boundingNumber ≤ dominatingNumber := by
+  obtain ⟨H, hH⟩ := dominatingNumber_isLeast.1
+  exact boundingNumber_isLeast.2 ⟨H, unbounded_of_dominating H hH⟩
+
+/-- Countable families have a common eventual bound by diagonal summation. -/
+theorem not_unbounded_of_countable {ι : Type} [Countable ι] (H : ι → ℕ → ℕ) :
+    ¬ UnboundedFamily H := by
+  intro hH
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · obtain ⟨i, _⟩ := hH 0
+    exact hι.elim i
+  · obtain ⟨e, he⟩ := exists_surjective_nat ι
+    obtain ⟨i, hi⟩ := hH (fun n => ∑ k ∈ Finset.range (n + 1), H (e k) n)
+    obtain ⟨k, rfl⟩ := he i
+    obtain ⟨n, hn, hkn⟩ := (hi.and_eventually (eventually_ge_atTop k)).exists
+    have hle : H (e k) n ≤ ∑ j ∈ Finset.range (n + 1), H (e j) n :=
+      Finset.single_le_sum (f := fun j => H (e j) n) (fun _ _ => Nat.zero_le _)
+        (Finset.mem_range.2 (Nat.lt_succ_of_le hkn))
+    exact (not_lt_of_ge hle) hn
+
+theorem aleph0_lt_boundingNumber : ℵ₀ < boundingNumber := by
+  obtain ⟨H, hH⟩ := boundingNumber_isLeast.1
+  by_contra hle
+  have hc : Countable boundingNumber.out := by
+    rw [← Cardinal.mk_le_aleph0_iff, Cardinal.mk_out]
+    exact le_of_not_gt hle
+  exact not_unbounded_of_countable H hH
 
 end Erdos514.GrowthThreshold
