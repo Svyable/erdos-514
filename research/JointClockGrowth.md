@@ -254,3 +254,43 @@ as proof attempts with standard foundations. The full cardinal
 classification, nonpolynomial proof for slowSum, and the classical
 short-ascent existence gate still need formal integration and independent
 replay. Do not report CI success before checking the exact revision.
+
+
+## 7. Stronger residual time-power certificate (second increment)
+
+The strong upper bound can be sharpened further: the same pair
+selected from a dominating family leaves a quotient that STILL
+outgrows every polynomial in elapsed time, not merely a divergent
+quotient. Select T(n)>=max(1,n) such that A(t)>=t^(2n+2)
+for t>=T(n), and g(n)>=T(n) and strictly above the supremum of
+B on [0,T(n)]. Suppose h eventually dominates g.
+Both step indices p=P_h(t) and q=P_h(B(t)) are eventually
+arbitrarily large, attained integers (finite candidate sets).
+Thus t>=h(p)>=g(p)>=T(p), and t>T(q)>=q. For every fixed k,
+eventually p>=k, so
+
+    t^k W_h(t) Phi_h(B(t))
+        = t^(k+p) q
+        <= t^(k+p+1)
+        <= t^(2p+2)
+        <= A(t).
+
+Therefore the joint quotient retains the entire time-power
+certificate. This is stronger than the square-root bound in
+section 4 as a guarantee of residual superpolynomial growth
+(in general the two quantitative bounds are not ordered).
+
+The new Lean declarations joint_strong_code and
+joint_strong_of_dominating implement this direct reduction without
+logarithms or a root extraction. stepComparison_attained proves
+the integer supremum is an actual candidate. clock_superpolynomial
+states the genuine ratio definition. slowTerm_summable,
+slowSum_ray_lower and slowSum_ray_time_power prove the slow
+family's canonical straight-ray lower growth without needing
+a complex-analytic path existence theorem. The first joint-growth
+CI at 47691353146 failed on a single elaboration error (add_le_add_right
+argument ordering in slowRadius_mono); the present increment
+replaces it with linear arithmetic. The expanded twelve-declaration
+audit is required before calling the new declarations verified.
+The complete joint cardinal theorem still requires formal
+transcendence and negative cardinal coding.

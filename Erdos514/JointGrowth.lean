@@ -85,6 +85,142 @@ theorem joint_weak_of_unbounded {ι : Type} (H : ι → ℕ → ℕ)
     _ = (t n) ^ (n + 2) := by rw [pow_add, pow_two]; ring
     _ ≤ A (t n) := ha n
 
+/-- The clock outruns each fixed power, in the ratio sense rather
+than only by an eventual weak inequality. -/
+theorem clock_superpolynomial (h : ℕ → ℕ) (k : ℕ) :
+    Tendsto (fun t : ℝ => clock h t / t ^ k) atTop atTop := by
+  apply tendsto_atTop.2
+  intro L
+  filter_upwards [clock_time_power h (k + 1),
+    eventually_ge_atTop (max 1 L)] with t ht hlarge
+  have ht1 : 1 ≤ t := (le_max_left _ _).trans hlarge
+  have hp : 0 < t ^ k := pow_pos (zero_lt_one.trans_le ht1) _
+  apply (le_div_iff₀ hp).2
+  calc
+    L * t ^ k ≤ t * t ^ k :=
+      mul_le_mul_of_nonneg_right ((le_max_right _ _).trans hlarge) hp.le
+    _ = t ^ (k + 1) := by rw [pow_succ]; ring
+    _ ≤ clock h t := ht
+
+/-- The real supremum used by stepComparison is actually a member
+of its finite set of natural-valued candidates. -/
+theorem stepComparison_attained (h : ℕ → ℕ) (u : ℝ) :
+    stepComparison h u ∈ stepCandidates h u := by
+  obtain ⟨N, hN⟩ := exists_nat_ge (max 1 u)
+  have hfinite : (Set.range (fun k : Fin (N + 1) => (k.val : ℝ))).Finite :=
+    Set.finite_range _
+  have hsub : stepCandidates h u ⊆
+      insert 1 (Set.range (fun k : Fin (N + 1) => (k.val : ℝ))) := by
+    intro y hy
+    rcases Set.mem_insert_iff.mp hy with hy | hy
+    · rw [hy]
+      exact Set.mem_insert _ _
+    · obtain ⟨n, hn, rfl⟩ := hy
+      have hncast : (n : ℝ) ≤ ((max n (h n) : ℕ) : ℝ) := by
+        exact_mod_cast le_max_left n (h n)
+      have hnN : n ≤ N := by
+        exact_mod_cast hncast.trans (hn.trans ((le_max_right _ _).trans hN))
+      exact Set.mem_insert_of_mem _ ⟨⟨n, Nat.lt_succ_of_le hnN⟩, rfl⟩
+  exact (stepCandidates_nonempty h u).csSup_mem ((hfinite.insert 1).subset hsub)
+
+theorem stepComparison_index {h : ℕ → ℕ} {u : ℝ}
+    (hu : 1 < stepComparison h u) :
+    ∃ n : ℕ, stepComparison h u = (n : ℝ) ∧ (h n : ℝ) ≤ u := by
+  rcases Set.mem_insert_iff.mp (stepComparison_attained h u) with he | he
+  · exfalso
+    linarith
+  · obtain ⟨n, hn, heq⟩ := he
+    have hcast : (h n : ℝ) ≤ ((max n (h n) : ℕ) : ℝ) := by
+      exact_mod_cast le_max_right n (h n)
+    exact ⟨n, heq, hcast.trans hn⟩
+
+/-- Stronger than sustained success: the residual joint quotient
+still exceeds every fixed power of traversal time. One integer code
+controls both denominator factors. The only analytic inputs here are
+the time-power numerator and locally bounded divergent comparison input. -/
+theorem joint_strong_code (A B : ℝ → ℝ)
+    (hA : ∀ n : ℕ, ∀ᶠ t : ℝ in atTop, t ^ n ≤ A t)
+    (hB : ∀ T : ℝ, ∃ C : ℝ, ∀ t ∈ Icc 0 T, B t ≤ C)
+    (hBt : Tendsto B atTop atTop) :
+    ∃ g : ℕ → ℕ, ∀ h : ℕ → ℕ, (∀ᶠ n in atTop, g n ≤ h n) →
+      ∀ k : ℕ, ∀ᶠ t : ℝ in atTop,
+        t ^ k ≤ A t / (clock h t * stepComparison h (B t)) := by
+  have hex (n : ℕ) : ∃ T : ℝ, max 1 (n : ℝ) ≤ T ∧
+      ∀ t ≥ T, t ^ (2 * n + 2) ≤ A t := by
+    obtain ⟨U, hU⟩ := eventually_atTop.1 (hA (2 * n + 2))
+    refine ⟨max (max 1 (n : ℝ)) U, le_max_left _ _, ?_⟩
+    intro t ht
+    exact hU t ((le_max_right _ _).trans ht)
+  choose S hS hpow using hex
+  choose C hC using hB
+  choose g hg using fun n => exists_nat_ge (max (S n) (C (S n) + 1))
+  refine ⟨g, fun h hh k => ?_⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hh
+  let D : ℝ := (max (max N k) 2 : ℕ)
+  filter_upwards [eventually_ge_atTop (1 : ℝ),
+    (stepComparison_tendsto h).eventually_ge_atTop D,
+    ((stepComparison_tendsto h).comp hBt).eventually_ge_atTop D] with t ht hp hq
+  have hD2 : (2 : ℝ) ≤ D := by
+    dsimp [D]
+    exact_mod_cast le_max_right (max N k) 2
+  obtain ⟨p, hpe, hpt⟩ := stepComparison_index (show 1 < stepComparison h t by linarith)
+  obtain ⟨q, hqe, hqB⟩ := stepComparison_index
+    (show 1 < stepComparison h (B t) by linarith)
+  have hDN : (N : ℝ) ≤ D := by
+    dsimp [D]
+    exact_mod_cast (le_max_left N k).trans (le_max_left (max N k) 2)
+  have hDk : (k : ℝ) ≤ D := by
+    dsimp [D]
+    exact_mod_cast (le_max_right N k).trans (le_max_left (max N k) 2)
+  have hpN : N ≤ p := by
+    rw [hpe] at hp
+    exact_mod_cast hDN.trans hp
+  have hqN : N ≤ q := by
+    rw [hqe] at hq
+    exact_mod_cast hDN.trans hq
+  have hkp : k ≤ p := by
+    rw [hpe] at hp
+    exact_mod_cast hDk.trans hp
+  have hgp : (g p : ℝ) ≤ (h p : ℝ) := by exact_mod_cast hN p hpN
+  have hgq : (g q : ℝ) ≤ (h q : ℝ) := by exact_mod_cast hN q hqN
+  have hSt : S p ≤ t :=
+    (le_max_left _ _).trans ((hg p).trans (hgp.trans hpt))
+  have hqS : S q < t := by
+    by_contra hn
+    have htS : t ≤ S q := le_of_not_gt hn
+    have hbt := hC (S q) t ⟨zero_le_one.trans ht, htS⟩
+    have hcontra : C (S q) + 1 ≤ B t :=
+      (le_max_right _ _).trans ((hg q).trans (hgq.trans hqB))
+    linarith
+  have hqt : (q : ℝ) ≤ t :=
+    (le_max_right _ _).trans ((hS q).trans hqS.le)
+  have hclock : clock h t = t ^ p := by
+    unfold clock
+    rw [max_eq_right ht, hpe, Real.rpow_natCast]
+  have hden : 0 < clock h t * stepComparison h (B t) :=
+    mul_pos (clock_pos _ _) (zero_lt_one.trans_le (stepComparison_one_le _ _))
+  apply (le_div_iff₀ hden).2
+  calc
+    t ^ k * (clock h t * stepComparison h (B t))
+        ≤ t ^ k * (t ^ p * t) := by
+      rw [hclock, hqe]
+      exact mul_le_mul_of_nonneg_left
+        (mul_le_mul_of_nonneg_left hqt (by positivity)) (by positivity)
+    _ = t ^ (k + p + 1) := by rw [pow_succ, pow_add]; ring
+    _ ≤ t ^ (2 * p + 2) := pow_le_pow_right₀ ht (by omega)
+    _ ≤ A t := hpow p t hSt
+
+theorem joint_strong_of_dominating {ι : Type} (H : ι → ℕ → ℕ)
+    (hH : Dominating H) (A B : ℝ → ℝ)
+    (hA : ∀ n : ℕ, ∀ᶠ t : ℝ in atTop, t ^ n ≤ A t)
+    (hB : ∀ T : ℝ, ∃ C : ℝ, ∀ t ∈ Icc 0 T, B t ≤ C)
+    (hBt : Tendsto B atTop atTop) :
+    ∃ i : ι, ∀ k : ℕ, ∀ᶠ t : ℝ in atTop,
+      t ^ k ≤ A t / (clock (H i) t * stepComparison (H i) (B t)) := by
+  obtain ⟨g, hg⟩ := joint_strong_code A B hA hB hBt
+  obtain ⟨i, hi⟩ := hH g
+  exact ⟨i, hg (H i) hi⟩
+
 open LocalizedEnvelope
 
 noncomputable def slowRadius (g : ℕ → ℕ) (n : ℕ) : ℝ :=
@@ -100,7 +236,7 @@ theorem slowRadius_mono {g : ℕ → ℕ} (hg : Monotone g) : Monotone (slowRadi
   have hgm : (g n : ℝ) ≤ (g m : ℝ) := by exact_mod_cast hg hnm
   unfold slowRadius
   exact max_le_max (Real.exp_le_exp.mpr hnm')
-    (add_le_add_right (add_le_add hgm hnm') 1)
+    (by linarith)
 
 noncomputable def slowTerm (g : ℕ → ℕ) (n : ℕ) (z : ℂ) : ℂ :=
   ((weight n / slowRadius g n ^ n : ℝ) : ℂ) * z ^ n
@@ -176,5 +312,64 @@ theorem slowSum_entire {g : ℕ → ℕ} (hg : Monotone g) :
       have hw' : ‖w‖ < R := by simpa [Metric.mem_ball, dist_zero_right] using hw
       exact slowTerm_bound hg hR hw'.le n
   exact hd.differentiableAt (Metric.isOpen_ball.mem_nhds hz)
+
+/-- Absolute convergence at every point, independently of the
+differentiability theorem. -/
+theorem slowTerm_summable {g : ℕ → ℕ} (hg : Monotone g) (z : ℂ) :
+    Summable (fun n => slowTerm g n z) := by
+  obtain ⟨k, hk⟩ := exists_nat_ge ‖z‖
+  have hR : ‖z‖ ≤ slowRadius g (k + 1) := by
+    unfold slowRadius
+    apply hk.trans
+    apply le_trans _ (le_max_right _ _)
+    push_cast
+    linarith [show (0 : ℝ) ≤ g (k + 1) by positivity]
+  exact (summable_weight.mul_right ((max 1 ‖z‖) ^ k)).of_norm_bounded
+    (slowTerm_bound hg hR le_rfl)
+
+/-- No cancellation on the positive ray: every individual Taylor
+term is a lower bound for the sum. -/
+theorem slowSum_ray_lower {g : ℕ → ℕ} (hg : Monotone g)
+    {t : ℝ} (ht : 0 ≤ t) (k : ℕ) :
+    weight k / slowRadius g k ^ k * t ^ k ≤ ‖slowSum g (t : ℂ)‖ := by
+  let a : ℕ → ℝ := fun n => weight n / slowRadius g n ^ n * t ^ n
+  have hcast (n : ℕ) : (a n : ℂ) = slowTerm g n (t : ℂ) := by
+    simp [a, slowTerm]
+  have hsC : Summable (fun n => (a n : ℂ)) :=
+    (slowTerm_summable hg (t : ℂ)).congr (fun n => (hcast n).symm)
+  have hs : Summable a := Complex.summable_ofReal.mp hsC
+  have hnon (n : ℕ) : 0 ≤ a n := by
+    dsimp [a]
+    exact mul_nonneg (div_nonneg (weight_nonneg _) (pow_nonneg
+      (zero_le_one.trans (slowRadius_one_le _ _)) _)) (pow_nonneg ht _)
+  have hsum : slowSum g (t : ℂ) = ((∑' n, a n : ℝ) : ℂ) := by
+    unfold slowSum
+    rw [Complex.ofReal_tsum]
+    exact tsum_congr (fun n => (hcast n).symm)
+  rw [hsum, Complex.norm_real, Real.norm_of_nonneg (tsum_nonneg hnon)]
+  have hb := hs.sum_le_tsum (Finset.singleton k) (fun n _ => hnon n)
+  simpa [a] using hb
+
+/-- The explicitly slow entire witness still grows faster than every
+polynomial on its straight positive ray. Failure of a fixed clock is
+not caused by absence of a fast escape trajectory. -/
+theorem slowSum_ray_time_power {g : ℕ → ℕ} (hg : Monotone g) :
+    ∀ k : ℕ, ∀ᶠ t : ℝ in atTop, t ^ k ≤ ‖slowSum g (t : ℂ)‖ := by
+  intro k
+  let c : ℝ := weight (k + 1) / slowRadius g (k + 1) ^ (k + 1)
+  have hc : 0 < c := by
+    unfold c weight
+    exact div_pos (Real.exp_pos _) (pow_pos
+      (zero_lt_one.trans_le (slowRadius_one_le _ _)) _)
+  filter_upwards [eventually_ge_atTop (max 1 (1 / c))] with t ht
+  have ht1 : 1 ≤ t := (le_max_left _ _).trans ht
+  have hct : 1 ≤ c * t := by
+    have h := (div_le_iff₀ hc).mp ((le_max_right _ _).trans ht)
+    linarith
+  calc
+    t ^ k = 1 * t ^ k := (one_mul _).symm
+    _ ≤ (c * t) * t ^ k := mul_le_mul_of_nonneg_right hct (by positivity)
+    _ = c * t ^ (k + 1) := by rw [pow_succ]; ring
+    _ ≤ ‖slowSum g (t : ℂ)‖ := slowSum_ray_lower hg (zero_le_one.trans ht1) _
 
 end Erdos514.JointGrowth
