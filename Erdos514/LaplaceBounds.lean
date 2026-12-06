@@ -21,9 +21,14 @@ theorem density_nonneg (k : ℕ) (c : ℝ) {t : ℝ} (ht : 0 ≤ t) :
 theorem density_primitive (k : ℕ) {c : ℝ} (hc : 0 < c) (t : ℝ) :
     HasDerivAt (fun x : ℝ => -Real.exp (-c * x ^ (k + 1)) / c)
       (density k c t) t := by
-  have h := ((((hasDerivAt_id t).pow (k + 1)).const_mul (-c)).exp.neg).div_const c
+  have hp : HasDerivAt (fun x : ℝ => x ^ (k + 1)) (((k : ℝ) + 1) * t ^ k) t := by
+    simpa only [Nat.cast_add, Nat.cast_one, Nat.add_sub_cancel] using hasDerivAt_pow (k + 1) t
+  have h := ((hp.const_mul (-c)).exp.neg).div_const c
   convert h using 1
-  all_goals simp only [density, id_eq, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] <;> field_simp [hc.ne'] <;> ring
+  unfold density
+  field_simp [hc.ne']
+  <;> ring
+
 
 theorem density_primitive_tendsto (k : ℕ) {c : ℝ} (hc : 0 < c) :
     Tendsto (fun t : ℝ => -Real.exp (-c * t ^ (k + 1)) / c) atTop (𝓝 0) := by

@@ -27,11 +27,13 @@ theorem ray_polynomialKernel (k : ℕ) (z a : ℂ) (t : ℝ) :
     rayIntegrand (polynomialKernel k z) a t =
       a ^ (k + 1) * kernel (k + 1) k (a ^ (k + 2)) (z * a ^ (k + 1)) t := by
   unfold rayIntegrand polynomialKernel kernel
-  simp only [mul_pow, pow_succ a k, Nat.add_assoc]
-  congr 1
-  · ring
-  · congr 1
-    ring
+  simp only [mul_pow]
+  have he : -( (t : ℂ) ^ (k + 2) * a ^ (k + 2)) +
+      z * ((t : ℂ) ^ (k + 1) * a ^ (k + 1)) =
+      -(a ^ (k + 2)) * (t : ℂ) ^ (k + 1 + 1) +
+      z * a ^ (k + 1) * (t : ℂ) ^ (k + 1) := by ring
+  rw [he, pow_succ a k]
+  ring
 
 theorem majorant_tendsto_zero (k m : ℕ) {c : ℝ} (hc : 0 < c) (B : ℝ) :
     Tendsto (majorant k m c B) atTop (𝓝 0) := by
@@ -72,9 +74,8 @@ theorem norm_arc_polynomialKernel (k : ℕ) (z : ℂ) {R : ℝ} (hR : 0 ≤ R)
     · ring
     · congr 1
       ring
-  rw [arcIntegrand, he, norm_mul, norm_mul, norm_mul, norm_mul,
-    Complex.norm_real, Real.norm_of_nonneg hR, Complex.norm_I, norm_phase,
-    norm_pow, one_pow, mul_one, mul_one, one_mul,
+  simp only [arcIntegrand, he, norm_mul, Complex.norm_real, Real.norm_of_nonneg hR,
+    Complex.norm_I, norm_phase, norm_pow, one_pow, mul_one, one_mul,
     norm_kernel (k + 1) k _ _ hR]
   unfold majorant
   rw [pow_succ]

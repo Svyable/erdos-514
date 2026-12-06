@@ -130,7 +130,8 @@ theorem center_separated {i j : ℕ} (h : i < j) : center j ≤ center i / 2 := 
   obtain ⟨d, hd⟩ : ∃ d : ℕ, j = i + 1 + d := ⟨j - (i + 1), by omega⟩
   rw [hd]
   unfold center
-  rw [show i + 1 + d + 1 = (i + 1) + 1 + d by omega, pow_add, pow_succ]
+  have he : i + 1 + d + 1 = (i + 1 + 1) + d := by omega
+  rw [he, pow_add (1 / 2 : ℝ) (i + 1 + 1) d, pow_succ (1 / 2 : ℝ) (i + 1)]
   have hp : (1 / 2 : ℝ) ^ d ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
   have hnon : 0 ≤ (1 / 2 : ℝ) ^ (i + 1) * (1 / 2) := by positivity
   calc
