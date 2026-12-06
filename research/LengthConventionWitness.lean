@@ -2,11 +2,15 @@
 Copyright 2026 Svyable contributors.
 Licensed under the Apache License, Version 2.0.
 -/
-import Lean
+module
+
+public import Lean
 
 /-! Arithmetic certificates for a radial path that visits peak 4^n, backtracks
 to 2^n, and returns to 4^n before advancing. This file does not formalize the
 continuous interpolation or the identification with real arc length. -/
+@[expose] public section
+
 namespace LengthConventionWitness
 
 def peak (n : Nat) : Nat := 4 ^ n

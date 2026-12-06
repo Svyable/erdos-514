@@ -32,7 +32,7 @@ It intentionally does not yet implement real piecewise-linear interpolation,
 the arc-length parameter proof, or the link to `lengthInDisc`. The all-real
 proof above is separate.
 
-    lean research/LengthConventionWitness.lean
+    lake env lean research/LengthConventionWitness.lean
 
 **Upstream implication.** Do not use an upper bound on first-hit length to
 discharge an all-visits upper bound, or a total-visits lower bound as a

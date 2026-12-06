@@ -53,7 +53,7 @@ theorem step_hull_le {h : ℕ → ℕ} {n : ℕ} {u : ℝ}
     exact_mod_cast hn
   · obtain ⟨k, hk, rfl⟩ := hy
     have hkn : k ≤ n := by
-      by_contra h
+      by_contra hkn
       have hh : h n ≤ max k (hull h k) :=
         (le_hull (h := h) (show n ≤ k by omega)).trans (le_max_right _ _)
       have hh' : (h n : ℝ) ≤ ((max k (hull h k) : ℕ) : ℝ) := by
@@ -187,7 +187,7 @@ theorem eventual_zero_of_bounded_thresholds {ι : Type} (F : ι → ℝ → ℝ)
     calc
       _ ≤ r ^ (n : ℝ) := Real.rpow_le_rpow_of_exponent_le hr1 hCn
       _ ≤ x ^ (n : ℝ) := Real.rpow_le_rpow (by linarith : 0 ≤ r) hrn.le (by positivity)
-      _ = x ^ (x - 1) := by congr 1 <;> dsimp [x] <;> ring
+      _ = x ^ (x - 1) := by congr 1; dsimp [x]; ring
   have hnum : ‖S.sum (γ t)‖ ≤ Real.exp (x ^ (x - 1)) :=
     ht.trans (Real.exp_le_exp.mpr hpow)
   have hxpos : 0 < x := by linarith
@@ -230,7 +230,7 @@ theorem unbounded_of_dominating {ι : Type} (H : ι → ℕ → ℕ)
     (hH : Dominating H) : UnboundedFamily H := by
   intro g
   obtain ⟨i, hi⟩ := hH (fun n => g n + 1)
-  exact hi.frequently.mono fun n hn => lt_of_lt_of_le (Nat.lt_succ_self _) hn
+  exact ⟨i, hi.frequently.mono fun n hn => lt_of_lt_of_le (Nat.lt_succ_self _) hn⟩
 
 theorem unboundedSizes_nonempty : unboundedSizes.Nonempty := by
   obtain ⟨c, H, hH⟩ := dominatingSizes_nonempty
