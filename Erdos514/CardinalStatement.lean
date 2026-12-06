@@ -2,6 +2,7 @@ module
 
 public import Erdos514.Defs
 public import Mathlib.RingTheory.Algebraic.Pi
+public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.SetTheory.Cardinal.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 

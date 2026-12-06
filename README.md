@@ -77,3 +77,7 @@ If the divergent comparison can depend on the entire function, the answer is pos
 ## Countable comparison families and exact lower limits
 
 One witness defeats every member of any preassigned countable family of divergent comparisons, even if the index is chosen after f. The [countable theorem](Erdos514/CountableComparison.lean) passed Lean and its axiom audit in [PR #5](https://github.com/Svyable/erdos-514/pull/5). The public `countable_comparison_liminf`, `prescribed_comparison_liminf` and `not_exists_countable_comparison_menu` are additional exact Comparator targets, subject to current CI. The real-valued liminf bridge proves eventual nonnegativity and arbitrarily late smallness, rather than relying on a notational substitution.
+
+## Dedication and structured proof
+
+Dedicated to Leslie Lamport and Paul Erdős, for the discipline of proof and the inexhaustibility of mathematical questions. This dedication is an expression of respect, not an attribution of authorship or endorsement. The manuscript now includes the cardinal classification in a numbered dependency-oriented proof, alongside the original 514(iii) results. The separate `CardinalChallenge.lean` and `CardinalSolution.lean` specify the unconditional radial envelope and cardinal equality; `comparator-cardinal.json` is their independent replay configuration. Certification is determined by CI for the exact revision. See the repository provenance notices for the imported part-(i) proof and earlier mathematical sources.
