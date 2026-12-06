@@ -1,6 +1,6 @@
 module
 
-public import Erdos514.ArcTimeRadius
+public import Erdos514.ArcTimeStages
 
 #print axioms Erdos514.PathLength.length_le_weighted
 #print axioms Erdos514.PathLength.length_variant_of_weighted
@@ -37,3 +37,10 @@ public import Erdos514.ArcTimeRadius
 #print axioms Erdos514.ArcTime.squareLevel_tendsto
 #print axioms Erdos514.ArcTime.exists_square_radii
 #print axioms Erdos514.ArcTime.squareLevel_recurrence_subexp
+
+#print axioms Erdos514.ArcTime.clock_covers
+#print axioms Erdos514.ArcTime.variation_adjacent
+#print axioms Erdos514.ArcTime.arclength_of_stages
+#print axioms Erdos514.ArcTime.stages_agree
+#print axioms Erdos514.ArcTime.exists_stage_gluing
+#print axioms Erdos514.ArcTime.time_power_of_stages
