@@ -1,6 +1,6 @@
 # Erdős Problem 514(iii)
 
-Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The adaptive positive selection lemma is Lean-verified; the integrated unconditional bridge is subject to its own Comparator gate.
+Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The unconditional adaptive positive theorem is independently verified and merged. The countable-family obstruction is Lean/axiom-verified and merged.
 
 ## Results and verification status
 
@@ -13,7 +13,7 @@ Direct alternating-exponential counterexamples for the power and prescribed dive
 | Counterexample for each prescribed divergent comparison function (same witness defeats all powers) | `Erdos514.prescribed_comparison`; initial Lean build and axiom audit [passed](https://github.com/Svyable/erdos-514/actions/runs/47572390774); independent replay [passed](https://github.com/Svyable/erdos-514/actions/runs/47572877434) |
 | No universal divergent comparison function | `Erdos514.not_exists_universal_comparison`; independently verified in [PR #2](https://github.com/Svyable/erdos-514/pull/2) |
 | Adaptive comparison given an escaping path with diverging modulus | Lean/axiom-verified in [PR #3](https://github.com/Svyable/erdos-514/pull/3) |
-| Adaptive comparison for every transcendental entire function, on a superpolynomial path | `Erdos514.adaptive_comparison`; integrated candidate in [PR #4](https://github.com/Svyable/erdos-514/pull/4), pending CI |
+| Adaptive comparison for every transcendental entire function, on a superpolynomial path | `Erdos514.adaptive_comparison`; independently verified in [PR #4](https://github.com/Svyable/erdos-514/pull/4) and [run 47587081292](https://github.com/Svyable/erdos-514/actions/runs/47587081292) |
 
 The classical result asserts that there is a single entire function \(f\), algebraically transcendental over \(\mathbb C[z]\), such that for every \(\varepsilon>0\) and every continuous path \(\gamma\) with \(|\gamma(t)|\to\infty\),
 
@@ -38,7 +38,7 @@ The proof constructs \(f(z)=\sum_{n\ge1}\exp(\lambda_n((-1)^{n+1}z-n-1/2))\), wh
 - [PrescribedComparison](Erdos514/PrescribedComparison.lean): generalized coefficient schedule, uniform eventual comparison thresholds and the arbitrary-comparison witness.
 - [Direct proof entry point](DirectProof.lean) and [axiom audit](research/DirectAudit.lean).
 - [Proof map and remaining scope](research/ROADMAP.md).
-- [Comparator configuration](comparator.json): matches the original reduction statements, unconditional power negative answer, prescribed comparison, explicit negation of a universal comparison, and the adaptive positive theorem.
+- [Comparator configuration](comparator.json): matches the original reduction statements, unconditional power negative answer, prescribed comparison, explicit negation of a universal comparison, the adaptive positive theorem, exact liminf statements, and countable-menu negation.
 
 ## Reproduce
 
@@ -63,7 +63,7 @@ Verification evidence is the [CI run](https://github.com/Svyable/erdos-514/actio
 - [Erdős Problem 514](https://www.erdosproblems.com/514) and its [discussion](https://www.erdosproblems.com/forum/thread/514).
 - W. K. Hayman, *On the growth of integral functions on asymptotic paths*, J. Indian Math. Soc. (N.S.) 24 (1960), 251–264.
 - Hayman and Lingham, [Research problems in function theory](https://arxiv.org/abs/1809.07200), Problem 2.6.
-- [Yuta Oriike's alternating-exponential note](https://github.com/yuta0x89/ErdosProblems/blob/main/notes/514/erdos_514_third_question_forum_note.tex), with revised historical attribution to Hayman's Theorem 2 in the [May 10, 2026 discussion](https://www.erdosproblems.com/forum/user/YutaOriike). The mathematical construction is adapted with fixed radii, an explicit recurrence, uniform eventual thresholds (no monotonicity assumption), and a proof of algebraic transcendence over C[z]. No external Lean source was copied for the new modules.
+- [Yuta Oriike's alternating-exponential note](https://github.com/yuta0x89/ErdosProblems/blob/main/notes/514/erdos_514_third_question_forum_note.tex), with revised historical attribution to Hayman's Theorem 2 in the [May 10, 2026 discussion](https://www.erdosproblems.com/forum/user/YutaOriike). The mathematical construction is adapted with fixed radii, an explicit recurrence, uniform eventual thresholds (no monotonicity assumption), and a proof of algebraic transcendence over C[z]. No external Lean source was copied for the direct negative construction. The positive adaptive proof separately imports the attributed part-(i) formalization.
 - [Formal Conjectures PR #8514](https://github.com/google-deepmind/formal-conjectures/pull/8514), from which the original formalization was ported via the supplied Palomar bundle.
 
 No novelty, external endorsement, or registry acceptance is claimed. The adaptive reading uses the attributed part-(i) formalization; path length (part ii) is separate. The direct construction does not prove Hayman's exact existence statement.
@@ -72,4 +72,8 @@ Maintainer: Sven Hardy Benson. Research and formalization developed with AI assi
 
 ## Adaptive comparison (positive quantifier order)
 
-If the divergent comparison can depend on the entire function, the answer is positive. The [selection lemma](Erdos514/AdaptiveComparison.lean) is Lean/axiom verified in PR #3. The unconditional `Erdos514.adaptive_comparison` combines it with [HongJin HE's imported part-(i) proof](Erdos514/ImportedPartI/NOTICE.md), retaining superpolynomial growth on the same path; the exact new theorem is a Comparator target and subject to current CI. The imported proof is attributed, not claimed as original work. The distinct path-length question is not settled by this construction.
+If the divergent comparison can depend on the entire function, the answer is positive. The [selection lemma](Erdos514/AdaptiveComparison.lean) is Lean/axiom verified in PR #3. The unconditional `Erdos514.adaptive_comparison` combines it with [HongJin HE's imported part-(i) proof](Erdos514/ImportedPartI/NOTICE.md), retaining superpolynomial growth on the same path; the exact theorem passed Lean, NanoDa and con-ron. The imported proof is attributed, not claimed as original work. The distinct path-length question is not settled by this construction.
+
+## Countable comparison families and exact lower limits
+
+One witness defeats every member of any preassigned countable family of divergent comparisons, even if the index is chosen after f. The [countable theorem](Erdos514/CountableComparison.lean) passed Lean and its axiom audit in [PR #5](https://github.com/Svyable/erdos-514/pull/5). The public `countable_comparison_liminf`, `prescribed_comparison_liminf` and `not_exists_countable_comparison_menu` are additional exact Comparator targets, subject to current CI. The real-valued liminf bridge proves eventual nonnegativity and arbitrarily late smallness, rather than relying on a notational substitution.

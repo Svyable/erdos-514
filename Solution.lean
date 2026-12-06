@@ -5,6 +5,7 @@ public import DirectProof
 public import Erdos514.PrescribedComparison
 public import Erdos514.ImportedPartI.Main
 public import Erdos514.AdaptiveComparison
+public import Erdos514.Liminf
 
 @[expose] public section
 
@@ -88,5 +89,54 @@ theorem adaptive_comparison :
   obtain ⟨Φ, hm, hp, hΦ, hratio⟩ :=
     AdaptiveComparison.adaptive_comparison_of_path hf.continuous hγ hescape
   exact ⟨γ, hγ, hpoly, Φ, hm, hp, hΦ, hratio⟩
+
+/-- A single witness defeats all powers and all functions in a countable
+preassigned menu. Both conclusions are expressed as exact real liminf equalities. -/
+theorem countable_comparison_liminf :
+    ∀ F : ℕ → ℝ → ℝ, (∀ i, Tendsto (F i) atTop atTop) →
+      ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
+        Tendsto (maxModulus f) atTop atTop ∧
+        (∀ ε : ℝ, 0 < ε → ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+          Filter.liminf (fun t => ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop = 0) ∧
+        ∀ i : ℕ, ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+          Filter.liminf (fun t => ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖)) atTop = 0 := by
+  intro F hF
+  obtain ⟨f, ⟨hd, ht, hM, hpower⟩, hsmall⟩ := CountableComparison.countable_comparison F hF
+  refine ⟨f, hd, ht, hM, ?_, ?_⟩
+  · intro ε hε γ hγ
+    apply Liminf.ratio_liminf_eq_zero (fun _ => norm_nonneg _)
+      ((tendsto_rpow_atTop hε).comp (hM.comp hγ.2))
+    exact hpower ε hε γ hγ
+  · intro i γ hγ
+    apply Liminf.ratio_liminf_eq_zero (fun _ => norm_nonneg _)
+      ((hF i).comp (hM.comp hγ.2))
+    exact hsmall i γ hγ
+
+/-- The prescribed-comparison result in exactly the lower-limit form of the paper. -/
+theorem prescribed_comparison_liminf :
+    ∀ Φ : ℝ → ℝ, Tendsto Φ atTop atTop →
+      ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
+        Tendsto (maxModulus f) atTop atTop ∧
+        (∀ ε : ℝ, 0 < ε → ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+          Filter.liminf (fun t => ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop = 0) ∧
+        ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+          Filter.liminf (fun t => ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖)) atTop = 0 := by
+  intro Φ hΦ
+  obtain ⟨f, hd, ht, hM, hpower, hsmall⟩ :=
+    countable_comparison_liminf (fun _ => Φ) (fun _ => hΦ)
+  exact ⟨f, hd, ht, hM, hpower, hsmall 0⟩
+
+/-- Choosing the comparison after f from a fixed countable menu is insufficient. -/
+theorem not_exists_countable_comparison_menu :
+    ¬ ∃ F : ℕ → ℝ → ℝ, (∀ i, Tendsto (F i) atTop atTop) ∧
+      ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+        ∃ i : ℕ, ∃ γ : ℝ → ℂ, IsPathToInfinity γ ∧
+          Tendsto (fun t => ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖)) atTop atTop := by
+  rintro ⟨F, hF, hall⟩
+  obtain ⟨f, ⟨hd, ht, _, _⟩, hsmall⟩ := CountableComparison.countable_comparison F hF
+  obtain ⟨i, γ, hγ, hlim⟩ := hall f hd ht
+  obtain ⟨T, hT⟩ := eventually_atTop.1 (hlim.eventually_ge_atTop 1)
+  obtain ⟨t, ht, hlt⟩ := hsmall i γ hγ 1 zero_lt_one T
+  exact (not_lt_of_ge (hT t ht)) hlt
 
 end Erdos514

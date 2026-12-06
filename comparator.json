@@ -7,7 +7,10 @@
     "Erdos514.not_parts_iii",
     "Erdos514.prescribed_comparison",
     "Erdos514.not_exists_universal_comparison",
-    "Erdos514.adaptive_comparison"
+    "Erdos514.adaptive_comparison",
+    "Erdos514.countable_comparison_liminf",
+    "Erdos514.prescribed_comparison_liminf",
+    "Erdos514.not_exists_countable_comparison_menu"
   ],
   "definition_names": [
     "Erdos514.IsPathToInfinity",
