@@ -1,6 +1,6 @@
 # Erdős Problem 514(iii)
 
-Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The fixed-power theorem is unconditionally verified and merged; the extension has its own exact statement, standard-axiom audit and independent Comparator gate.
+Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The adaptive positive selection lemma is Lean-verified; the integrated unconditional bridge is subject to its own Comparator gate.
 
 ## Results and verification status
 
@@ -12,6 +12,8 @@ Direct alternating-exponential counterexamples for the power and prescribed dive
 | Unconditional negative answer in the exact upstream power-comparison formulation | Lean and independent kernels verified in [PR #1](https://github.com/Svyable/erdos-514/pull/1) and [run 47538807126](https://github.com/Svyable/erdos-514/actions/runs/47538807126) |
 | Counterexample for each prescribed divergent comparison function (same witness defeats all powers) | `Erdos514.prescribed_comparison`; initial Lean build and axiom audit [passed](https://github.com/Svyable/erdos-514/actions/runs/47572390774); independent replay [passed](https://github.com/Svyable/erdos-514/actions/runs/47572877434) |
 | No universal divergent comparison function | `Erdos514.not_exists_universal_comparison`; independently verified in [PR #2](https://github.com/Svyable/erdos-514/pull/2) |
+| Adaptive comparison given an escaping path with diverging modulus | Lean/axiom-verified in [PR #3](https://github.com/Svyable/erdos-514/pull/3) |
+| Adaptive comparison for every transcendental entire function, on a superpolynomial path | `Erdos514.adaptive_comparison`; integrated candidate in [PR #4](https://github.com/Svyable/erdos-514/pull/4), pending CI |
 
 The classical result asserts that there is a single entire function \(f\), algebraically transcendental over \(\mathbb C[z]\), such that for every \(\varepsilon>0\) and every continuous path \(\gamma\) with \(|\gamma(t)|\to\infty\),
 
@@ -36,7 +38,7 @@ The proof constructs \(f(z)=\sum_{n\ge1}\exp(\lambda_n((-1)^{n+1}z-n-1/2))\), wh
 - [PrescribedComparison](Erdos514/PrescribedComparison.lean): generalized coefficient schedule, uniform eventual comparison thresholds and the arbitrary-comparison witness.
 - [Direct proof entry point](DirectProof.lean) and [axiom audit](research/DirectAudit.lean).
 - [Proof map and remaining scope](research/ROADMAP.md).
-- [Comparator configuration](comparator.json): matches the original reduction statements, unconditional power negative answer, prescribed comparison and explicit negation of a universal comparison.
+- [Comparator configuration](comparator.json): matches the original reduction statements, unconditional power negative answer, prescribed comparison, explicit negation of a universal comparison, and the adaptive positive theorem.
 
 ## Reproduce
 
@@ -64,7 +66,7 @@ Verification evidence is the [CI run](https://github.com/Svyable/erdos-514/actio
 - [Yuta Oriike's alternating-exponential note](https://github.com/yuta0x89/ErdosProblems/blob/main/notes/514/erdos_514_third_question_forum_note.tex), with revised historical attribution to Hayman's Theorem 2 in the [May 10, 2026 discussion](https://www.erdosproblems.com/forum/user/YutaOriike). The mathematical construction is adapted with fixed radii, an explicit recurrence, uniform eventual thresholds (no monotonicity assumption), and a proof of algebraic transcendence over C[z]. No external Lean source was copied for the new modules.
 - [Formal Conjectures PR #8514](https://github.com/google-deepmind/formal-conjectures/pull/8514), from which the original formalization was ported via the supplied Palomar bundle.
 
-No novelty, external endorsement, or registry acceptance is claimed. Parts (i) and (ii) and the quantifier variant in which a comparison function may be chosen after \(f\) are outside the scope of this work. The direct construction does not prove Hayman's exact existence statement.
+No novelty, external endorsement, or registry acceptance is claimed. The adaptive reading uses the attributed part-(i) formalization; path length (part ii) is separate. The direct construction does not prove Hayman's exact existence statement.
 
 Maintainer: Sven Hardy Benson. Research and formalization developed with AI assistance (Claude and ChatGPT). Apache-2.0; original definitions and ported proof credit the Formal Conjectures authors. Independent project, not affiliated with Google DeepMind or the Lean FRO.
 

@@ -18,7 +18,7 @@ along every continuous path escaping to infinity. A second construction
 defeats any prescribed divergent comparison function. The alternating
 exponential idea is adapted from the public note \cite{alternating};
 Hayman's earlier work \cite{hayman} supplies historical context, not an
-assumption of the argument. This note is not a kernel-verified proof.
+assumption of the argument. Machine verification applies to the accompanying Lean declarations and is recorded in repository CI.
 \end{abstract}
 
 \section{Statements}
@@ -167,8 +167,8 @@ part (iii) of Erd\H{o}s Problem 514 \cite{erdos}: a quotient tending to
 infinity cannot have lower limit zero. Theorem~\ref{thm:phi} refutes a
 universal divergent comparison chosen independently of $f$.
 The construction does not establish Hayman's specific finite-order
-property along asymptotic paths, settle parts (i) or (ii), or address
-the quantifier variant allowing an arbitrary comparison chosen after $f$.
+property along asymptotic paths or supply a path-length bound. The adaptive
+comparison is addressed separately below, using the imported part-(i) result.
 The earlier Lean reduction is imported from Formal Conjectures
 \cite{formal} via the supplied Palomar project. The direct Lean implementation follows the same construction with
 zero-based indexing and a slightly looser finite-prefix and geometric-tail
