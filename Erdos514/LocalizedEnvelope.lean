@@ -148,11 +148,12 @@ theorem norm_sum_le_of_mem {z : ℂ} {j : ℕ} (hz : z ∈ S.U j) :
     ‖S.sum z‖ ≤ ‖S.term j z‖ + error := by
   have h := norm_add_le (S.term j z) (S.sum z - S.term j z)
   rw [show S.term j z + (S.sum z - S.term j z) = S.sum z by abel] at h
-  exact h.trans (add_le_add_left (S.norm_remainder_le hz) _)
+  exact h.trans (add_le_add_right (S.norm_remainder_le hz) _)
 
 theorem peak_lower (n : ℕ) :
     (g (n + 2) : ℝ) + Real.exp ((n : ℝ) + 2) ≤ ‖S.sum (S.point n)‖ := by
-  have hrem := S.norm_remainder_le (S.spike n).point_mem
+  have hrem : ‖S.sum (S.point n) - S.term n (S.point n)‖ ≤ error :=
+    S.norm_remainder_le (S.spike n).point_mem
   have h := norm_sub_le (S.sum (S.point n)) (S.sum (S.point n) - S.term n (S.point n))
   rw [show S.sum (S.point n) - (S.sum (S.point n) - S.term n (S.point n)) = S.term n (S.point n) by abel] at h
   have hbig := (S.spike n).point_large
@@ -336,7 +337,7 @@ theorem transcendental_sum : Transcendental ℂ[X] S.sum := by
         (isBigO_refl (fun x : ℕ => S.sum (S.point x) ^ p.natDegree) atTop)
     exact (h₁.trans_isBigO hpow).trans_isBigO h₂
   obtain ⟨C, hC⟩ := hleading.bound
-  have hpos : ∀ᶠ x : ℝ in atTop,
+  have hpos : ∀ᶠ x : ℕ in atTop,
       0 < ‖p.leadingCoeff.eval (S.point x) * S.sum (S.point x) ^ p.natDegree‖ := by
     filter_upwards [hC, S.norm_sum_point_eventually_ge_one] with x hx hf
     have hpne : p.leadingCoeff.eval (S.point x) ≠ 0 := by
