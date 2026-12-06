@@ -2,27 +2,22 @@ module
 
 public import Erdos514.CardinalStatement
 
-/-! Statements only; intentionally unproved Comparator challenge. -/
+/-! Statement-only challenge. Shared proposition definitions are independently compared. -/
 
 @[expose] public section
 
-open Filter Set Polynomial
-open scoped Topology Cardinal
-attribute [local instance] Polynomial.algebraPi
-
 namespace Erdos514.CardinalPublication
 
-/-- The unconditional discrete radial envelope, in expanded form. -/
-theorem radial_envelope :
-    ∀ g : ℕ → ℕ, ∃ f : ℂ → ℂ, Differentiable ℂ f ∧
-      Transcendental ℂ[X] f ∧ Tendsto (maxModulus f) atTop atTop ∧
-      HasFiniteOrderOnAsymptoticPaths f ∧
-      ∀ᶠ n : ℕ in atTop, (g n : ℝ) ≤ maxModulus f (n : ℝ) := by
+theorem radial_envelope : RadialEnvelopeStatement := by
   sorry
 
-/-- The least universal comparison cardinal equals the dominating number. -/
-theorem exact_cardinal_threshold :
-    minimumUniversalComparisonCardinal = minimumDominatingCardinal := by
+theorem exact_cardinal_threshold : CardinalEqualityStatement := by
+  sorry
+
+theorem small_menu_exact_liminf : SmallMenuStatement := by
+  sorry
+
+theorem cardinal_bounds : CardinalBoundsStatement := by
   sorry
 
 end Erdos514.CardinalPublication

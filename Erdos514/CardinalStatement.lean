@@ -4,6 +4,8 @@ public import Erdos514.Defs
 public import Mathlib.RingTheory.Algebraic.Pi
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.SetTheory.Cardinal.Basic
+public import Mathlib.SetTheory.Cardinal.Continuum
+public import Mathlib.Order.LiminfLimsup
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 
 /-! Standalone statement definitions for independent replay. No proof
@@ -31,5 +33,32 @@ noncomputable def minimumUniversalComparisonCardinal : Cardinal.{0} :=
     ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
       ∃ i : c.out, ∃ γ : ℝ → ℂ, IsPathToInfinity γ ∧
         Tendsto (fun t => ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖)) atTop atTop}
+
+/-- Shared, fully expanded specification of the radial envelope.
+Elaborate the proposition once, in a proof-free module, so the two
+replay environments cannot select different definitionally equal
+typeclass instances. Its body is itself a Comparator target. -/
+def RadialEnvelopeStatement : Prop :=
+  ∀ g : ℕ → ℕ, ∃ f : ℂ → ℂ, Differentiable ℂ f ∧
+    Transcendental ℂ[X] f ∧ Tendsto (maxModulus f) atTop atTop ∧
+    HasFiniteOrderOnAsymptoticPaths f ∧
+    ∀ᶠ n : ℕ in atTop, (g n : ℝ) ≤ maxModulus f (n : ℝ)
+
+def CardinalEqualityStatement : Prop :=
+  minimumUniversalComparisonCardinal = minimumDominatingCardinal
+
+/-- The same witness works for every index and every escaping path.
+Use the literal real-valued filter liminf, not merely its informal
+arbitrarily-small-values formulation. -/
+def SmallMenuStatement : Prop :=
+  ∀ (ι : Type) (F : ι → ℝ → ℝ), (∀ i, Tendsto (F i) atTop atTop) →
+    Cardinal.mk ι < minimumDominatingCardinal →
+    ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
+      Tendsto (maxModulus f) atTop atTop ∧
+      ∀ i : ι, ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+        Filter.liminf (fun t => ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖)) atTop = 0
+
+def CardinalBoundsStatement : Prop :=
+  ℵ₀ < minimumUniversalComparisonCardinal ∧ minimumUniversalComparisonCardinal ≤ 𝔠
 
 end Erdos514.CardinalPublication

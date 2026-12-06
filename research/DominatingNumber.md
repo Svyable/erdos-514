@@ -159,3 +159,7 @@ classification, but that does not establish novelty.
 ## Direct analytic replacement (subsequent research)
 
 [LocalizedSectorEnvelope.md](LocalizedSectorEnvelope.md) proves the exact radial-envelope input by a Cauchy-integral construction in disjoint sectors. It removes the classical dependence on Hayman's original article for this classification. The contour lemma is not yet machine-verified; the two reductions in PR #7 passed their Lean/axiom audit. The proof is subject to independent mathematical review and priority checks.
+
+## Verification update (6 December 2026)
+
+The historical conditional-status paragraphs above describe PR #7, not the current formalization. PR #11 discharges the envelope by the direct [Laplace-spike construction](LaplaceSpikes.md) in `SectorSpikes.lean`. The exact cardinal minimum, radial envelope and small-menu strengthening passed Lean and the standard-axiom audit in [run 47646822835](https://github.com/Svyable/erdos-514/actions/runs/47646822835). The independent cardinal replay initially failed at statement matching; its repair is a separate certification step. The original Hayman paper remains a historical reference, not a hypothesis of the formal proof. No novelty or registry acceptance is claimed.

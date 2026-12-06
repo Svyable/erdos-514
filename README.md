@@ -1,6 +1,6 @@
 # Erdős Problem 514(iii)
 
-Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The unconditional adaptive positive theorem is independently verified and merged. The countable-family obstruction is Lean/axiom-verified and merged.
+Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The unconditional adaptive positive theorem is independently verified and merged. The countable-family obstruction is Lean/axiom-verified and merged. The unconditional cardinal classification and small-menu strengthening are also Lean/axiom-verified and merged in PR #11; independent cardinal replay is a separate open certification gate.
 
 ## Results and verification status
 
@@ -66,7 +66,7 @@ Verification evidence is the [CI run](https://github.com/Svyable/erdos-514/actio
 - [Yuta Oriike's alternating-exponential note](https://github.com/yuta0x89/ErdosProblems/blob/main/notes/514/erdos_514_third_question_forum_note.tex), with revised historical attribution to Hayman's Theorem 2 in the [May 10, 2026 discussion](https://www.erdosproblems.com/forum/user/YutaOriike). The mathematical construction is adapted with fixed radii, an explicit recurrence, uniform eventual thresholds (no monotonicity assumption), and a proof of algebraic transcendence over C[z]. No external Lean source was copied for the direct negative construction. The positive adaptive proof separately imports the attributed part-(i) formalization.
 - [Formal Conjectures PR #8514](https://github.com/google-deepmind/formal-conjectures/pull/8514), from which the original formalization was ported via the supplied Palomar bundle.
 
-No novelty, external endorsement, or registry acceptance is claimed. The adaptive reading uses the attributed part-(i) formalization; path length (part ii) is separate. The direct construction does not prove Hayman's exact existence statement.
+No novelty, external endorsement, or registry acceptance is claimed. The adaptive reading uses the attributed part-(i) formalization; path length (part ii) is separate. The original alternating-exponential construction does not prove Hayman's exact existence statement; the later localized Laplace construction proves the discrete radial-envelope property used in the cardinal classification.
 
 Maintainer: Sven Hardy Benson. Research and formalization developed with AI assistance (Claude and ChatGPT). Apache-2.0; original definitions and ported proof credit the Formal Conjectures authors. Independent project, not affiliated with Google DeepMind or the Lean FRO.
 
@@ -80,4 +80,46 @@ One witness defeats every member of any preassigned countable family of divergen
 
 ## Dedication and structured proof
 
-Dedicated to Leslie Lamport and Paul Erdős, for the discipline of proof and the inexhaustibility of mathematical questions. This dedication is an expression of respect, not an attribution of authorship or endorsement. The manuscript now includes the cardinal classification in a numbered dependency-oriented proof, alongside the original 514(iii) results. The separate `CardinalChallenge.lean` and `CardinalSolution.lean` specify the unconditional radial envelope and cardinal equality; `comparator-cardinal.json` is their independent replay configuration. `Erdos514/SmallMenu.lean` strengthens the lower bound: for any menu with fewer members than the dominating number, one transcendental entire function has quotients with lower limit zero for every member on every escaping path (`small_menu_liminf`). It also proves that the dominating number is uncountable and at most the continuum, so `ℵ₀ < universalNumber ≤ 𝔠`, and that the feasible sizes agree with no hypothesis. The analytic input is still Hayman's radial envelope, formalized in `SectorSpikes`. Certification is determined by CI for the exact revision. See the repository provenance notices for the imported part-(i) proof and earlier mathematical sources.
+Dedicated to Leslie Lamport and Paul Erdős, for the discipline of proof and the inexhaustibility of mathematical questions. This dedication is an expression of respect, not an attribution of authorship or endorsement. The manuscript now includes the cardinal classification in a numbered dependency-oriented proof, alongside the original 514(iii) results. The separate `CardinalChallenge.lean` and `CardinalSolution.lean` specify the unconditional radial envelope and cardinal equality; `comparator-cardinal.json` is their independent replay configuration. `Erdos514/SmallMenu.lean` strengthens the lower bound: for any menu with fewer members than the dominating number, one transcendental entire function has quotients with lower limit zero for every member on every escaping path (`small_menu_liminf`). It also proves that the dominating number is uncountable and at most the continuum, so `ℵ₀ < universalNumber ≤ 𝔠`, and that the feasible sizes agree with no hypothesis. The needed radial-envelope property is proved directly in `SectorSpikes`, without assuming Hayman's theorem. Certification is determined by CI for the exact revision. See the repository provenance notices for the imported part-(i) proof and earlier mathematical sources.
+
+
+## Cardinal classification (Lean-verified)
+
+The minimum cardinality of a universal menu of divergent comparison
+functions is the dominating number of the continuum:
+
+$$
+\aleph_0 < \mathfrak u_{514} = \mathfrak d \le 2^{\aleph_0}.
+$$
+
+The unconditional Lean theorem is
+[SectorSpikes.exact_threshold_unconditional](Erdos514/SectorSpikes.lean).
+The explicit Laplace construction discharges the radial-envelope hypothesis
+rather than postulating Hayman's existence theorem.
+[SmallMenu.lean](Erdos514/SmallMenu.lean) strengthens the lower bound:
+for every family indexed by a type of cardinality below \(\mathfrak d\),
+one entire transcendental function defeats every comparison on every
+escaping path. The existing theorem expresses arbitrarily late small
+values; the public cardinal wrapper additionally expresses the literal
+real-valued filter lower limit.
+
+Evidence: commit [069a4e3](https://github.com/Svyable/erdos-514/commit/069a4e3a817ee604e44279036393c9921a993d6b2078b2489533e754ac871517),
+[16-declaration Laplace and six-declaration SmallMenu axiom audit](https://github.com/Svyable/erdos-514/actions/runs/47646822835),
+and [cardinal minimum audit](https://github.com/Svyable/erdos-514/actions/runs/47646822808)
+passed. Only propext, Classical.choice, Quot.sound were reported.
+PR #11 was merged. The [first independent cardinal replay](https://github.com/Svyable/erdos-514/actions/runs/47646822864)
+failed at exported statement matching, after successful compilation;
+this is not independent kernel certification. The revised challenge
+and solution use shared proof-free proposition definitions and list
+each definition as a Comparator target. Their new audit and replay
+must pass before independent verification is claimed.
+
+Reproduce the cardinal results, in addition to the original checks:
+
+    lake build Erdos514.SmallMenu CardinalSolution
+    lake env lean research/LaplaceAudit.lean
+    lake env lean research/SmallMenuAudit.lean
+    lake env lean research/CardinalPublicationAudit.lean
+    bash scripts/verify-comparator.sh comparator-cardinal.json
+
+No mathematical priority or registry acceptance is claimed.

@@ -113,3 +113,7 @@ No analytic existence axiom is needed in the intended final proof.
 The current ray-rotation lemma takes the explicit integrability and
 closing-segment decay inequalities as hypotheses. These must still
 be proved for Q in Lean.
+
+## Verification update (6 December 2026)
+
+The Laplace proof, including the angular sector construction and global entire series, is now Lean-verified in `LaplaceKernel.lean`, `LaplaceBounds.lean`, `ArcRotation.lean`, `LaplaceRotation.lean` and `SectorSpikes.lean`. The unconditional `haymanEnvelope` and `exact_threshold_unconditional` passed the axiom audit at [run 47646822835](https://github.com/Svyable/erdos-514/actions/runs/47646822835). This supersedes the earlier conditional/formalization-roadmap status above. The separate independent replay remains a certification gate.
