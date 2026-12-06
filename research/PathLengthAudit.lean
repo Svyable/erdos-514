@@ -1,6 +1,6 @@
 module
 
-public import Erdos514.PathLength
+public import Erdos514.ArcTime
 
 #print axioms Erdos514.PathLength.length_le_weighted
 #print axioms Erdos514.PathLength.length_variant_of_weighted
@@ -19,3 +19,8 @@ public import Erdos514.PathLength
 #print axioms Erdos514.PathLength.spatial_power_of_time_power
 #print axioms Erdos514.PathLength.length_le_of_time_power
 #print axioms Erdos514.PathLength.length_variant_of_time_power
+
+#print axioms Erdos514.ArcTime.tail_hits_circle
+#print axioms Erdos514.ArcTime.eventual_pow_le_maxModulus
+#print axioms Erdos514.ArcTime.eventual_exp_le_maxModulus
+#print axioms Erdos514.ArcTime.recurrence_majorant
