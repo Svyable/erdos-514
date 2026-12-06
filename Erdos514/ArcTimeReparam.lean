@@ -98,6 +98,7 @@ theorem exists_arclength_reparam_of_clock {p : ℝ → ℂ}
   have hm : MonotoneOn V (Icc 0 1) := variationClock_mono hfin
   have him : V '' Icc 0 1 = Icc 0 L := by
     have h := continuous_clock_image hc hm (a := 0) (b := 1) le_rfl zero_le_one le_rfl
+    change V '' Icc 0 1 = Icc (V 0) L at h
     simpa only [hV0] using h
   have hpre (t : ℝ) (ht : t ∈ Icc 0 L) :
       ∃ x ∈ Icc (0 : ℝ) 1, V x = t := by
@@ -131,7 +132,9 @@ theorem exists_arclength_reparam_of_clock {p : ℝ → ℂ}
       exact (not_le_of_gt hab') h
     have hsub : Icc x y ⊆ Icc (0 : ℝ) 1 := Icc_subset_Icc hx.1 hy.2
     have himxy : V '' Icc x y = Icc a b := by
-      rw [continuous_clock_image hc hm hx.1 hxy hy.2, hxa, hyb]
+      have h := continuous_clock_image hc hm hx.1 hxy hy.2
+      change V '' Icc x y = Icc (V x) (V y) at h
+      rw [h, hxa, hyb]
     have heq : Set.EqOn (q ∘ V) p (Icc x y) :=
       fun z hz => hfactor z (hsub hz)
     have hchange := eVariationOn.comp_eq_of_monotoneOn q V (hm.mono hsub)
