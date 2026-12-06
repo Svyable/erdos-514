@@ -1,6 +1,6 @@
 module
 
-public import Erdos514.ArcTime
+public import Erdos514.ArcTimeRadius
 
 #print axioms Erdos514.PathLength.length_le_weighted
 #print axioms Erdos514.PathLength.length_variant_of_weighted
@@ -29,3 +29,11 @@ public import Erdos514.ArcTime
 #print axioms Erdos514.ArcTime.squareLevel_mono
 #print axioms Erdos514.ArcTime.squareLevel_step
 #print axioms Erdos514.ArcTime.squareLevel_absorb
+
+#print axioms Erdos514.ArcTime.maxModulus_mono_pos
+#print axioms Erdos514.ArcTime.exists_integer_radius
+#print axioms Erdos514.ArcTime.exists_uniform_inverse_radius
+#print axioms Erdos514.ArcTime.uniform_envelope_of_eventual
+#print axioms Erdos514.ArcTime.squareLevel_tendsto
+#print axioms Erdos514.ArcTime.exists_square_radii
+#print axioms Erdos514.ArcTime.squareLevel_recurrence_subexp
