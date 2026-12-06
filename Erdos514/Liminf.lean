@@ -40,4 +40,19 @@ theorem ratio_liminf_eq_zero {A B : ℝ → ℝ}
   filter_upwards [hB.eventually_ge_atTop (0 : ℝ)] with t ht
   exact div_nonneg (hA t) ht
 
+/-- Arbitrarily late small values, as a frequently-small statement. Unlike
+`Filter.liminf q atTop = 0` in `ℝ`, this cannot hold when `q` tends to infinity. -/
+theorem frequently_small {q : ℝ → ℝ}
+    (hsmall : ∀ η : ℝ, 0 < η → ∀ T : ℝ, ∃ t : ℝ, T ≤ t ∧ q t < η) :
+    ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, q t < η :=
+  fun η hη => Filter.frequently_atTop.2 (hsmall η hη)
+
+/-- The real `liminf` alone is too weak: it is `0` for a function tending to infinity. -/
+theorem liminf_id_eq_zero : Filter.liminf (fun t : ℝ => t) atTop = 0 := by
+  rw [Filter.liminf_eq]
+  apply Real.sSup_of_not_bddAbove
+  rintro ⟨b, hb⟩
+  have h : b + 1 ∈ {a : ℝ | ∀ᶠ n in atTop, a ≤ n} := eventually_ge_atTop _
+  linarith [hb h]
+
 end Erdos514.Liminf
