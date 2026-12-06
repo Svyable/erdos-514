@@ -24,3 +24,8 @@ public import Erdos514.ArcTime
 #print axioms Erdos514.ArcTime.eventual_pow_le_maxModulus
 #print axioms Erdos514.ArcTime.eventual_exp_le_maxModulus
 #print axioms Erdos514.ArcTime.recurrence_majorant
+
+#print axioms Erdos514.ArcTime.squareLevel_pos
+#print axioms Erdos514.ArcTime.squareLevel_mono
+#print axioms Erdos514.ArcTime.squareLevel_step
+#print axioms Erdos514.ArcTime.squareLevel_absorb
