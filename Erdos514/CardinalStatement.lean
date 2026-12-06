@@ -48,15 +48,16 @@ def CardinalEqualityStatement : Prop :=
   minimumUniversalComparisonCardinal = minimumDominatingCardinal
 
 /-- The same witness works for every index and every escaping path.
-Use the literal real-valued filter liminf, not merely its informal
-arbitrarily-small-values formulation. -/
+The quotient is below every positive bound at arbitrarily late times. This
+is stated directly rather than as `Filter.liminf q atTop = 0`, which in `ℝ`
+also holds when `q` tends to infinity (the `sSup` junk value). -/
 def SmallMenuStatement : Prop :=
   ∀ (ι : Type) (F : ι → ℝ → ℝ), (∀ i, Tendsto (F i) atTop atTop) →
     Cardinal.mk ι < minimumDominatingCardinal →
     ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
       Tendsto (maxModulus f) atTop atTop ∧
       ∀ i : ι, ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
-        Filter.liminf (fun t => ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖)) atTop = 0
+        ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖) < η
 
 def CardinalBoundsStatement : Prop :=
   ℵ₀ < minimumUniversalComparisonCardinal ∧ minimumUniversalComparisonCardinal ≤ 𝔠
@@ -68,8 +69,8 @@ def SmallMenuAndPowersStatement : Prop :=
     ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
       Tendsto (maxModulus f) atTop atTop ∧
       (∀ i : ι, ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
-        Filter.liminf (fun t => ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖)) atTop = 0) ∧
+        ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖) < η) ∧
       ∀ ε : ℝ, 0 < ε → ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
-        Filter.liminf (fun t => ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop = 0
+        ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε < η
 
 end Erdos514.CardinalPublication

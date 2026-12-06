@@ -22,8 +22,7 @@ theorem small_menu_exact_liminf : SmallMenuStatement := by
   obtain ⟨f, hf, ht, hM, hsmall'⟩ := SmallMenu.small_menu_liminf F hF hsmall
   refine ⟨f, hf, ht, hM, ?_⟩
   intro i γ hγ
-  exact Liminf.ratio_liminf_eq_zero (fun _ => norm_nonneg _)
-    ((hF i).comp (hM.comp hγ.2)) (hsmall' i γ hγ)
+  exact Liminf.frequently_small (hsmall' i γ hγ)
 
 theorem cardinal_bounds : CardinalBoundsStatement :=
   ⟨SmallMenu.aleph0_lt_universalNumber, SmallMenu.universalNumber_le_continuum⟩
@@ -48,8 +47,7 @@ theorem small_menu_and_all_powers : SmallMenuAndPowersStatement := by
   obtain ⟨f, hf, ht, hM, hcounter⟩ := SmallMenu.small_menu_liminf G hG hGsmall
   refine ⟨f, hf, ht, hM, ?_, ?_⟩
   · intro i γ hγ
-    exact Liminf.ratio_liminf_eq_zero (fun _ => norm_nonneg _)
-      ((hF i).comp (hM.comp hγ.2)) (hcounter (Sum.inl i) γ hγ)
+    exact Liminf.frequently_small (hcounter (Sum.inl i) γ hγ)
   · intro ε hε γ hγ
     obtain ⟨n, hn⟩ := exists_nat_ge (1 / ε)
     have hεn : e n ≤ ε := by
@@ -58,8 +56,7 @@ theorem small_menu_and_all_powers : SmallMenuAndPowersStatement := by
       have h := (div_le_iff₀ hε).mp hn
       nlinarith
     have hMγ := hM.comp hγ.2
-    apply Liminf.ratio_liminf_eq_zero (fun _ => norm_nonneg _)
-      ((tendsto_rpow_atTop hε).comp hMγ)
+    apply Liminf.frequently_small
     intro η hη T
     obtain ⟨T₀, hT₀⟩ := eventually_atTop.1 (hMγ.eventually_ge_atTop 1)
     obtain ⟨t, ht, hlt⟩ := hcounter (Sum.inr n) γ hγ η hη (max T T₀)

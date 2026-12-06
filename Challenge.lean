@@ -96,15 +96,17 @@ theorem adaptive_comparison :
   sorry
 
 /-- A single witness defeats all powers and all functions in a countable
-preassigned menu. Both conclusions are expressed as exact real liminf equalities. -/
+preassigned menu. Each quotient is below every positive bound at arbitrarily
+late times. (`Filter.liminf q atTop = 0` in `ℝ` would also hold when `q`
+tends to infinity, by the `sSup` junk value.) -/
 theorem countable_comparison_liminf :
     ∀ F : ℕ → ℝ → ℝ, (∀ i, Tendsto (F i) atTop atTop) →
       ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
         Tendsto (maxModulus f) atTop atTop ∧
         (∀ ε : ℝ, 0 < ε → ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
-          Filter.liminf (fun t => ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop = 0) ∧
+          ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε < η) ∧
         ∀ i : ℕ, ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
-          Filter.liminf (fun t => ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖)) atTop = 0 := by
+          ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖) < η := by
   sorry
 
 /-- The prescribed-comparison result in exactly the lower-limit form of the paper. -/
@@ -113,9 +115,9 @@ theorem prescribed_comparison_liminf :
       ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
         Tendsto (maxModulus f) atTop atTop ∧
         (∀ ε : ℝ, 0 < ε → ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
-          Filter.liminf (fun t => ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop = 0) ∧
+          ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε < η) ∧
         ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
-          Filter.liminf (fun t => ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖)) atTop = 0 := by
+          ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖) < η := by
   sorry
 
 /-- Choosing the comparison after f from a fixed countable menu is insufficient. -/

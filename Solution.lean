@@ -91,26 +91,24 @@ theorem adaptive_comparison :
   exact ⟨γ, hγ, hpoly, Φ, hm, hp, hΦ, hratio⟩
 
 /-- A single witness defeats all powers and all functions in a countable
-preassigned menu. Both conclusions are expressed as exact real liminf equalities. -/
+preassigned menu. Each quotient is below every positive bound at arbitrarily
+late times. (`Filter.liminf q atTop = 0` in `ℝ` would also hold when `q`
+tends to infinity, by the `sSup` junk value.) -/
 theorem countable_comparison_liminf :
     ∀ F : ℕ → ℝ → ℝ, (∀ i, Tendsto (F i) atTop atTop) →
       ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
         Tendsto (maxModulus f) atTop atTop ∧
         (∀ ε : ℝ, 0 < ε → ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
-          Filter.liminf (fun t => ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop = 0) ∧
+          ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε < η) ∧
         ∀ i : ℕ, ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
-          Filter.liminf (fun t => ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖)) atTop = 0 := by
+          ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖) < η := by
   intro F hF
   obtain ⟨f, ⟨hd, ht, hM, hpower⟩, hsmall⟩ := CountableComparison.countable_comparison F hF
   refine ⟨f, hd, ht, hM, ?_, ?_⟩
   · intro ε hε γ hγ
-    apply Liminf.ratio_liminf_eq_zero (fun _ => norm_nonneg _)
-      ((tendsto_rpow_atTop hε).comp (hM.comp hγ.2))
-    exact hpower ε hε γ hγ
+    exact Liminf.frequently_small (hpower ε hε γ hγ)
   · intro i γ hγ
-    apply Liminf.ratio_liminf_eq_zero (fun _ => norm_nonneg _)
-      ((hF i).comp (hM.comp hγ.2))
-    exact hsmall i γ hγ
+    exact Liminf.frequently_small (hsmall i γ hγ)
 
 /-- The prescribed-comparison result in exactly the lower-limit form of the paper. -/
 theorem prescribed_comparison_liminf :
@@ -118,9 +116,9 @@ theorem prescribed_comparison_liminf :
       ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
         Tendsto (maxModulus f) atTop atTop ∧
         (∀ ε : ℝ, 0 < ε → ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
-          Filter.liminf (fun t => ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop = 0) ∧
+          ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε < η) ∧
         ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
-          Filter.liminf (fun t => ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖)) atTop = 0 := by
+          ∀ η : ℝ, 0 < η → ∃ᶠ t in atTop, ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖) < η := by
   intro Φ hΦ
   obtain ⟨f, hd, ht, hM, hpower, hsmall⟩ :=
     countable_comparison_liminf (fun _ => Φ) (fun _ => hΦ)
