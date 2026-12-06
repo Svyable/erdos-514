@@ -44,7 +44,7 @@ jobs:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
           PY
 
-      - name: Audit the four public cardinal declarations
+      - name: Audit the five public cardinal declarations
         run: |
           set -o pipefail
           lake build CardinalSolution
@@ -53,7 +53,7 @@ jobs:
           import pathlib, re
           s = pathlib.Path('cardinal-publication-audit.txt').read_text()
           groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
-          assert len(groups) == 4, s
+          assert len(groups) == 5, s
           for group in groups:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
           PY
