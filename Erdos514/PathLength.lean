@@ -10,7 +10,7 @@ The classical existence inputs are explicit hypotheses, not axioms. -/
 
 @[expose] public section
 
-open Filter Set MeasureTheory
+open Filter Set MeasureTheory Polynomial
 open scoped Topology ENNReal
 attribute [local instance] Polynomial.algebraPi
 
@@ -112,6 +112,31 @@ theorem length_variant_of_weighted (h : WeightedEscapeExistence) :
   have hr0 : 0 < r := zero_lt_one.trans_le ((le_max_left _ _).trans hr)
   have hM := ht.trans (norm_le_maxModulus_disk hf hr0 ((le_max_right _ _).trans hr))
   simpa only [mul_comm] using length_le_weighted hf hc hε hr0 hM
+
+/-- The real-positive-constant formulation used in the upstream
+length-bound proposal follows from the finite extended-real one. -/
+theorem length_variant_real_constant (h : WeightedEscapeExistence) :
+    ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+      ∃ γ : ℝ → ℂ, IsArcLengthParam γ ∧ IsPathToInfinity γ ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ ε > (0 : ℝ), ∃ C > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          lengthInDisc γ r ≤ ENNReal.ofReal (C * maxModulus f r ^ ε) := by
+  intro f hf ht
+  obtain ⟨γ, hparam, hpath, hgrowth, hlen⟩ := length_variant_of_weighted h f hf ht
+  refine ⟨γ, hparam, hpath, hgrowth, ?_⟩
+  intro ε hε
+  obtain ⟨C, hC, hbound⟩ := hlen ε hε
+  refine ⟨C.toReal + 1, by positivity, ?_⟩
+  filter_upwards [hbound] with r hr
+  have hC' : C ≤ ENNReal.ofReal (C.toReal + 1) := by
+    calc
+      C = ENNReal.ofReal C.toReal := (ENNReal.ofReal_toReal hC.ne).symm
+      _ ≤ _ := ENNReal.ofReal_le_ofReal (by linarith)
+  calc
+    _ ≤ C * ENNReal.ofReal (maxModulus f r ^ ε) := hr
+    _ ≤ ENNReal.ofReal (C.toReal + 1) * ENNReal.ofReal (maxModulus f r ^ ε) :=
+      mul_le_mul_right' hC' _
+    _ = _ := (ENNReal.ofReal_mul (by positivity)).symm
 
 /-- Arc length parametrization gives the elementary endpoint bound. -/
 theorem dist_le_duration {γ : ℝ → ℂ} (hγ : IsArcLengthParam γ)

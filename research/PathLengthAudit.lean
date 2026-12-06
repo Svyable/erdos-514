@@ -7,3 +7,5 @@ public import Erdos514.PathLength
 #print axioms Erdos514.PathLength.dist_le_duration
 #print axioms Erdos514.PathLength.duration_le_lengthInDisc
 #print axioms Erdos514.PathLength.duration_ge_of_crossings
+
+#print axioms Erdos514.PathLength.length_variant_real_constant
