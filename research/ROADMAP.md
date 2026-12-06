@@ -22,4 +22,6 @@ The arbitrary-prescribed-comparison extension is implemented in `Erdos514/Prescr
 
 Remaining scope: the adaptive version in which a comparison may be chosen after the entire function is addressed separately. The direct construction does not prove Hayman's exact existential theorem, the length-estimate question, or the positive first part of Erdős 514.
 
-Adaptive closure: `Erdos514.adaptive_comparison` in Solution.lean connects the verified selection theorem to the imported, attributed part-(i) theorem. It preserves all superpolynomial comparisons on the selected path. Verification of the integrated proof is required; the original five public statements remain regression targets. Path length is separate.
+Adaptive closure: `Erdos514.adaptive_comparison` in Solution.lean connects the verified selection theorem to the imported, attributed part-(i) theorem. It preserves all superpolynomial comparisons on the selected path. The integrated theorem passed all three kernels in PR #4. The original five public statements remain regression targets. Path length is separate.
+
+Countable closure: PR #5 passed Lean and standard-axiom auditing. `Erdos514/Liminf.lean` provides a direct filter-liminf proof; the new public countable and prescribed liminf statements and menu negation are included in Comparator. All new targets require CI on the exact revision. No claim is made about the separate length question.

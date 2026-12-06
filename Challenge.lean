@@ -7,6 +7,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Algebraic.Pi
+public import Mathlib.Order.LiminfLimsup
 
 /-!
 # Comparator challenge (statements only)
@@ -92,6 +93,37 @@ theorem adaptive_comparison :
         (∀ n : ℕ, Tendsto (fun t ↦ ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
         ∃ Φ : ℝ → ℝ, Monotone Φ ∧ (∀ u : ℝ, 1 ≤ Φ u) ∧ Tendsto Φ atTop atTop ∧
           Tendsto (fun t ↦ ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖)) atTop atTop := by
+  sorry
+
+/-- A single witness defeats all powers and all functions in a countable
+preassigned menu. Both conclusions are expressed as exact real liminf equalities. -/
+theorem countable_comparison_liminf :
+    ∀ F : ℕ → ℝ → ℝ, (∀ i, Tendsto (F i) atTop atTop) →
+      ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
+        Tendsto (maxModulus f) atTop atTop ∧
+        (∀ ε : ℝ, 0 < ε → ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+          Filter.liminf (fun t => ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop = 0) ∧
+        ∀ i : ℕ, ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+          Filter.liminf (fun t => ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖)) atTop = 0 := by
+  sorry
+
+/-- The prescribed-comparison result in exactly the lower-limit form of the paper. -/
+theorem prescribed_comparison_liminf :
+    ∀ Φ : ℝ → ℝ, Tendsto Φ atTop atTop →
+      ∃ f : ℂ → ℂ, Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
+        Tendsto (maxModulus f) atTop atTop ∧
+        (∀ ε : ℝ, 0 < ε → ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+          Filter.liminf (fun t => ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop = 0) ∧
+        ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+          Filter.liminf (fun t => ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖)) atTop = 0 := by
+  sorry
+
+/-- Choosing the comparison after f from a fixed countable menu is insufficient. -/
+theorem not_exists_countable_comparison_menu :
+    ¬ ∃ F : ℕ → ℝ → ℝ, (∀ i, Tendsto (F i) atTop atTop) ∧
+      ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+        ∃ i : ℕ, ∃ γ : ℝ → ℂ, IsPathToInfinity γ ∧
+          Tendsto (fun t => ‖f (γ t)‖ / F i (maxModulus f ‖γ t‖)) atTop atTop := by
   sorry
 
 end Erdos514

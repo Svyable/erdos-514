@@ -8,4 +8,6 @@ Selection proof: with A(t) tending to infinity and B bounded above on each compa
 
 The original question about path length is separate. This note does not assert a new proof of part (i) or a new length bound.
 
-The unconditional adaptive bridge is now implemented in Solution.lean (`Erdos514.adaptive_comparison`) using the Apache-2.0 part-(i) formalization of HongJin HE at pinned revision b932841ff3d80f369a5a9308b6b3e88a78dd37ee. It is a candidate until the new CI and Comparator gates pass. See the imported attribution notice.
+The unconditional adaptive bridge is now implemented in Solution.lean (`Erdos514.adaptive_comparison`) using the Apache-2.0 part-(i) formalization of HongJin HE at pinned revision b932841ff3d80f369a5a9308b6b3e88a78dd37ee. The integrated theorem passed Lean, NanoDa and con-ron in PR #4, run 47587081292, and was merged. See the imported attribution notice.
+
+Intermediate quantifier order: even a countable preassigned family cannot be sufficient. PR #5 gives one witness defeating every member, and passed Lean and standard-axiom auditing. The literal liminf version and explicit negation of a countable menu are now added to Comparator.

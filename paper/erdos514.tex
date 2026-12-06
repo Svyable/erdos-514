@@ -213,6 +213,37 @@ It retains superpolynomial growth on the same path. This is a
 separate positive statement, not a contradiction of the negative
 prescribed-comparison theorem. Path length requires separate estimates.
 
+\section{Countable menus and exact lower limits}
+The prescribed-comparison theorem also rules out a fixed countable
+menu of divergent comparisons, even if its index may depend on $f$.
+Let $\Phi_i(u)\to+\infty$ for each $i\in\mathbb N$. Define
+\[
+D(u)=\inf\bigl(\{\max(1,u)\}\cup
+ \{\max(1,\Phi_i(u)): i\le \Phi_i(u),\ i\in\mathbb N\}\bigr).
+\]
+The set is nonempty and bounded below by one. For a fixed $i$,
+eventually $\Phi_i(u)\ge\max(1,i)$, so $D(u)\le\Phi_i(u)$.
+Given a real $L$, choose $N\in\mathbb N$ with $N\ge L$. All the
+finitely many functions of index less than $N$ eventually exceed $L$;
+each admitted candidate of index at least $N$ already exceeds or
+equals $L$, and the cap does so for $u\ge L$. Therefore $D\to+\infty$.
+Apply Theorem~\ref{thm:phi} to $D$. Its witness has $M_f(r)\to+\infty$,
+so along every escaping path eventually
+$1\le D(M_f(|\gamma(t)|))\le\Phi_i(M_f(|\gamma(t)|))$ for each
+fixed $i$. Nonnegativity then transfers the arbitrarily late small
+ratios to every member of the menu. The same witness defeats all
+positive powers. This proves the countable obstruction.
+
+The public Lean lower-limit statements also verify the use of a
+real-valued filter liminf: zero is an eventual lower bound of the
+quotient, and no positive number can be an eventual lower bound
+because there are arbitrarily late smaller values. Thus zero is the
+greatest eventual lower bound, and the liminf is literally zero.
+This avoids treating the informal frequently-small formulation as a
+mere notation change. The countable result was Lean-verified in
+PR~5; the exact lower-limit and menu-negation declarations are
+additional Comparator targets. Consult the current CI evidence.
+
 \begin{thebibliography}{9}
 \bibitem{erdos} T. Bloom (maintainer), Erd\H{o}s Problem 514.
 \url{https://www.erdosproblems.com/514}.
