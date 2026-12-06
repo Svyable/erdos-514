@@ -246,3 +246,5 @@ on the basis of this manuscript.
 - The localized-sector proof uses the elementary bounded-contour
   identity above, not a claimed import of any of these papers'
   proof bodies.
+
+The Lean interface uses zero-based indices (physical radius n+2) and weights exp(-n) instead of 2^-n, with their finite sum called `error`. The classical spike proof works unchanged for arbitrary positive summable weights: replace c_n by the corresponding weight divided by the same bound, and replace the peak margin 1 by the total weight. The finite-order estimate absorbs that finite constant as before.
