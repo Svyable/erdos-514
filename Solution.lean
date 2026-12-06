@@ -3,6 +3,8 @@ module
 public import Erdos514
 public import DirectProof
 public import Erdos514.PrescribedComparison
+public import Erdos514.ImportedPartI.Main
+public import Erdos514.AdaptiveComparison
 
 @[expose] public section
 
@@ -63,5 +65,28 @@ theorem not_exists_universal_comparison :
   obtain ⟨T, hT⟩ := eventually_atTop.1 (hlim.eventually_ge_atTop 1)
   obtain ⟨t, ht, hlt⟩ := hsmall γ hγ 1 zero_lt_one T
   exact (not_lt_of_ge (hT t ht)) hlt
+
+/-- The adaptive reading, with a nondecreasing divergent comparison
+chosen after the entire function. The same path has superpolynomial growth. -/
+theorem adaptive_comparison :
+    ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+      ∃ γ : ℝ → ℂ, IsPathToInfinity γ ∧
+        (∀ n : ℕ, Tendsto (fun t ↦ ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∃ Φ : ℝ → ℝ, Monotone Φ ∧ (∀ u : ℝ, 1 ≤ Φ u) ∧ Tendsto Φ atTop atTop ∧
+          Tendsto (fun t ↦ ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖)) atTop atTop := by
+  intro f hf htrans
+  have hnp : ¬ ∃ p : ℂ[X], ∀ z, f z = p.eval z := by
+    rintro ⟨p, hp⟩
+    apply htrans
+    refine ⟨X - C p, X_sub_C_ne_zero p, ?_⟩
+    funext z
+    simp [hp z]
+  obtain ⟨γ, hc, hinf, hpoly⟩ := ImportedPartI.erdos_514 f ⟨hf, hnp⟩
+  have hγ : IsPathToInfinity γ := ⟨hc, hinf⟩
+  have hescape : Tendsto (fun t ↦ ‖f (γ t)‖) atTop atTop := by
+    simpa using hpoly 0
+  obtain ⟨Φ, hm, hp, hΦ, hratio⟩ :=
+    AdaptiveComparison.adaptive_comparison_of_path hf.continuous hγ hescape
+  exact ⟨γ, hγ, hpoly, Φ, hm, hp, hΦ, hratio⟩
 
 end Erdos514

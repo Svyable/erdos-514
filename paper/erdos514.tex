@@ -18,7 +18,7 @@ along every continuous path escaping to infinity. A second construction
 defeats any prescribed divergent comparison function. The alternating
 exponential idea is adapted from the public note \cite{alternating};
 Hayman's earlier work \cite{hayman} supplies historical context, not an
-assumption of the argument. This note is not a kernel-verified proof.
+assumption of the argument. Machine verification applies to the accompanying Lean declarations and is recorded in repository CI.
 \end{abstract}
 
 \section{Statements}
@@ -167,8 +167,8 @@ part (iii) of Erd\H{o}s Problem 514 \cite{erdos}: a quotient tending to
 infinity cannot have lower limit zero. Theorem~\ref{thm:phi} refutes a
 universal divergent comparison chosen independently of $f$.
 The construction does not establish Hayman's specific finite-order
-property along asymptotic paths, settle parts (i) or (ii), or address
-the quantifier variant allowing an arbitrary comparison chosen after $f$.
+property along asymptotic paths or supply a path-length bound. The adaptive
+comparison is addressed separately below, using the imported part-(i) result.
 The earlier Lean reduction is imported from Formal Conjectures
 \cite{formal} via the supplied Palomar project. The direct Lean implementation follows the same construction with
 zero-based indexing and a slightly looser finite-prefix and geometric-tail
@@ -189,6 +189,29 @@ for both the prescribed comparison and every positive power. Consult the
 repository's verification run for the exact revision; a successful build
 and axiom audit are distinct from independent Comparator replay.
 No priority, independent review or institutional endorsement is claimed.
+
+\section{Adaptive comparison}
+If the comparison is allowed to depend on the entire function, the
+quantifier order changes and the answer is positive. On a path with
+$A(t)=|f(\gamma(t))|\to+\infty$, put $B(t)=M_f(|\gamma(t)|)$ and
+$D(t)=\sqrt{A(t)}$. The function
+\[
+\Phi(u)=\inf\bigl(\{\max(1,u)\}\cup
+\{\max(1,D(t)):t\ge0,\ B(t)\ge u\}\bigr)
+\]
+is nondecreasing and at least one. Compact intervals in time have
+bounded $B$, by continuity and compactness of disks. For any $L$,
+choose $T$ such that $D(t)\ge L$ for $t\ge T$ and bound $B$ on
+$[0,T]$ by $C$. If $u\ge\max(L,C+1)$ then every member of the set
+defining the infimum is at least $L$. Hence $\Phi(u)\to+\infty$.
+Eventually $\Phi(B(t))\le D(t)$, so $A(t)/\Phi(B(t))\ge D(t)\to+\infty$.
+The formal selection theorem is in \texttt{AdaptiveComparison.lean}.
+The unconditional bridge in \texttt{Solution.lean} uses the
+Apache-2.0 part-(i) formalization of HongJin HE at the pinned revision
+\href{https://github.com/hongjin-he/erdos-lean/tree/b932841ff3d80f369a5a9308b6b3e88a78dd37ee/ErdosLean/Erdos514}{listed in the source attribution}.
+It retains superpolynomial growth on the same path. This is a
+separate positive statement, not a contradiction of the negative
+prescribed-comparison theorem. Path length requires separate estimates.
 
 \begin{thebibliography}{9}
 \bibitem{erdos} T. Bloom (maintainer), Erd\H{o}s Problem 514.
