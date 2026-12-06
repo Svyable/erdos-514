@@ -228,4 +228,121 @@ theorem duration_ge_of_crossings {γ : ℝ → ℂ} (hγ : IsArcLengthParam γ)
       push_cast
       linarith
 
+/-- A sufficient certificate for the quantitative escape problem: modulus grows
+faster than every fixed power of elapsed arc-length time. The weak eventual
+inequality suffices, because the exponent can be increased. -/
+def TimePowerGrowth (f : ℂ → ℂ) (γ : ℝ → ℂ) : Prop :=
+  ∀ n : ℕ, ∀ᶠ t : ℝ in atTop, t ^ n ≤ ‖f (γ t)‖
+
+theorem value_escape_of_time_power {f : ℂ → ℂ} {γ : ℝ → ℂ}
+    (h : TimePowerGrowth f γ) : Tendsto (fun t => ‖f (γ t)‖) atTop atTop := by
+  refine tendsto_atTop.2 fun b => ?_
+  filter_upwards [h 1, eventually_ge_atTop b] with t ht hb
+  exact hb.trans (by simpa only [pow_one] using ht)
+
+/-- Divergence of the image of a continuous function implies spatial escape.
+This uses compactness, not a growth estimate or an assumption on the path. -/
+theorem spatial_escape_of_value_escape {f : ℂ → ℂ} (hf : Continuous f)
+    {γ : ℝ → ℂ} (h : Tendsto (fun t => ‖f (γ t)‖) atTop atTop) :
+    Tendsto (fun t => ‖γ t‖) atTop atTop := by
+  refine tendsto_atTop.2 fun b => ?_
+  obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : ℂ) b).exists_bound_of_continuousOn
+    hf.continuousOn
+  filter_upwards [h.eventually_gt_atTop B] with t ht
+  by_contra hle
+  push Not at hle
+  have hmem : γ t ∈ Metric.closedBall (0 : ℂ) b := by
+    simpa [Metric.mem_closedBall, dist_zero_right] using hle.le
+  exact (not_le.mpr ht) (hB _ hmem)
+
+/-- Arc-length time controls radius, so time-power growth implies the
+original simultaneous spatial-power conclusion in part (i). -/
+theorem spatial_power_of_time_power {f : ℂ → ℂ} (hf : Continuous f)
+    {γ : ℝ → ℂ} (hparam : IsArcLengthParam γ) (h : TimePowerGrowth f γ)
+    (n : ℕ) : Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop := by
+  have hescape := spatial_escape_of_value_escape hf (value_escape_of_time_power h)
+  refine tendsto_atTop.2 fun b => ?_
+  have htwo : 0 < (2 : ℝ) ^ n := by positivity
+  filter_upwards [h (n+1), eventually_ge_atTop (max 1 ‖γ 0‖),
+    hescape.eventually_gt_atTop 0,
+    eventually_ge_atTop (b * (2 : ℝ) ^ n)] with t ht ht0 hz hb
+  have htpos : 0 < t := zero_lt_one.trans_le ((le_max_left _ _).trans ht0)
+  have hdist := dist_le_duration hparam (a := 0) (b := t) le_rfl htpos.le
+  have hnorm : ‖γ t‖ ≤ 2 * t := by
+    calc
+      ‖γ t‖ = ‖(γ 0 - γ t) + (-γ 0)‖ := by
+        rw [show γ 0 - γ t + -γ 0 = -γ t by abel, norm_neg]
+      _ ≤ ‖γ 0 - γ t‖ + ‖-γ 0‖ := norm_add_le _ _
+      _ ≤ 2 * t := by
+        rw [norm_neg, ← dist_eq_norm]
+        linarith [(le_max_right (1 : ℝ) ‖γ 0‖).trans ht0]
+  have hpow : ‖γ t‖ ^ n ≤ (2 : ℝ) ^ n * t ^ n := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) hnorm n
+  have hden : 0 < ‖γ t‖ ^ n := pow_pos hz _
+  have hratio : t / (2 : ℝ) ^ n ≤ ‖f (γ t)‖ / ‖γ t‖ ^ n := by
+    apply (div_le_div_iff₀ htwo hden).2
+    calc
+      t * ‖γ t‖ ^ n ≤ t * ((2 : ℝ) ^ n * t ^ n) :=
+        mul_le_mul_of_nonneg_left hpow htpos.le
+      _ = t ^ (n+1) * (2 : ℝ) ^ n := by rw [pow_succ]; ring
+      _ ≤ ‖f (γ t)‖ * (2 : ℝ) ^ n := mul_le_mul_of_nonneg_right ht htwo.le
+  rw [norm_div, norm_pow]
+  exact ((le_div_iff₀ htwo).2 hb).trans hratio
+
+/-- Time-power growth bounds every visit to a disk by a single interval of
+times. This replaces the weighted integral in the final length deduction. -/
+theorem length_le_of_time_power {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    {γ : ℝ → ℂ} (h : TimePowerGrowth f γ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ r : ℝ in atTop, lengthInDisc γ r ≤ ENNReal.ofReal (maxModulus f r ^ ε) := by
+  obtain ⟨n, hn⟩ := exists_nat_ge (1 / ε)
+  have hnε : 1 ≤ (n : ℝ) * ε := (div_le_iff₀ hε).1 hn
+  obtain ⟨T, hT⟩ := eventually_atTop.1 (h n)
+  have hM := maxModulus_tendsto_of_escape hf (value_escape_of_time_power h)
+  have hMp : Tendsto (fun r : ℝ => maxModulus f r ^ ε) atTop atTop :=
+    (tendsto_rpow_atTop hε).comp hM
+  filter_upwards [eventually_gt_atTop (0 : ℝ), hMp.eventually_ge_atTop (max T 1)] with r hr hlarge
+  have hs : {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ⊆ Icc 0 (maxModulus f r ^ ε) := by
+    intro t ht
+    refine ⟨ht.1, ?_⟩
+    by_cases htT : t < max T 1
+    · exact htT.le.trans hlarge
+    have ht1 : 1 ≤ t := (le_max_right T 1).trans (le_of_not_gt htT)
+    have htT' : T ≤ t := (le_max_left T 1).trans (le_of_not_gt htT)
+    have htn : t ^ n ≤ maxModulus f r :=
+      (hT t htT').trans (norm_le_maxModulus_disk hf hr ht.2.le)
+    calc
+      t = t ^ (1 : ℝ) := (Real.rpow_one t).symm
+      _ ≤ t ^ ((n : ℝ) * ε) := Real.rpow_le_rpow_of_exponent_le ht1 hnε
+      _ = (t ^ n) ^ ε := by rw [Real.rpow_mul (zero_le_one.trans ht1), Real.rpow_natCast]
+      _ ≤ maxModulus f r ^ ε := Real.rpow_le_rpow (by positivity) htn hε.le
+  unfold lengthInDisc
+  calc
+    _ ≤ volume (Icc (0 : ℝ) (maxModulus f r ^ ε)) := measure_mono hs
+    _ = _ := by rw [Real.volume_Icc, sub_zero]
+
+/-- Stronger analytic target for the remaining unconditional existence proof.
+No existence assertion is installed as an axiom. -/
+def TimePowerEscapeExistence : Prop :=
+  ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+    ∃ γ : ℝ → ℂ, Continuous γ ∧ IsArcLengthParam γ ∧ TimePowerGrowth f γ
+
+/-- Reduction of 514(ii) to superpolynomial growth in elapsed arc-length
+time. Spatial escape and all spatial-power inequalities are consequences,
+not additional hypotheses. -/
+theorem length_variant_of_time_power (h : TimePowerEscapeExistence) :
+    ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+      ∃ γ : ℝ → ℂ, IsArcLengthParam γ ∧ IsPathToInfinity γ ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          lengthInDisc γ r ≤ ENNReal.ofReal (δ * maxModulus f r ^ ε) := by
+  intro f hf ht
+  obtain ⟨γ, hc, hp, hg⟩ := h f hf ht
+  have hv := value_escape_of_time_power hg
+  refine ⟨γ, hp, ⟨hc, spatial_escape_of_value_escape hf.continuous hv⟩,
+    spatial_power_of_time_power hf.continuous hp hg, ?_⟩
+  apply subpower_of_power_bounds (maxModulus_tendsto_of_escape hf hv)
+  intro ε hε
+  exact ⟨1, zero_lt_one, by simpa only [one_mul] using length_le_of_time_power hf hg hε⟩
+
 end Erdos514.PathLength
