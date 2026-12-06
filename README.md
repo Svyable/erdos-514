@@ -1,6 +1,6 @@
 # Erdős Problem 514(iii)
 
-Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The unconditional adaptive positive theorem is independently verified and merged. The countable-family obstruction is Lean/axiom-verified and merged. The unconditional cardinal classification and small-menu strengthening are also Lean/axiom-verified and merged in PR #11; independent cardinal replay is a separate open certification gate.
+Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The unconditional adaptive positive theorem is independently verified and merged. The countable-family obstruction is Lean/axiom-verified and merged. The unconditional cardinal classification and small-menu strengthening are merged. The independent replay of the unconditional envelope and cardinal equality passed in [PR #12](https://github.com/Svyable/erdos-514/actions/runs/47647820285).
 
 ## Results and verification status
 
@@ -107,12 +107,10 @@ Evidence: commit [069a4e3](https://github.com/Svyable/erdos-514/commit/069a4e3a8
 [16-declaration Laplace and six-declaration SmallMenu axiom audit](https://github.com/Svyable/erdos-514/actions/runs/47646822835),
 and [cardinal minimum audit](https://github.com/Svyable/erdos-514/actions/runs/47646822808)
 passed. Only propext, Classical.choice, Quot.sound were reported.
-PR #11 was merged. The [first independent cardinal replay](https://github.com/Svyable/erdos-514/actions/runs/47646822864)
-failed at exported statement matching, after successful compilation;
-this is not independent kernel certification. The revised challenge
-and solution use shared proof-free proposition definitions and list
-each definition as a Comparator target. Their new audit and replay
-must pass before independent verification is claimed.
+PR #11 was merged. The first independent replay failed at statement matching.
+PR #12 corrected the mismatch, and [the independent cardinal replay](https://github.com/Svyable/erdos-514/actions/runs/47647820285)
+then passed for the unconditional envelope and cardinal equality. This is not a
+Palomar registration or independent human review.
 
 Reproduce the cardinal results, in addition to the original checks:
 
