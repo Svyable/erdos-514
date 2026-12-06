@@ -218,7 +218,8 @@ theorem assemble_time_power {f : ℂ → ℂ} {S s : ℕ → ℝ} {α : ℝ}
     apply arclength_of_stages h0 hS
     intro n a b ha hab hb
     have heq : Set.EqOn γ (σ n) (Icc a b) :=
-      (hm n).mono (fun t ht => ⟨ha.trans ht.1, ht.2.trans hb⟩)
+      fun t ht => hm n (show t ∈ Icc (S n) (S (n+1)) from
+        ⟨ha.trans ht.1, ht.2.trans hb⟩)
     exact (eVariationOn.congr heq).trans (hlocal n a b ha hab hb)
   have hconstant : ∀ t ≤ 0, γ t = γ 0 :=
     fun t ht => (hc t ht).trans (hc 0 le_rfl).symm
