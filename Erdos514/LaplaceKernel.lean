@@ -37,7 +37,7 @@ theorem exponent_tail (k : ℕ) {c B t : ℝ} (hc : 0 < c)
     (show B - c * t ≤ -(c / 2) * t by linarith)
     (pow_nonneg ht0 k)
   have hmul' := mul_le_mul_of_nonpos_left hp
-    (show -(c / 2) * t ≤ 0 by positivity)
+    (mul_nonpos_of_nonpos_of_nonneg (by linarith : -(c / 2) ≤ 0) ht0)
   rw [pow_succ]
   calc
     -c * (t ^ k * t) + B * t ^ k = (B - c * t) * t ^ k := by ring
