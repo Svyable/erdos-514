@@ -44,3 +44,6 @@ public import Erdos514.ArcTimeStages
 #print axioms Erdos514.ArcTime.stages_agree
 #print axioms Erdos514.ArcTime.exists_stage_gluing
 #print axioms Erdos514.ArcTime.time_power_of_stages
+
+#print axioms Erdos514.ArcTime.lipschitz_of_arclength_constant
+#print axioms Erdos514.ArcTime.assemble_time_power
