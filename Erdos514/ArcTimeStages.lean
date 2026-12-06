@@ -169,4 +169,63 @@ theorem time_power_of_stages {f : ℂ → ℂ} {γ : ℝ → ℂ}
       exact mul_le_mul_of_nonneg_right hmul (hpos n)
     _ ≤ ‖f (γ t)‖ := hvalue n t hn
 
+/-- The global arc-length identity and constant negative-time extension
+imply continuity; no separate infinite-pasting topology argument is needed. -/
+theorem lipschitz_of_arclength_constant {γ : ℝ → ℂ}
+    (hp : PathLength.IsArcLengthParam γ) (hc : ∀ t ≤ 0, γ t = γ 0) :
+    LipschitzWith 1 γ := by
+  apply LipschitzWith.mk_one
+  have hordered : ∀ a b : ℝ, a ≤ b → dist (γ a) (γ b) ≤ dist a b := by
+    intro a b hab
+    have hdist : dist a b = b-a := by
+      rw [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hab)]
+      ring
+    rw [hdist]
+    by_cases ha : 0 ≤ a
+    · exact PathLength.dist_le_duration hp ha hab
+    by_cases hb : b ≤ 0
+    · rw [hc a (le_of_not_ge ha), hc b hb, dist_self]
+      exact sub_nonneg.mpr hab
+    · rw [hc a (le_of_not_ge ha)]
+      have h := PathLength.dist_le_duration hp (a := 0) (b := b)
+        le_rfl (le_of_not_ge hb)
+      linarith
+  intro a b
+  rcases le_total a b with hab | hba
+  · exact hordered a b hab
+  · rw [dist_comm (γ a) (γ b), dist_comm a b]
+    exact hordered b a hba
+
+/-- The complete assembly theorem from absolute-time local ascent stages.
+The remaining inputs are their existence and quantitative duration bounds;
+the conclusion is the single continuous unit-speed time-power escape
+certificate used by the unconditional part-(ii) reduction. -/
+theorem assemble_time_power {f : ℂ → ℂ} {S s : ℕ → ℝ} {α : ℝ}
+    (h0 : S 0 = 0) (hmono : StrictMono S) (hS : Tendsto S atTop atTop)
+    (hpos : ∀ n, 0 ≤ s n) (hα : 0 < α)
+    (hclock : ∀ η : ℝ, 0 < η → ∀ᶠ n : ℕ in atTop,
+      S (n+1) ≤ Real.exp (η * s n))
+    (σ : ℕ → ℝ → ℂ)
+    (hjoin : ∀ n, σ n (S (n+1)) = σ (n+1) (S (n+1)))
+    (hlocal : ∀ n : ℕ, ∀ a b : ℝ, S n ≤ a → a ≤ b → b ≤ S (n+1) →
+      eVariationOn (σ n) (Icc a b) = ENNReal.ofReal (b-a))
+    (hvalue : ∀ n t, t ∈ Icc (S n) (S (n+1)) →
+      Real.exp (α*s n) ≤ ‖f (σ n t)‖) :
+    ∃ γ : ℝ → ℂ, Continuous γ ∧ PathLength.IsArcLengthParam γ ∧
+      PathLength.TimePowerGrowth f γ := by
+  obtain ⟨γ, hc, hm⟩ := exists_stage_gluing h0 hmono hS σ hjoin
+  have hp : PathLength.IsArcLengthParam γ := by
+    apply arclength_of_stages h0 hS
+    intro n a b ha hab hb
+    have heq : Set.EqOn γ (σ n) (Icc a b) :=
+      (hm n).mono (fun t ht => ⟨ha.trans ht.1, ht.2.trans hb⟩)
+    exact (eVariationOn.congr heq).trans (hlocal n a b ha hab hb)
+  have hconstant : ∀ t ≤ 0, γ t = γ 0 :=
+    fun t ht => (hc t ht).trans (hc 0 le_rfl).symm
+  refine ⟨γ, (lipschitz_of_arclength_constant hp hconstant).continuous, hp, ?_⟩
+  apply time_power_of_stages h0 hmono.monotone hS hpos hα hclock
+  intro n t ht
+  rw [hm n ht]
+  exact hvalue n t ht
+
 end Erdos514.ArcTime
