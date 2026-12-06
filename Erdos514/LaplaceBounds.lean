@@ -64,7 +64,7 @@ theorem scaled_laplace_bound (k : ℕ) {a b : ℂ} (ha : 0 < a.re)
     rw [norm_kernel (k + 1) k a b ht.le]
     unfold majorant density
     dsimp [K]
-      have he' : Real.exp (-a.re * t ^ (k + 2) + b.re * t ^ (k + 1)) ≤
+    have he' : Real.exp (-a.re * t ^ (k + 2) + b.re * t ^ (k + 1)) ≤
         Real.exp D * Real.exp (-c * t ^ (k + 1)) := by
       rw [← Real.exp_add]
       apply Real.exp_le_exp.mpr
@@ -95,15 +95,15 @@ theorem spike_compact_bound (k : ℕ) {z : ℂ} {δ : ℝ}
   intro t ht
   have hzre : z.re ≤ 1 - δ := (Complex.re_le_norm z).trans hz
   have hpow : 0 ≤ t ^ (k + 1) := pow_nonneg ht _
-  rw [Complex.one_re, one_mul, show k + 2 = (k + 1) + 1 by omega, pow_succ]
+  rw [Complex.one_re, one_mul, show t ^ (k + 2) = t ^ (k + 1) * t by rw [← pow_succ]]
   have h := mul_le_mul_of_nonneg_right hzre hpow
   by_cases h1 : 1 ≤ t
   · have h' := mul_le_mul_of_nonneg_left h1 hpow
-    linarith
+    nlinarith
   · have hle : t ^ (k + 1) ≤ 1 := by
       simpa using pow_le_pow_left₀ ht (le_of_not_ge h1) (k + 1)
     have hprod := mul_nonneg hpow ht
-    linarith
+    nlinarith
 
 /-- Uniform bound for a rotated Laplace integral with positive decay
 and nonpositive real linear coefficient. -/
@@ -115,7 +115,7 @@ theorem rotated_bound (k : ℕ) {a b : ℂ} {c : ℝ}
   have hp : 0 ≤ t ^ (k + 1) := pow_nonneg ht _
   have h1 := mul_le_mul_of_nonneg_right ha (pow_nonneg ht (k + 2))
   have h2 := mul_nonpos_of_nonpos_of_nonneg hb hp
-  rw [show k + 2 = (k + 1) + 1 by omega, pow_succ] at h1 ⊢
+  rw [show t ^ (k + 2) = t ^ (k + 1) * t by rw [← pow_succ]] at h1 ⊢
   by_cases ht1 : 1 ≤ t
   · have hh := mul_le_mul_of_nonneg_left ht1 hp
     nlinarith [mul_le_mul_of_nonneg_left hh hc.le]
@@ -135,16 +135,17 @@ theorem spike_global_bound (k : ℕ) (z : ℂ) :
       have hp := pow_nonneg ht (k + 1)
       have hz := mul_le_mul_of_nonneg_right (Complex.re_le_norm z) hp
       rw [Complex.one_re, one_mul, one_mul,
-        show k + 2 = (k + 1) + 1 by omega, pow_succ, pow_succ]
+        show t ^ (k + 2) = t ^ (k + 1) * t by rw [← pow_succ],
+        show (‖z‖ + 1) ^ (k + 2) = (‖z‖ + 1) ^ (k + 1) * (‖z‖ + 1) by rw [← pow_succ]]
       by_cases hlarge : ‖z‖ + 1 ≤ t
       · have hprod := mul_le_mul_of_nonneg_left hlarge hp
         have hpos : 0 ≤ (‖z‖ + 1) ^ (k + 1) * (‖z‖ + 1) := by positivity
-        linarith
+        nlinarith
       · have hpow := pow_le_pow_left₀ ht (le_of_not_ge hlarge) (k + 1)
         have hprod := mul_le_mul_of_nonneg_right hpow
           (show 0 ≤ ‖z‖ + 1 by positivity)
         have hneg := mul_nonneg hp ht
-        linarith)
+        nlinarith)
   simpa only [div_one] using h
 
 end Erdos514.LaplaceKernel
