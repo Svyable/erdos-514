@@ -1,6 +1,7 @@
 module
 
 public import Erdos514.LaplaceBounds
+public import Erdos514.ArcRotation
 
 #print axioms Erdos514.LaplaceKernel.majorant_integrable
 #print axioms Erdos514.LaplaceKernel.kernel_integrable
@@ -11,3 +12,6 @@ public import Erdos514.LaplaceBounds
 #print axioms Erdos514.LaplaceKernel.spike_compact_bound
 #print axioms Erdos514.LaplaceKernel.rotated_bound
 #print axioms Erdos514.LaplaceKernel.spike_global_bound
+
+#print axioms Erdos514.ArcRotation.phase_power_lower
+#print axioms Erdos514.ArcRotation.rotate_to_phase
