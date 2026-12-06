@@ -178,7 +178,16 @@ the exact negative answer is \texttt{Erdos514.not\_parts\_iii} in
 estimates to show that the leading term of any alleged polynomial relation
 dominates the sum of the other terms. Verification is recorded per commit
 by the repository's Lean, axiom-audit and independent Comparator checks.
-Theorem~\ref{thm:phi} remains classical only.
+Theorem~\ref{thm:phi} is implemented in
+\texttt{Erdos514/PrescribedComparison.lean}, where a generalized schedule
+allows the recurrence inequality and a uniform eventual threshold for
+every prescribed divergent comparison. The public statement is
+\texttt{Erdos514.prescribed\_comparison}; its corollary
+\texttt{Erdos514.not\_exists\_universal\_comparison} explicitly negates
+the universal-function formulation. The Lean proof uses the same witness
+for both the prescribed comparison and every positive power. Consult the
+repository's verification run for the exact revision; a successful build
+and axiom audit are distinct from independent Comparator replay.
 No priority, independent review or institutional endorsement is claimed.
 
 \begin{thebibliography}{9}

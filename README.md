@@ -1,6 +1,6 @@
 # Erdős Problem 514(iii)
 
-An explicit alternating-exponential counterexample for the maximum-modulus power-comparison question. The repository contains the complete direct Lean 4 proof implementation and a classical manuscript, with an independent statement/solution Comparator gate.
+Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The fixed-power theorem is unconditionally verified and merged; the extension has its own exact statement, standard-axiom audit and independent Comparator gate.
 
 ## Results and verification status
 
@@ -8,9 +8,10 @@ An explicit alternating-exponential counterexample for the maximum-modulus power
 | --- | --- |
 | No fast path under Hayman's growth hypotheses | Lean proof imported from the supplied Palomar project; previously reported kernel/Comparator checked |
 | Negative answer conditional on existence of a Hayman function | Lean proof imported |
-| One explicit entire function defeating every positive power of the maximum modulus | Full Lean proof implementation: `Erdos514.DirectConstruction.directConstruction` |
-| Unconditional negative answer in the exact upstream power-comparison formulation | `Erdos514.not_parts_iii` in `Solution.lean`; subject to the CI and Comparator gates below |
-| Counterexample for each prescribed divergent comparison function | Classical proof in the manuscript; not formalized |
+| One explicit entire function defeating every positive power of the maximum modulus | Lean-verified: `Erdos514.DirectConstruction.directConstruction` |
+| Unconditional negative answer in the exact upstream power-comparison formulation | Lean and independent kernels verified in [PR #1](https://github.com/Svyable/erdos-514/pull/1) and [run 47538807126](https://github.com/Svyable/erdos-514/actions/runs/47538807126) |
+| Counterexample for each prescribed divergent comparison function (same witness defeats all powers) | `Erdos514.prescribed_comparison`; initial Lean build and axiom audit [passed](https://github.com/Svyable/erdos-514/actions/runs/47572390774); check current CI for independent replay |
+| No universal divergent comparison function | `Erdos514.not_exists_universal_comparison`; exact corollary included in Comparator |
 
 The classical result asserts that there is a single entire function \(f\), algebraically transcendental over \(\mathbb C[z]\), such that for every \(\varepsilon>0\) and every continuous path \(\gamma\) with \(|\gamma(t)|\to\infty\),
 
@@ -32,9 +33,10 @@ The proof constructs \(f(z)=\sum_{n\ge1}\exp(\lambda_n((-1)^{n+1}z-n-1/2))\), wh
 - [Bounds](Erdos514/Bounds.lean): real growth, maximum modulus, alternating semicircle estimates.
 - [PathBarrier](Erdos514/PathBarrier.lean) and [SmallRatio](Erdos514/SmallRatio.lean): geometric argument and arbitrarily late small ratios.
 - [Transcendence](Erdos514/Transcendence.lean): algebraic transcendence, full witness, unconditional negative answer.
+- [PrescribedComparison](Erdos514/PrescribedComparison.lean): generalized coefficient schedule, uniform eventual comparison thresholds and the arbitrary-comparison witness.
 - [Direct proof entry point](DirectProof.lean) and [axiom audit](research/DirectAudit.lean).
 - [Proof map and remaining scope](research/ROADMAP.md).
-- [Comparator configuration](comparator.json): matches the two original reduction statements and the unconditional negative answer.
+- [Comparator configuration](comparator.json): matches the original reduction statements, unconditional power negative answer, prescribed comparison and explicit negation of a universal comparison.
 
 ## Reproduce
 
@@ -59,7 +61,7 @@ Verification evidence is the [CI run](https://github.com/Svyable/erdos-514/actio
 - [Erdős Problem 514](https://www.erdosproblems.com/514) and its [discussion](https://www.erdosproblems.com/forum/thread/514).
 - W. K. Hayman, *On the growth of integral functions on asymptotic paths*, J. Indian Math. Soc. (N.S.) 24 (1960), 251–264.
 - Hayman and Lingham, [Research problems in function theory](https://arxiv.org/abs/1809.07200), Problem 2.6.
-- [April 28, 2026 alternating-exponential note](https://github.com/yuta0x89/ErdosProblems/blob/main/notes/514/erdos_514_third_question_forum_note.tex). The manuscript adapts this idea with fixed radii, an explicit integer recurrence, and a proof of algebraic transcendence.
+- [Yuta Oriike's alternating-exponential note](https://github.com/yuta0x89/ErdosProblems/blob/main/notes/514/erdos_514_third_question_forum_note.tex), with revised historical attribution to Hayman's Theorem 2 in the [May 10, 2026 discussion](https://www.erdosproblems.com/forum/user/YutaOriike). The mathematical construction is adapted with fixed radii, an explicit recurrence, uniform eventual thresholds (no monotonicity assumption), and a proof of algebraic transcendence over C[z]. No external Lean source was copied for the new modules.
 - [Formal Conjectures PR #8514](https://github.com/google-deepmind/formal-conjectures/pull/8514), from which the original formalization was ported via the supplied Palomar bundle.
 
 No novelty, external endorsement, or registry acceptance is claimed. Parts (i) and (ii) and the quantifier variant in which a comparison function may be chosen after \(f\) are outside the scope of this work. The direct construction does not prove Hayman's exact existence statement.

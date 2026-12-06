@@ -4,7 +4,9 @@
   "theorem_names": [
     "Erdos514.not_exists_fast_path",
     "Erdos514.parts_iii_of_hayman",
-    "Erdos514.not_parts_iii"
+    "Erdos514.not_parts_iii",
+    "Erdos514.prescribed_comparison",
+    "Erdos514.not_exists_universal_comparison"
   ],
   "definition_names": [
     "Erdos514.IsPathToInfinity",

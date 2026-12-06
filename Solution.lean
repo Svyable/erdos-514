@@ -2,6 +2,7 @@ module
 
 public import Erdos514
 public import DirectProof
+public import Erdos514.PrescribedComparison
 
 @[expose] public section
 
@@ -32,5 +33,35 @@ theorem not_parts_iii :
       ∃ ε > (0 : ℝ), ∃ γ, IsPathToInfinity γ ∧
         Tendsto (fun t ↦ ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε) atTop atTop :=
   DirectConstruction.not_parts_iii
+
+/-- A prescribed divergent comparison cannot work universally;
+the witness also defeats every positive power. -/
+theorem prescribed_comparison :
+    ∀ Φ : ℝ → ℝ, Tendsto Φ atTop atTop →
+      ∃ f : ℂ → ℂ,
+        (Differentiable ℂ f ∧ Transcendental ℂ[X] f ∧
+          Tendsto (maxModulus f) atTop atTop ∧
+          ∀ ε : ℝ, 0 < ε →
+            ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+              ∀ η : ℝ, 0 < η → ∀ T : ℝ, ∃ t : ℝ, T ≤ t ∧
+                ‖f (γ t)‖ / maxModulus f ‖γ t‖ ^ ε < η) ∧
+        ∀ γ : ℝ → ℂ, IsPathToInfinity γ →
+          ∀ η : ℝ, 0 < η → ∀ T : ℝ, ∃ t : ℝ, T ≤ t ∧
+            ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖) < η :=
+  PrescribedComparison.prescribedComparison
+
+/-- No divergent comparison fixed independently of the entire function
+can force a fast path for every transcendental entire function. -/
+theorem not_exists_universal_comparison :
+    ¬ ∃ Φ : ℝ → ℝ, Tendsto Φ atTop atTop ∧
+      ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+        ∃ γ : ℝ → ℂ, IsPathToInfinity γ ∧
+          Tendsto (fun t => ‖f (γ t)‖ / Φ (maxModulus f ‖γ t‖)) atTop atTop := by
+  rintro ⟨Φ, hΦ, hall⟩
+  obtain ⟨f, ⟨hdiff, htrans, _, _⟩, hsmall⟩ := prescribed_comparison Φ hΦ
+  obtain ⟨γ, hγ, hlim⟩ := hall f hdiff htrans
+  obtain ⟨T, hT⟩ := eventually_atTop.1 (hlim.eventually_ge_atTop 1)
+  obtain ⟨t, ht, hlt⟩ := hsmall γ hγ 1 zero_lt_one T
+  exact (not_lt_of_ge (hT t ht)) hlt
 
 end Erdos514
