@@ -108,4 +108,78 @@ theorem recurrence_majorant {S R E : ℕ → ℝ} {A C K Q B : ℝ}
       _ ≤ B * Q ^ (n+1) * E (n+1) :=
         mul_le_mul_of_nonneg_left (hE (Nat.le_succ n)) (by positivity)
 
+/-- Quadratic levels suffice: they eventually have arbitrarily small
+multiplicative increments, while dominating the linear overhead in the
+logarithm of a geometric recurrence. -/
+def squareLevel (N n : ℕ) : ℝ := ((n : ℝ) + N + 1) ^ 2
+
+theorem squareLevel_pos (N n : ℕ) : 0 < squareLevel N n := by
+  unfold squareLevel
+  positivity
+
+theorem squareLevel_mono (N : ℕ) : Monotone (squareLevel N) := by
+  intro i j hij
+  have hij' : (i : ℝ) ≤ j := by exact_mod_cast hij
+  unfold squareLevel
+  apply pow_le_pow_left₀ (by positivity)
+  linarith
+
+/-- By choosing a sufficiently large offset, consecutive levels have
+ratio at most any prescribed b>1, at every index. -/
+theorem squareLevel_step {b : ℝ} (hb : 1 < b) :
+    ∃ N : ℕ, ∀ n : ℕ, squareLevel N (n+1) ≤ b * squareLevel N n := by
+  obtain ⟨N, hN⟩ := exists_nat_ge (3 / (b - 1))
+  refine ⟨N, fun n => ?_⟩
+  have hd : 0 < b - 1 := by linarith
+  have hN' : 3 ≤ (N : ℝ) * (b - 1) := (div_le_iff₀ hd).1 hN
+  let x : ℝ := (n : ℝ) + N + 1
+  have hx : 1 ≤ x := by dsimp [x]; linarith [Nat.cast_nonneg (R := ℝ) n, Nat.cast_nonneg (R := ℝ) N]
+  have hNx : (N : ℝ) ≤ x := by dsimp [x]; linarith [Nat.cast_nonneg (R := ℝ) n]
+  have hx' : 3 ≤ (b - 1) * x := by
+    calc
+      3 ≤ (N : ℝ) * (b - 1) := hN'
+      _ ≤ x * (b - 1) := mul_le_mul_of_nonneg_right hNx hd.le
+      _ = _ := mul_comm _ _
+  have hmul := mul_le_mul_of_nonneg_right hx' (zero_le_one.trans hx)
+  unfold squareLevel
+  push_cast
+  change ((n : ℝ) + 1 + N + 1) ^ 2 ≤ b * x ^ 2
+  rw [show (n : ℝ) + 1 + N + 1 = x + 1 by dsimp [x]; ring]
+  nlinarith
+
+/-- Absorb the entire geometric overhead into an arbitrarily small
+exponential of the current quadratic level. The next level can be
+bounded by b times the current level, as in the short-ascent step. -/
+theorem squareLevel_absorb {B Q : ℝ} (hB : 1 ≤ B) (hQ : 1 ≤ Q)
+    {η : ℝ} (hη : 0 < η) (N : ℕ) :
+    ∀ᶠ n : ℕ in atTop, B * Q ^ (n+1) ≤ Real.exp (η * squareLevel N n) := by
+  have hBpos : 0 < B := zero_lt_one.trans_le hB
+  have hQpos : 0 < Q := zero_lt_one.trans_le hQ
+  obtain ⟨m, hm⟩ := exists_nat_ge ((Real.log B + Real.log Q) / η)
+  have hm' : Real.log B + Real.log Q ≤ (m : ℝ) * η :=
+    (div_le_iff₀ hη).1 hm
+  filter_upwards [eventually_ge_atTop m] with n hn
+  have hn' : (m : ℝ) ≤ n := by exact_mod_cast hn
+  have hlogB : 0 ≤ Real.log B := Real.log_nonneg hB
+  have hlogQ : 0 ≤ Real.log Q := Real.log_nonneg hQ
+  have hn0 : 0 ≤ (n : ℝ) := by positivity
+  have hx : (n : ℝ) + 1 ≤ (n : ℝ) + N + 1 := by linarith [Nat.cast_nonneg (R := ℝ) N]
+  have hlin : Real.log B + Real.log Q ≤ η * ((n : ℝ) + 1) := by
+    calc
+      _ ≤ (m : ℝ) * η := hm'
+      _ ≤ ((n : ℝ) + 1) * η := mul_le_mul_of_nonneg_right (by linarith) hη.le
+      _ = _ := mul_comm _ _
+  have hmul := mul_le_mul_of_nonneg_right hlin (show 0 ≤ (n : ℝ) + 1 by positivity)
+  have hsq : ((n : ℝ) + 1) ^ 2 ≤ squareLevel N n := by
+    unfold squareLevel
+    exact pow_le_pow_left₀ (by positivity) hx 2
+  calc
+    B * Q ^ (n+1) = Real.exp (Real.log B + ((n : ℝ) + 1) * Real.log Q) := by
+      rw [Real.exp_add, Real.exp_log hBpos, ← Nat.cast_succ, Real.exp_nat_mul,
+        Real.exp_log hQpos]
+    _ ≤ Real.exp (η * squareLevel N n) := by
+      apply Real.exp_le_exp.mpr
+      have hsq' := mul_le_mul_of_nonneg_left hsq hη.le
+      nlinarith
+
 end Erdos514.ArcTime
