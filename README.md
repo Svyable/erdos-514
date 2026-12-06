@@ -1,6 +1,6 @@
 # Erdős Problem 514(iii)
 
-Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The unconditional adaptive positive theorem is independently verified and merged. The countable-family obstruction is Lean/axiom-verified and merged. The unconditional cardinal classification and small-menu strengthening are also Lean/axiom-verified and merged in PR #11; independent cardinal replay is a separate open certification gate.
+Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The unconditional adaptive positive theorem is independently verified and merged. The countable-family obstruction is Lean/axiom-verified and merged. The unconditional cardinal classification and small-menu strengthening are also Lean/axiom-verified and merged in PR #11, with independent cardinal replay passed (see Cardinal classification below).
 
 ## Results and verification status
 
@@ -108,11 +108,13 @@ Evidence: commit [069a4e3](https://github.com/Svyable/erdos-514/commit/069a4e3a8
 and [cardinal minimum audit](https://github.com/Svyable/erdos-514/actions/runs/47646822808)
 passed. Only propext, Classical.choice, Quot.sound were reported.
 PR #11 was merged. The [first independent cardinal replay](https://github.com/Svyable/erdos-514/actions/runs/47646822864)
-failed at exported statement matching, after successful compilation;
-this is not independent kernel certification. The revised challenge
-and solution use shared proof-free proposition definitions and list
-each definition as a Comparator target. Their new audit and replay
-must pass before independent verification is claimed.
+failed at exported statement matching, after successful compilation.
+The revised challenge and solution use shared proof-free proposition
+definitions and list each definition as a Comparator target. The
+[revised independent cardinal replay](https://github.com/Svyable/erdos-514/actions/runs/47647820285)
+passed, and the replay remains green on current `main`
+([run 47707232354](https://github.com/Svyable/erdos-514/actions/runs/47707232354)
+at `0dd0fb7`).
 
 Reproduce the cardinal results, in addition to the original checks:
 
