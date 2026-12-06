@@ -11,7 +11,7 @@ manuscript and public statement revisions in PR #12 at b59c5840beb744b0e6587c689
 cardinality classification as the principal candidate contribution.**
 No counterexample or fatal logical gap was found in the cardinal argument
 or the direct Laplace construction during this review. The main concerns
-are attribution, presentation of incremental novelty, and completion
+are attribution, presentation of incremental novelty, and accurate reporting
 of independent statement fidelity and proof replay. This is not a proof
 of novelty, nor an acceptance recommendation on behalf of a journal.
 
@@ -30,7 +30,7 @@ of novelty, nor an acceptance recommendation on behalf of a journal.
 | Exact minimum universal comparison cardinal = dominating number | No exact antecedent found in the targeted search; potentially publishable short deduction/application |
 | One counterexample simultaneously defeats every member of a smaller-than-dominating family | No exact antecedent found; principal stronger statement accompanying classification |
 | Uncountability and continuum bounds on dominating number | Classical set theory; application to this menu problem is immediate from equality |
-| Lean formalization of the direct envelope and classification | Verified by standard Lean audit; useful formalization contribution, firstness not established |
+| Lean formalization of the direct envelope and classification | Verified by Lean and independent replay; useful formalization contribution, firstness not established |
 
 The original question predates modern set-theoretic formulation of
 this menu problem. The cardinal invariant is a newly formulated
@@ -273,9 +273,14 @@ uses shared proof-free proposition definitions included in the
 definition comparison and adds the literal small-menu liminf and
 cardinal bounds. The expanded Laplace audit passed at
 https://github.com/Svyable/erdos-514/actions/runs/47647820349
-during this review. Independent replay was still in progress:
+during this review. Independent replay subsequently passed:
 https://github.com/Svyable/erdos-514/actions/runs/47647820285
-Do not substitute a source scan for a successful kernel replay.
+The logs explicitly report acceptance by con-ron, NanoDa and the
+Lean default kernel. All four public cardinal declarations passed
+the standard-axiom audit, and all nine PR #12 workflows passed.
+PR #12 was merged at 83858f98b95fc4688c953948d667c077dfe8ebca3256cc2009e0d7ddf8391e41.
+The statement mismatch is resolved; mathematical priority and
+independent human review are separate questions.
 
 ## 6. Search limits and next external review
 
