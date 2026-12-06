@@ -294,3 +294,11 @@ replaces it with linear arithmetic. The expanded twelve-declaration
 audit is required before calling the new declarations verified.
 The complete joint cardinal theorem still requires formal
 transcendence and negative cardinal coding.
+
+## 8. Spatially uniform quantitative obstruction (third increment)
+
+The second audit at 47691954496 failed on an unfolded-composition mismatch in the strong code and an obsolete singleton identifier in the ray proof. Both are repaired. For t≥4, 0≤C≤min(t,k+2), t≤g(k+1), and W≥t^(2k), the reachable disk satisfies
+
+    sup_{|z|≤t+C} |slowSum_g(z)| / W ≤ E_* 2^(-k).
+
+Indeed 2(t+C)≤4t≤t², so 2^k(t+C)^k≤t^(2k). Combine the earlier whole-disk estimate with this inequality and divide by the positive clock. If P≥1, the identical bound holds with denominator WP. This is a pointwise finite estimate, uniform over the disk, not merely a claim about a chosen path. Two new Lean targets state the bounds directly, increasing the audit to 14 declarations. The cardinal quantifiers, transcendence of the explicit witness and full analytic time-power existence theorem are still not formally discharged; the updated CI has not yet run.

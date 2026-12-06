@@ -15,3 +15,6 @@ public import Erdos514.JointGrowth
 #print axioms Erdos514.JointGrowth.slowTerm_summable
 #print axioms Erdos514.JointGrowth.slowSum_ray_lower
 #print axioms Erdos514.JointGrowth.slowSum_ray_time_power
+
+#print axioms Erdos514.JointGrowth.slowSum_reachable_clock_bound
+#print axioms Erdos514.JointGrowth.slowSum_reachable_joint_bound

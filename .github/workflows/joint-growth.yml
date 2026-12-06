@@ -27,7 +27,7 @@ jobs:
           s = pathlib.Path('joint-growth-audit.txt').read_text()
           assert 'sorryAx' not in s and 'uses `sorry`' not in s, s
           groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
-          assert len(groups) == 12, s
+          assert len(groups) == 14, s
           for group in groups:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
           PY

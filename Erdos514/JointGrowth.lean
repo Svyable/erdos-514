@@ -160,6 +160,7 @@ theorem joint_strong_code (A B : ℝ → ℝ)
   filter_upwards [eventually_ge_atTop (1 : ℝ),
     (stepComparison_tendsto h).eventually_ge_atTop D,
     ((stepComparison_tendsto h).comp hBt).eventually_ge_atTop D] with t ht hp hq
+  change D ≤ stepComparison h (B t) at hq
   have hD2 : (2 : ℝ) ≤ D := by
     dsimp [D]
     exact_mod_cast le_max_right (max N k) 2
@@ -347,7 +348,7 @@ theorem slowSum_ray_lower {g : ℕ → ℕ} (hg : Monotone g)
     rw [Complex.ofReal_tsum]
     exact tsum_congr (fun n => (hcast n).symm)
   rw [hsum, Complex.norm_real, Real.norm_of_nonneg (tsum_nonneg hnon)]
-  have hb := hs.sum_le_tsum (Finset.singleton k) (fun n _ => hnon n)
+  have hb := hs.sum_le_tsum ({k} : Finset ℕ) (fun n _ => hnon n)
   simpa [a] using hb
 
 /-- The explicitly slow entire witness still grows faster than every
@@ -371,5 +372,55 @@ theorem slowSum_ray_time_power {g : ℕ → ℕ} (hg : Monotone g) :
     _ ≤ (c * t) * t ^ k := mul_le_mul_of_nonneg_right hct (by positivity)
     _ = c * t ^ (k + 1) := by rw [pow_succ]; ring
     _ ≤ ‖slowSum g (t : ℂ)‖ := slowSum_ray_lower hg (zero_le_one.trans ht1) _
+
+/-- At a clock-good time, the entire reachable disk has a uniform
+exponentially small relative-growth bound. The initial radial offset
+may be any C satisfying the displayed finite inequalities. -/
+theorem slowSum_reachable_clock_bound {g : ℕ → ℕ} (hg : Monotone g)
+    {k : ℕ} {t C W : ℝ} {z : ℂ}
+    (ht : 4 ≤ t) (hC : 0 ≤ C) (hCt : C ≤ t)
+    (hCk : C ≤ (k : ℝ) + 2) (htg : t ≤ (g (k + 1) : ℝ))
+    (hz : ‖z‖ ≤ t + C) (hW : t ^ (2 * k) ≤ W) :
+    ‖slowSum g z‖ / W ≤ error / (2 : ℝ) ^ k := by
+  have ht0 : 0 ≤ t := by linarith
+  have htpos : 0 < t := by linarith
+  have hWpos : 0 < W := (pow_pos htpos _).trans_le hW
+  have hR : t + C ≤ slowRadius g (k + 1) := by
+    unfold slowRadius
+    apply le_trans _ (le_max_right _ _)
+    push_cast
+    linarith
+  have hb := slowSum_disk_bound hg hR hz
+  have hR1 : 1 ≤ t + C := by linarith
+  rw [max_eq_right hR1] at hb
+  have he : 0 ≤ error := tsum_nonneg weight_nonneg
+  have hpow : (2 : ℝ) ^ k * (t + C) ^ k ≤ t ^ (2 * k) := by
+    rw [← mul_pow, show 2 * k = k + k by omega, pow_add, ← mul_pow]
+    apply pow_le_pow_left₀ (by linarith)
+    nlinarith [mul_nonneg ht0 (sub_nonneg.mpr ht)]
+  have htwo : 0 < (2 : ℝ) ^ k := by positivity
+  apply (div_le_div_iff₀ hWpos htwo).2
+  calc
+    ‖slowSum g z‖ * (2 : ℝ) ^ k ≤
+        (error * (t + C) ^ k) * (2 : ℝ) ^ k :=
+      mul_le_mul_of_nonneg_right hb htwo.le
+    _ = error * ((2 : ℝ) ^ k * (t + C) ^ k) := by ring
+    _ ≤ error * W := mul_le_mul_of_nonneg_left (hpow.trans hW) he
+
+/-- Adding a comparison factor at least one can only strengthen the
+same spatially uniform obstruction. No regularity of the clock or
+comparison is needed at the selected time. -/
+theorem slowSum_reachable_joint_bound {g : ℕ → ℕ} (hg : Monotone g)
+    {k : ℕ} {t C W P : ℝ} {z : ℂ}
+    (ht : 4 ≤ t) (hC : 0 ≤ C) (hCt : C ≤ t)
+    (hCk : C ≤ (k : ℝ) + 2) (htg : t ≤ (g (k + 1) : ℝ))
+    (hz : ‖z‖ ≤ t + C) (hW : t ^ (2 * k) ≤ W) (hP : 1 ≤ P) :
+    ‖slowSum g z‖ / (W * P) ≤ error / (2 : ℝ) ^ k := by
+  have htpos : 0 < t := by linarith
+  have hWpos : 0 < W := (pow_pos htpos _).trans_le hW
+  have hWP : W ≤ W * P := le_mul_of_one_le_right hWpos.le hP
+  exact (div_le_div₀ (norm_nonneg _) le_rfl hWpos hWP).trans
+    (slowSum_reachable_clock_bound hg ht hC hCt hCk htg hz hW)
+
 
 end Erdos514.JointGrowth
