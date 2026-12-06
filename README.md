@@ -123,3 +123,8 @@ Reproduce the cardinal results, in addition to the original checks:
     bash scripts/verify-comparator.sh comparator-cardinal.json
 
 No mathematical priority or registry acceptance is claimed.
+
+
+## Formal Conjectures integration
+
+See [the upstream proof package](research/UpstreamSubmission.md) for exact declaration-name replay and registry submission preparation. The long proofs remain in this repository; a Palomar registry entry has not yet been claimed.
