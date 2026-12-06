@@ -1,6 +1,6 @@
 module
 
-public import Erdos514.ArcTimeRadius
+public import Erdos514.ArcTimeReparam
 
 #print axioms Erdos514.PathLength.length_le_weighted
 #print axioms Erdos514.PathLength.length_variant_of_weighted
@@ -37,3 +37,22 @@ public import Erdos514.ArcTimeRadius
 #print axioms Erdos514.ArcTime.squareLevel_tendsto
 #print axioms Erdos514.ArcTime.exists_square_radii
 #print axioms Erdos514.ArcTime.squareLevel_recurrence_subexp
+
+#print axioms Erdos514.ArcTime.clock_covers
+#print axioms Erdos514.ArcTime.variation_adjacent
+#print axioms Erdos514.ArcTime.arclength_of_stages
+#print axioms Erdos514.ArcTime.stages_agree
+#print axioms Erdos514.ArcTime.exists_stage_gluing
+#print axioms Erdos514.ArcTime.time_power_of_stages
+
+#print axioms Erdos514.ArcTime.lipschitz_of_arclength_constant
+#print axioms Erdos514.ArcTime.assemble_time_power
+
+#print axioms Erdos514.ArcTime.variationClock_zero
+#print axioms Erdos514.ArcTime.variationClock_add
+#print axioms Erdos514.ArcTime.variationClock_mono
+#print axioms Erdos514.ArcTime.variationClock_fibre
+#print axioms Erdos514.ArcTime.continuous_clock_image
+#print axioms Erdos514.ArcTime.exists_arclength_reparam_of_clock
+#print axioms Erdos514.ArcTime.variationClock_continuous
+#print axioms Erdos514.ArcTime.exists_arclength_reparam

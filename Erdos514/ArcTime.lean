@@ -133,8 +133,8 @@ theorem squareLevel_step {b : ℝ} (hb : 1 < b) :
   have hd : 0 < b - 1 := by linarith
   have hN' : 3 ≤ (N : ℝ) * (b - 1) := (div_le_iff₀ hd).1 hN
   let x : ℝ := (n : ℝ) + N + 1
-  have hx : 1 ≤ x := by dsimp [x]; linarith [Nat.cast_nonneg (R := ℝ) n, Nat.cast_nonneg (R := ℝ) N]
-  have hNx : (N : ℝ) ≤ x := by dsimp [x]; linarith [Nat.cast_nonneg (R := ℝ) n]
+  have hx : 1 ≤ x := by dsimp [x]; linarith [Nat.cast_nonneg (α := ℝ) n, Nat.cast_nonneg (α := ℝ) N]
+  have hNx : (N : ℝ) ≤ x := by dsimp [x]; linarith [Nat.cast_nonneg (α := ℝ) n]
   have hx' : 3 ≤ (b - 1) * x := by
     calc
       3 ≤ (N : ℝ) * (b - 1) := hN'
@@ -163,7 +163,7 @@ theorem squareLevel_absorb {B Q : ℝ} (hB : 1 ≤ B) (hQ : 1 ≤ Q)
   have hlogB : 0 ≤ Real.log B := Real.log_nonneg hB
   have hlogQ : 0 ≤ Real.log Q := Real.log_nonneg hQ
   have hn0 : 0 ≤ (n : ℝ) := by positivity
-  have hx : (n : ℝ) + 1 ≤ (n : ℝ) + N + 1 := by linarith [Nat.cast_nonneg (R := ℝ) N]
+  have hx : (n : ℝ) + 1 ≤ (n : ℝ) + N + 1 := by linarith [Nat.cast_nonneg (α := ℝ) N]
   have hlin : Real.log B + Real.log Q ≤ η * ((n : ℝ) + 1) := by
     calc
       _ ≤ (m : ℝ) * η := hm'
