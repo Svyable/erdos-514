@@ -49,7 +49,7 @@ theorem phase_power_lower {θ α : ℝ} (n : ℕ)
     · rw [uIcc_of_ge hp] at hu
       rw [abs_of_nonpos hu.2, abs_of_nonpos hp]
       linarith [hu.1]
-  rw [phase_pow_re, ← Real.cos_abs, abs_mul, abs_of_nonneg (by positivity : 0 ≤ (n : ℝ))]
+  rw [phase_pow_re, ← Real.cos_abs ((n : ℝ) * u), abs_mul, abs_of_nonneg (by positivity : 0 ≤ (n : ℝ))]
   exact Real.cos_le_cos_of_nonneg_of_le_pi (by positivity)
     (by linarith [Real.pi_pos]) ((mul_le_mul_of_nonneg_left huabs (by positivity)).trans hθ)
 

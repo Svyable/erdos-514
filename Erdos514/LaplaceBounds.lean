@@ -23,10 +23,7 @@ theorem density_primitive (k : ℕ) {c : ℝ} (hc : 0 < c) (t : ℝ) :
       (density k c t) t := by
   have h := ((((hasDerivAt_id t).pow (k + 1)).const_mul (-c)).exp.neg).div_const c
   convert h using 1
-  simp only [id_eq, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
-  unfold density
-  field_simp [hc.ne']
-  <;> ring
+  all_goals simp only [density, id_eq, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] <;> field_simp [hc.ne'] <;> ring
 
 theorem density_primitive_tendsto (k : ℕ) {c : ℝ} (hc : 0 < c) :
     Tendsto (fun t : ℝ => -Real.exp (-c * t ^ (k + 1)) / c) atTop (𝓝 0) := by
@@ -47,7 +44,7 @@ theorem density_mass (k : ℕ) {c : ℝ} (hc : 0 < c) :
   have h := integral_Ioi_of_hasDerivAt_of_nonneg'
     (a := (0 : ℝ)) (fun t _ => density_primitive k hc t)
     (fun t ht => density_nonneg k c ht.le) (density_primitive_tendsto k hc)
-  simpa [zero_pow (Nat.succ_ne_zero k)] using h
+  simpa [zero_pow (Nat.succ_ne_zero k), neg_div] using h
 
 /-- All upper estimates reduce to one pointwise inequality between
 real polynomial exponents. -/
@@ -95,7 +92,7 @@ theorem spike_compact_bound (k : ℕ) {z : ℂ} {δ : ℝ}
   intro t ht
   have hzre : z.re ≤ 1 - δ := (Complex.re_le_norm z).trans hz
   have hpow : 0 ≤ t ^ (k + 1) := pow_nonneg ht _
-  rw [Complex.one_re, one_mul, show t ^ (k + 2) = t ^ (k + 1) * t by rw [← pow_succ]]
+  rw [Complex.one_re, show t ^ (k + 2) = t ^ (k + 1) * t by exact pow_succ _ _ ]
   have h := mul_le_mul_of_nonneg_right hzre hpow
   by_cases h1 : 1 ≤ t
   · have h' := mul_le_mul_of_nonneg_left h1 hpow
@@ -115,7 +112,7 @@ theorem rotated_bound (k : ℕ) {a b : ℂ} {c : ℝ}
   have hp : 0 ≤ t ^ (k + 1) := pow_nonneg ht _
   have h1 := mul_le_mul_of_nonneg_right ha (pow_nonneg ht (k + 2))
   have h2 := mul_nonpos_of_nonpos_of_nonneg hb hp
-  rw [show t ^ (k + 2) = t ^ (k + 1) * t by rw [← pow_succ]] at h1 ⊢
+  rw [show t ^ (k + 2) = t ^ (k + 1) * t by exact pow_succ _ _ ] at h1 ⊢
   by_cases ht1 : 1 ≤ t
   · have hh := mul_le_mul_of_nonneg_left ht1 hp
     nlinarith [mul_le_mul_of_nonneg_left hh hc.le]
@@ -134,9 +131,9 @@ theorem spike_global_bound (k : ℕ) (z : ℂ) :
       intro t ht
       have hp := pow_nonneg ht (k + 1)
       have hz := mul_le_mul_of_nonneg_right (Complex.re_le_norm z) hp
-      rw [Complex.one_re, one_mul, one_mul,
+      rw [Complex.one_re, one_mul,
         show t ^ (k + 2) = t ^ (k + 1) * t by rw [← pow_succ],
-        show (‖z‖ + 1) ^ (k + 2) = (‖z‖ + 1) ^ (k + 1) * (‖z‖ + 1) by rw [← pow_succ]]
+        show (‖z‖ + 1) ^ (k + 2) = (‖z‖ + 1) ^ (k + 1) * (‖z‖ + 1) by exact pow_succ _ _ ]
       by_cases hlarge : ‖z‖ + 1 ≤ t
       · have hprod := mul_le_mul_of_nonneg_left hlarge hp
         have hpos : 0 ≤ (‖z‖ + 1) ^ (k + 1) * (‖z‖ + 1) := by positivity
