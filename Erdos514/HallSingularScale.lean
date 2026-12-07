@@ -62,9 +62,9 @@ theorem outer_log_le_envelope {A d : ℝ} (hA : 0 < A) (hd : 0 < d) :
       (show 0 < 2*A by positivity) (show 0 < dist d (0:ℝ) by rwa [hdist])
     rw [hdist] at hb
     exact (ENNReal.ofReal_le_ofReal (outer_log_near hA hd h)).trans
-      (hb.trans (le_add_of_nonneg_right (zero_le _)))
+      (hb.trans (le_add_of_nonneg_right (by positivity)))
   · exact (ENNReal.ofReal_le_ofReal (outer_log_far hA hd (le_of_not_ge h))).trans
-      (le_add_of_nonneg_left (zero_le _))
+      (le_add_of_nonneg_left (by positivity))
 
 /-- The fixed inner logarithmic constant is paid by the central
 cost, because q≤1/2. No factor proportional to the number of
@@ -75,8 +75,8 @@ theorem inner_constant_le_cost {q : ℝ} (hq : 0 < q) (hq1 : q ≤ 1/2) :
   have hl := Real.log_le_log (show (0:ℝ)<2 by norm_num) h2
   have he : 4/q = (2:ℝ)^2*(1/q) := by ring
   rw [he,Real.log_mul (by norm_num) (by positivity),Real.log_pow]
-  norm_num
-  linarith
+  push_cast
+  linarith only [hl]
 
 /-- Inner-zero pointwise envelope: one fixed-scale log envelope
 plus three times the center cost. -/
