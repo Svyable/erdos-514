@@ -1,4 +1,5 @@
 import Erdos514.ShortAscentArc
+import Erdos514.ShortAscentOuterSpeed
 
 #print axioms TauCeti.riemannMapping
 #print axioms TauCeti.exists_bijOn_ball_differentiableOn_invFunOn
@@ -19,3 +20,7 @@ import Erdos514.ShortAscentArc
 
 #print axioms Erdos514.ShortAscent.exists_radial_arc
 #print axioms Erdos514.ShortAscent.finite_ascent_of_good_radial_speed
+
+#print axioms Erdos514.ShortAscent.outer_speed_sq_le_energy
+#print axioms Erdos514.ShortAscent.outer_weighted_speed_sq_integral_le
+#print axioms Erdos514.ShortAscent.outer_disk_speed_sq_integral_le
