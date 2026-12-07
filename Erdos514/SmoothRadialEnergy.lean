@@ -111,19 +111,19 @@ theorem density_sq_outer {K s : ℝ} (hK : 0 < K) (hs : 0 < s) :
         mul_le_mul hsq (by linarith) hs.le (sq_nonneg _)
   nlinarith [mul_le_mul_of_nonneg_left hden (sq_nonneg K)]
 
-/-- Crossing from an image of squared radius at most 4 to squared
+/-- Crossing from an image of squared radius at most S to squared
 radius at least K increases the potential by at least log(K)/4
 once K is large enough. No first or last hitting time is needed. -/
-theorem smoothPotential_gain {K s t : ℝ} (hK : 1 ≤ K)
-    (hs : 0 ≤ s) (hs4 : s ≤ 4) (ht : K ≤ t)
-    (hlarge : 2*Real.log 10 ≤ Real.log K) :
+theorem smoothPotential_gain_of_start_le {K s t S : ℝ} (hK : 1 ≤ K)
+    (hs : 0 ≤ s) (hsS : s ≤ S) (ht : K ≤ t)
+    (hlarge : 2 * (Real.log 2 + Real.log (1+S)) ≤ Real.log K) :
     Real.log K/4 ≤ smoothPotential K t - smoothPotential K s := by
   have hKp : 0 < K := by linarith
   have ht0 : 0 ≤ t := by linarith
-  have hupper : smoothPotential K s ≤ Real.log 5/2 := by
+  have hupper : smoothPotential K s ≤ Real.log (1+S)/2 := by
     unfold smoothPotential
     have ha := Real.log_le_log (show 0<1+s by positivity)
-      (show 1+s ≤ 5 by linarith)
+      (show 1+s ≤ 1+S by linarith)
     have hb := Real.log_nonneg (show 1 ≤ 1+s/K by
       have := div_nonneg hs hKp.le
       linarith)
@@ -141,9 +141,18 @@ theorem smoothPotential_gain {K s t : ℝ} (hK : 1 ≤ K)
   have hl : smoothPotential K t ≥ (Real.log K-Real.log 2)/2 := by
     unfold smoothPotential
     linarith
+  linarith
+
+/-- Fixed small-radius specialization used by the central circle. -/
+theorem smoothPotential_gain {K s t : ℝ} (hK : 1 ≤ K)
+    (hs : 0 ≤ s) (hs4 : s ≤ 4) (ht : K ≤ t)
+    (hlarge : 2*Real.log 10 ≤ Real.log K) :
+    Real.log K/4 ≤ smoothPotential K t - smoothPotential K s := by
+  apply smoothPotential_gain_of_start_le hK hs hs4 ht
   have hten : Real.log 10 = Real.log 2 + Real.log 5 := by
     rw [show (10:ℝ) = 2*5 by norm_num, Real.log_mul (by norm_num) (by norm_num)]
-  linarith
+  norm_num only [show (1:ℝ) + 4 = 5 by norm_num]
+  rwa [← hten]
 
 /-- Cauchy--Schwarz in a form allowing infinite nonnegative integrals.
 It applies to radial speed with no integrability hypothesis. -/
@@ -202,12 +211,12 @@ theorem smoothPotential_deriv_bound {p : ℝ → ℂ} {v : ℂ} {t K : ℝ}
 /-- Finite-interval FTC crossing estimate. This is the key link from
 a single weighted radial length budget to the absence of excursions.
 The curve need only be differentiable on the open segment. -/
-theorem weighted_crossing {p : ℝ → ℂ} {a b K : ℝ}
+theorem weighted_crossing_of_start_le {p : ℝ → ℂ} {a b K S : ℝ}
     (hab : a ≤ b) (hK : 1 ≤ K)
     (hc : ContinuousOn p (Icc a b))
     (hd : DifferentiableOn ℝ p (Ioo a b))
-    (hstart : ‖p a‖^2 ≤ 4) (hfinish : K ≤ ‖p b‖^2)
-    (hlarge : 2*Real.log 10 ≤ Real.log K)
+    (hstart : ‖p a‖^2 ≤ S) (hfinish : K ≤ ‖p b‖^2)
+    (hlarge : 2 * (Real.log 2 + Real.log (1+S)) ≤ Real.log K)
     (hi : IntervalIntegrable (fun r => smoothDensity K (‖p r‖^2)*‖deriv p r‖)
       volume a b) :
     Real.log K/4 ≤ ∫ r in a..b, smoothDensity K (‖p r‖^2)*‖deriv p r‖ := by
@@ -238,7 +247,24 @@ theorem weighted_crossing {p : ℝ → ℂ} {a b K : ℝ}
     rw [hd.deriv,Real.norm_eq_abs]
     exact hle
   have hFTC := norm_sub_le_integral_of_norm_deriv_le_of_le hab hP hdP hbound hi
-  have hgain := smoothPotential_gain hK (sq_nonneg ‖p a‖) hstart hfinish hlarge
+  have hgain := smoothPotential_gain_of_start_le hK (sq_nonneg ‖p a‖) hstart hfinish hlarge
   exact hgain.trans ((le_abs_self _).trans (by simpa [Real.norm_eq_abs,P] using hFTC))
+
+/-- Fixed small-radius specialization for the central circle. -/
+theorem weighted_crossing {p : ℝ → ℂ} {a b K : ℝ}
+    (hab : a ≤ b) (hK : 1 ≤ K)
+    (hc : ContinuousOn p (Icc a b))
+    (hd : DifferentiableOn ℝ p (Ioo a b))
+    (hstart : ‖p a‖^2 ≤ 4) (hfinish : K ≤ ‖p b‖^2)
+    (hlarge : 2*Real.log 10 ≤ Real.log K)
+    (hi : IntervalIntegrable (fun r => smoothDensity K (‖p r‖^2)*‖deriv p r‖)
+      volume a b) :
+    Real.log K/4 ≤ ∫ r in a..b, smoothDensity K (‖p r‖^2)*‖deriv p r‖ := by
+  apply weighted_crossing_of_start_le hab hK hc hd hstart hfinish
+  · have hten : Real.log 10 = Real.log 2 + Real.log 5 := by
+      rw [show (10:ℝ) = 2*5 by norm_num, Real.log_mul (by norm_num) (by norm_num)]
+    norm_num only [show (1:ℝ) + 4 = 5 by norm_num]
+    rwa [← hten]
+  · exact hi
 
 end Erdos514.ShortAscent

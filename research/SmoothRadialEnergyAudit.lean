@@ -13,3 +13,5 @@ public import Erdos514.SmoothRadialEnergy
 #print axioms Erdos514.ShortAscent.smoothDensity_nonneg
 #print axioms Erdos514.ShortAscent.smoothPotential_deriv_bound
 #print axioms Erdos514.ShortAscent.weighted_crossing
+#print axioms Erdos514.ShortAscent.smoothPotential_gain_of_start_le
+#print axioms Erdos514.ShortAscent.weighted_crossing_of_start_le
