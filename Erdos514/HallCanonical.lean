@@ -31,11 +31,11 @@ theorem boundary_divisor_zero {g : ℂ → ℂ}
   ext z
   by_cases hz : z ∈ sphere (0 : ℂ) 1
   · have ha := hg z (sphere_subset_closedBall hz)
-    have hm : MeromorphicOn g (sphere (0 : ℂ) 1) := hg.meromorphicOn.mono sphere_subset_closedBall
+    have hm : MeromorphicOn g (sphere (0 : ℂ) 1) := fun w hw => hg.meromorphicOn w (sphere_subset_closedBall hw)
     rw [hm.divisor_apply hz,
       order_zero_of_analytic_ne_zero ha (hb z hz)]
     simp
-  · exact Function.locallyFinsuppWithin.apply_eq_zero_of_notMem hz
+  · exact (divisor g (sphere (0 : ℂ) 1)).apply_eq_zero_of_notMem hz
 
 /-- Existence of the zero-free analytic factor is already in pinned
 Mathlib, even without a boundary-zero assumption. -/
@@ -83,7 +83,7 @@ theorem log_norm_boundary_eq {g h : ℂ → ℂ}
     intro a
     by_cases ha : a ∈ ball (0 : ℂ) 1
     · rw [norm_canonicalFactor_eval_circle_eq_one ha hz, Real.log_one, mul_zero]
-    · rw [Function.locallyFinsuppWithin.apply_eq_zero_of_notMem ha]
+    · rw [(divisor g (ball (0 : ℂ) 1)).apply_eq_zero_of_notMem ha]
       simp
   rw [hsum, zero_add] at he
   exact he
