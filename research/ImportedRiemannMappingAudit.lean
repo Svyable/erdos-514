@@ -2,6 +2,7 @@ import Erdos514.ShortAscentArc
 import Erdos514.ShortAscentOuterSpeed
 import Erdos514.ShortAscentOmittedPoint
 import Erdos514.ShortAscentCentral
+import Erdos514.ShortAscentAnnulus
 
 #print axioms TauCeti.riemannMapping
 #print axioms TauCeti.exists_bijOn_ball_differentiableOn_invFunOn
@@ -38,3 +39,8 @@ import Erdos514.ShortAscentCentral
 #print axioms Erdos514.ShortAscent.exists_uniform_central_disk
 
 #print axioms Erdos514.ShortAscent.exists_uniform_initial_speed
+
+#print axioms Erdos514.ShortAscent.measurable_annularMetric
+#print axioms Erdos514.ShortAscent.lintegral_inv_radius
+#print axioms Erdos514.ShortAscent.annularMetric_sq_integral
+#print axioms Erdos514.ShortAscent.cutoff_annular_speed_sq_integral_le
