@@ -26,13 +26,14 @@ theorem hasDerivAt_smoothPotential {K s : ℝ} (hK : 0 < K) (hs : 0 ≤ s) :
     HasDerivAt (smoothPotential K) ((K-1)/(2*(1+s)*(K+s))) s := by
   have h1 : 0 < 1+s := by linarith
   have h2 : 0 < 1+s/K := by positivity
+  have hA' : HasDerivAt (fun t : ℝ => 1+t) 1 s := by
+    simpa using (hasDerivAt_const s (1 : ℝ)).add (hasDerivAt_id s)
+  have hB' : HasDerivAt (fun t : ℝ => 1+t/K) (1/K) s := by
+    simpa using (hasDerivAt_const s (1 : ℝ)).add ((hasDerivAt_id s).div_const K)
   have hA : HasDerivAt (fun t : ℝ => Real.log (1+t)) (1+s)⁻¹ s := by
-    convert (Real.hasDerivAt_log h1.ne').comp s
-      ((hasDerivAt_const s (1:ℝ)).add (hasDerivAt_id s)) using 1 <;> simp
+    simpa only [one_div] using hA'.log h1.ne'
   have hB : HasDerivAt (fun t : ℝ => Real.log (1+t/K)) ((1+s/K)⁻¹/K) s := by
-    convert (Real.hasDerivAt_log h2.ne').comp s
-      ((hasDerivAt_const s (1:ℝ)).add ((hasDerivAt_id s).div_const K)) using 1 <;>
-      simp [div_eq_mul_inv]
+    simpa [div_eq_mul_inv, mul_comm] using hB'.log h2.ne'
   have h := (hA.sub hB).div_const 2
   convert h using 1
   · rfl
@@ -185,17 +186,18 @@ theorem smoothPotential_deriv_bound {p : ℝ → ℂ} {v : ℂ} {t K : ℝ}
     dsimp [c]
     exact div_nonneg (sub_nonneg.mpr hK) (by positivity)
   have hd := (hasDerivAt_smoothPotential hKp hs).comp t hp.norm_sq
-  refine ⟨c*(2*⟪p t,v⟫_ℝ),hd,?_⟩
-  have hinner := abs_real_inner_le_norm (p t) v
-  have hroot : Real.sqrt s = ‖p t‖ := by
-    dsimp [s]
-    exact Real.sqrt_sq (norm_nonneg _)
-  rw [abs_mul,abs_of_nonneg hc,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<2)]
-  calc
-    c*(2*|⟪p t,v⟫_ℝ|) ≤ c*(2*(‖p t‖*‖v‖)) := by gcongr
-    _ = (2*Real.sqrt s*c)*‖v‖ := by rw [hroot]; ring
-    _ ≤ _ := mul_le_mul_of_nonneg_right
-      (potential_derivative_density hK hs) (norm_nonneg _)
+  refine ⟨c * (2 * Inner.inner ℝ (p t) v), ?_, ?_⟩
+  · simpa [s, c, Function.comp_def] using hd
+  · have hinner := abs_real_inner_le_norm (p t) v
+    have hroot : Real.sqrt s = ‖p t‖ := by
+      dsimp [s]
+      exact Real.sqrt_sq (norm_nonneg _)
+    rw [abs_mul,abs_of_nonneg hc,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<2)]
+    calc
+      c*(2*|Inner.inner ℝ (p t) v|) ≤ c*(2*(‖p t‖*‖v‖)) := by gcongr
+      _ = (2*Real.sqrt s*c)*‖v‖ := by rw [hroot]; ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right
+        (potential_derivative_density hK hs) (norm_nonneg _)
 
 /-- Finite-interval FTC crossing estimate. This is the key link from
 a single weighted radial length budget to the absence of excursions.
@@ -216,9 +218,9 @@ theorem weighted_crossing {p : ℝ → ℂ} {a b K : ℝ}
     apply ContinuousOn.div_const
     apply ContinuousOn.sub
     · exact (continuousOn_const.add (hc.norm.pow 2)).log
-        (fun r hr => by positivity)
+        (fun r _ => ne_of_gt (show 0 < 1 + ‖p r‖^2 by positivity))
     · exact (continuousOn_const.add ((hc.norm.pow 2).div_const K)).log
-        (fun r hr => by positivity)
+        (fun r _ => ne_of_gt (show 0 < 1 + ‖p r‖^2 / K by positivity))
   have hD (r : ℝ) (hr : r ∈ Ioo a b) :
       ∃ d : ℝ, HasDerivAt P d r ∧
         |d| ≤ smoothDensity K (‖p r‖^2)*‖deriv p r‖ := by
