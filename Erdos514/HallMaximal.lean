@@ -56,23 +56,23 @@ theorem weak_covering_bound {X : Type*} [MetricSpace X] [SeparableSpace X]
 /-- The one-dimensional centered maximal estimate, for any positive
 measure (not necessarily absolutely continuous). This gives the
 circle estimate after restricting a periodic lift to three periods. -/
-theorem real_weak_maximal_bound (ν : Measure ℝ) (R λ : ℝ) (hλ : 0 < λ) :
+theorem real_weak_maximal_bound (ν : Measure ℝ) (R lam : ℝ) (hlam : 0 < lam) :
     volume {x : ℝ | ∃ r : ℝ, 0 < r ∧ r ≤ R ∧
-      ENNReal.ofReal (λ*r) ≤ ν (ball x r)} ≤
-      ENNReal.ofReal (10/λ) * ν univ := by
-  apply weak_covering_bound volume ν _ R (ENNReal.ofReal (10/λ))
+      ENNReal.ofReal (lam*r) ≤ ν (ball x r)} ≤
+      ENNReal.ofReal (10/lam) * ν univ := by
+  apply weak_covering_bound volume ν _ R (ENNReal.ofReal (10/lam))
   intro x hx
   obtain ⟨r, hr, hrR, h⟩ := hx
   refine ⟨r, hr, hrR, ?_⟩
   rw [Real.volume_ball]
   calc
     ENNReal.ofReal (2*(5*r)) =
-        ENNReal.ofReal (10/λ) * ENNReal.ofReal (λ*r) := by
+        ENNReal.ofReal (10/lam) * ENNReal.ofReal (lam*r) := by
       rw [← ENNReal.ofReal_mul (by positivity)]
       congr 1
       field_simp
       <;> ring
-    _ ≤ ENNReal.ofReal (10/λ) * ν (ball x r) := mul_le_mul_left' h _
+    _ ≤ ENNReal.ofReal (10/lam) * ν (ball x r) := mul_le_mul_left' h _
 
 /-- The centered maximal estimate directly on the additive metric
 circle, with its Haar measure of total mass T. No periodic lift,
@@ -80,11 +80,11 @@ boundary conventions for dyadic grids, or nonatomic input assumption
 is required. The antipodal/full-circle case can be included separately
 using the total mass. -/
 theorem circle_weak_maximal_bound {T : ℝ} [Fact (0 < T)]
-    (ν : Measure (AddCircle T)) (R λ : ℝ) (hλ : 0 < λ) :
+    (ν : Measure (AddCircle T)) (R lam : ℝ) (hlam : 0 < lam) :
     volume {x : AddCircle T | ∃ r : ℝ, 0 < r ∧ r ≤ R ∧
-      ENNReal.ofReal (λ*r) ≤ ν (ball x r)} ≤
-      ENNReal.ofReal (10/λ) * ν univ := by
-  apply weak_covering_bound volume ν _ R (ENNReal.ofReal (10/λ))
+      ENNReal.ofReal (lam*r) ≤ ν (ball x r)} ≤
+      ENNReal.ofReal (10/lam) * ν univ := by
+  apply weak_covering_bound volume ν _ R (ENNReal.ofReal (10/lam))
   intro x hx
   obtain ⟨r, hr, hrR, h⟩ := hx
   refine ⟨r, hr, hrR, ?_⟩
@@ -93,10 +93,10 @@ theorem circle_weak_maximal_bound {T : ℝ} [Fact (0 < T)]
       measure_mono ball_subset_closedBall
     _ = ENNReal.ofReal (min T (2*(5*r))) := AddCircle.volume_closedBall _
     _ ≤ ENNReal.ofReal (2*(5*r)) := ENNReal.ofReal_le_ofReal (min_le_right _ _)
-    _ = ENNReal.ofReal (10/λ) * ENNReal.ofReal (λ*r) := by
+    _ = ENNReal.ofReal (10/lam) * ENNReal.ofReal (lam*r) := by
       rw [← ENNReal.ofReal_mul (by positivity)]
       congr 1
       field_simp <;> ring
-    _ ≤ ENNReal.ofReal (10/λ) * ν (ball x r) := mul_le_mul_left' h _
+    _ ≤ ENNReal.ofReal (10/lam) * ν (ball x r) := mul_le_mul_left' h _
 
 end Erdos514.HallMaximal
