@@ -18,7 +18,7 @@ theorem greenLog_le_ratio {n D : ℝ} (hn : 0 ≤ n) (hD : 0 < D) :
   have hp : 0 < 1+n/D := by positivity
   have hl := Real.log_le_sub_one_of_pos hp
   unfold greenLog
-  rw [show n/(2*D) = (n/D)/2 by ring]
+  rw [show n/(2*D) = (n/D)/2 by field_simp [ne_of_gt hD] <;> ring]
   linarith
 
 /-- A deliberately rational denominator estimate: the geometric input
@@ -58,7 +58,9 @@ theorem green_regular {x y d n D : ℝ}
     _ ≤ (4*x*y)/(2*((x^2+d^2)/160)) :=
       div_le_div_of_nonneg_left (by positivity) (by positivity)
         (mul_le_mul_of_nonneg_left hlow (by norm_num))
-    _ = _ := by ring
+    _ = _ := by
+      have hne : x^2+d^2 ≠ 0 := ne_of_gt (by positivity)
+      field_simp [hne] <;> ring
 
 /-- In the comparable-radius case the logarithmic singularity depends
 only on the angular distance and the zero's boundary depth y. -/
@@ -77,7 +79,7 @@ theorem green_singular {x y d n D : ℝ}
       n/D ≤ (8*y^2)/D := div_le_div_of_nonneg_right hn8 hDp.le
       _ ≤ (8*y^2)/(d^2/32) :=
         div_le_div_of_nonneg_left (by positivity) hp hD
-      _ = _ := by ring
+      _ = _ := by field_simp [ne_of_gt hd] <;> ring
   unfold greenLog
   have hl := Real.log_le_log (show 0 < 1+n/D by positivity)
     (add_le_add_left hrat 1)
