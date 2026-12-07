@@ -1,3 +1,4 @@
+import Erdos514.ShortAscentScaling
 import Erdos514.ShortAscentArc
 import Erdos514.ShortAscentOuterSpeed
 import Erdos514.ShortAscentOmittedPoint
@@ -44,3 +45,7 @@ import Erdos514.ShortAscentAnnulus
 #print axioms Erdos514.ShortAscent.lintegral_inv_radius
 #print axioms Erdos514.ShortAscent.annularMetric_sq_integral
 #print axioms Erdos514.ShortAscent.cutoff_annular_speed_sq_integral_le
+
+#print axioms Erdos514.ShortAscent.exists_normalized_disk_map
+#print axioms Erdos514.ShortAscent.radial_speed_affine
+#print axioms Erdos514.ShortAscent.finite_ascent_of_normalized_speed
