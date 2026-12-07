@@ -19,12 +19,13 @@ jobs:
       - name: Check Lean source and standard axioms
         run: |
           set -o pipefail
+          lake build Erdos514.HallRealKernel
           lake env lean Erdos514/HallGreenReal.lean | tee budget-audit.txt
           python3 - <<'PY'
           import pathlib, re
           s = pathlib.Path('budget-audit.txt').read_text()
           rows = re.findall(r'depends on axioms: \[([^\]]*)\]', s)
-          assert len(rows) + s.count('does not depend on any axioms') == 8, s
+          assert len(rows) + s.count('does not depend on any axioms') == 13, s
           for row in rows:
               assert {x.strip() for x in row.split(',') if x.strip()} <= {'propext', 'Classical.choice', 'Quot.sound'}, row
           PY
