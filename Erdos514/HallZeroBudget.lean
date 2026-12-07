@@ -62,8 +62,8 @@ theorem canonical_le_envelopes {q φ r θ : ℝ}
       (polarPoint q φ) (polarPoint r θ)‖) ≤ singular q φ θ + regular q φ r θ := by
   by_cases hinner : q ≤ 1/2
   · have h := inner_canonical_green_bound hr hr1.le hq hinner hθ0 hθ hφ0 hφ hd
-    simpa [singular,regular,hinner,innerEnvelope] using
-      (ENNReal.ofReal_le_ofReal h).trans (inner_log_le_envelope hq hinner hd)
+    rw [singular,regular,if_pos hinner,if_pos hinner,add_zero]
+    exact (ENNReal.ofReal_le_ofReal h).trans (inner_log_le_envelope hq hinner hd)
   · have hq2 : (1/2:ℝ) ≤ q := le_of_lt (lt_of_not_ge hinner)
     have hy : 0 < 1-q := by linarith
     have hx : 0 < 1-r := by linarith
@@ -152,7 +152,8 @@ theorem finite_singular_budget {ι : Type*} (S : Finset ι)
     (∫⁻ θ, ∑ a ∈ S, ENNReal.ofReal (m a)*singular (q a) (φ a) θ ∂angularVolume) ≤
       ENNReal.ofReal (budgetConstant * ∑ a ∈ S, m a*Real.log (1/q a)) := by
   classical
-  rw [lintegral_finsetSum S (fun a _ => measurable_const.mul (measurable_singular (q a) (φ a)))]
+  rw [lintegral_finsetSum (f := fun a θ => ENNReal.ofReal (m a)*singular (q a) (φ a) θ) S
+    (fun a _ => (measurable_singular (q a) (φ a)).const_mul _)]
   have hcost (a : ι) (ha : a ∈ S) : 0 ≤ Real.log (1/q a) :=
     Real.log_nonneg ((le_div_iff₀ (hq a ha).1).2 (by linarith [(hq a ha).2]))
   calc
