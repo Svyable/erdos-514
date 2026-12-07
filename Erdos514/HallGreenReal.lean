@@ -2,126 +2,118 @@ module
 
 public import Mathlib
 
-/-! Real scalar portion of the Green-kernel estimate. The numerator
-and denominator are explicit inputs, so this file does not depend on
-the circle parametrization or canonical-factor implementation. -/
+/-! The geometric input to the already-landed HallRealKernel module.
+No duplicate scalar Green-log estimate: this file proves the real polar
+distance formula and its denominator bound using Mathlib's sine chord
+inequality. The remaining circular-coordinate transport is separate. -/
 
 @[expose] public section
 
-namespace Erdos514.HallGreenReal
+namespace Erdos514.HallGreenGeometry
 
-noncomputable def greenLog (n D : ℝ) : ℝ :=
-  Real.log (1+n/D)/2
+noncomputable def polarDistSq (r q θ φ : ℝ) : ℝ :=
+  (r * Real.cos θ - q * Real.cos φ)^2 +
+    (r * Real.sin θ - q * Real.sin φ)^2
 
-theorem greenLog_le_ratio {n D : ℝ} (hn : 0 ≤ n) (hD : 0 < D) :
-    greenLog n D ≤ n/(2*D) := by
-  have hp : 0 < 1+n/D := by positivity
-  have hl := Real.log_le_sub_one_of_pos hp
-  unfold greenLog
-  rw [show n/(2*D) = (n/D)/2 by field_simp [ne_of_gt hD] <;> ring]
-  linarith
+theorem polarDistSq_eq (r q θ φ : ℝ) :
+    polarDistSq r q θ φ =
+      (r-q)^2 + 2*r*q*(1-Real.cos (θ-φ)) := by
+  unfold polarDistSq
+  rw [Real.cos_sub]
+  linear_combination r^2 * (Real.sin_sq_add_cos_sq θ) +
+    q^2 * (Real.sin_sq_add_cos_sq φ)
 
-/-- A deliberately rational denominator estimate: the geometric input
-is D >= (x-y)^2 + d^2/32. Separation in radius or angle then gives
-D >= (x^2+d^2)/160. -/
-theorem separated_denominator {x y d D : ℝ}
-    (hx : 0 < x) (hd : 0 ≤ d)
-    (hD : (x-y)^2+d^2/32 ≤ D)
-    (hsep : y ≤ x/2 ∨ 2*x ≤ y ∨ x/2 ≤ d) :
-    (x^2+d^2)/160 ≤ D := by
-  rcases hsep with h | h | h
-  · have hsq : (x/2)^2 ≤ (x-y)^2 :=
-      pow_le_pow_left₀ (by positivity) (by linarith) 2
-    nlinarith [sq_nonneg d]
-  · have hsq : x^2 ≤ (y-x)^2 :=
-      pow_le_pow_left₀ hx.le (by linarith) 2
-    nlinarith [sq_nonneg d]
-  · have hsq : (x/2)^2 ≤ d^2 :=
-      pow_le_pow_left₀ (by positivity) h 2
-    nlinarith [sq_nonneg (x-y)]
+/-- The actual complex squared distance for the real-coordinate
+polar parametrization, before choosing a circular distance. -/
+theorem complex_polarDistSq (r q θ φ : ℝ) :
+    ‖(⟨r * Real.cos θ, r * Real.sin θ⟩ : ℂ) -
+      (⟨q * Real.cos φ, q * Real.sin φ⟩ : ℂ)‖^2 =
+      polarDistSq r q θ φ := by
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  unfold polarDistSq
+  change
+    (r * Real.cos θ - q * Real.cos φ) *
+      (r * Real.cos θ - q * Real.cos φ) +
+    (r * Real.sin θ - q * Real.sin φ) *
+      (r * Real.sin θ - q * Real.sin φ) = _
+  ring
 
-/-- Regular outer-zero contribution, in the same Poisson kernel form
-as HallConvolution.poisson. -/
-theorem green_regular {x y d n D : ℝ}
-    (hx : 0 < x) (hy : 0 ≤ y) (hd : 0 ≤ d)
-    (hn : 0 ≤ n) (hn' : n ≤ 4*x*y)
-    (hD : (x-y)^2+d^2/32 ≤ D)
-    (hsep : y ≤ x/2 ∨ 2*x ≤ y ∨ x/2 ≤ d) :
-    greenLog n D ≤ 320*y*(x/(x^2+d^2)) := by
-  have hlow := separated_denominator hx hd hD hsep
-  have hp : 0 < (x^2+d^2)/160 := by positivity
-  have hDp := hp.trans_le hlow
-  calc
-    greenLog n D ≤ n/(2*D) := greenLog_le_ratio hn hDp
-    _ ≤ (4*x*y)/(2*D) :=
-      div_le_div_of_nonneg_right hn' (by positivity)
-    _ ≤ (4*x*y)/(2*((x^2+d^2)/160)) :=
-      div_le_div_of_nonneg_left (by positivity) (by positivity)
-        (mul_le_mul_of_nonneg_left hlow (by norm_num))
-    _ = _ := by
-      have hne : x^2+d^2 ≠ 0 := ne_of_gt (by positivity)
-      field_simp [hne] <;> ring
-
-/-- In the comparable-radius case the logarithmic singularity depends
-only on the angular distance and the zero's boundary depth y. -/
-theorem green_singular {x y d n D : ℝ}
-    (hx : 0 < x) (hy : 0 ≤ y) (hd : 0 < d)
-    (hn : 0 ≤ n) (hn' : n ≤ 4*x*y) (hxy : x ≤ 2*y)
-    (hD : d^2/32 ≤ D) :
-    greenLog n D ≤ greenLog (256*y^2) (d^2) := by
-  have hp : 0 < d^2/32 := by positivity
-  have hDp := hp.trans_le hD
-  have hn8 : n ≤ 8*y^2 := by
-    have hmul := mul_le_mul_of_nonneg_right hxy hy
-    nlinarith
-  have hrat : n/D ≤ 256*y^2/d^2 := by
+/-- Elementary sharp-order cosine bound on the principal angular
+interval, from the sine chord inequality at half the angle. -/
+theorem cosine_gap {d : ℝ} (hd : 0 ≤ d) (hπ : d ≤ Real.pi) :
+    2*d^2/Real.pi^2 ≤ 1-Real.cos d := by
+  have hsin := Real.mul_le_sin (show 0 ≤ d/2 by linarith)
+    (show d/2 ≤ Real.pi/2 by linarith)
+  have hratio : d/Real.pi ≤ Real.sin (d/2) := by
     calc
-      n/D ≤ (8*y^2)/D := div_le_div_of_nonneg_right hn8 hDp.le
-      _ ≤ (8*y^2)/(d^2/32) :=
-        div_le_div_of_nonneg_left (by positivity) hp hD
-      _ = _ := by field_simp [ne_of_gt hd] <;> ring
-  unfold greenLog
-  have hl := Real.log_le_log (show 0 < 1+n/D by positivity)
-    (add_le_add_left hrat 1)
+      d/Real.pi = 2/Real.pi*(d/2) := by ring
+      _ ≤ _ := hsin
+  have hsq : (d/Real.pi)^2 ≤ Real.sin (d/2)^2 :=
+    pow_le_pow_left₀ (div_nonneg hd Real.pi_pos.le) hratio 2
+  have hc := Real.cos_two_mul (d/2)
+  rw [show 2*(d/2) = d by ring] at hc
+  have he : 1-Real.cos d = 2*Real.sin (d/2)^2 := by
+    nlinarith [Real.sin_sq_add_cos_sq (d/2)]
+  rw [div_pow] at hsq
+  rw [he]
   linarith
 
-/-- Combine the alternatives without assuming the separated case.
-The positive angular distance excludes the zero direction; the finite
-zero directions will be included in a null exceptional set later. -/
-theorem green_outer {x y d n D : ℝ}
-    (hx : 0 < x) (hy : 0 ≤ y) (hd : 0 < d)
-    (hn : 0 ≤ n) (hn' : n ≤ 4*x*y)
-    (hD : (x-y)^2+d^2/32 ≤ D) :
-    greenLog n D ≤ 320*y*(x/(x^2+d^2)) + greenLog (256*y^2) (d^2) := by
-  have hsing : 0 ≤ greenLog (256*y^2) (d^2) := by
-    unfold greenLog
-    apply div_nonneg _ (by norm_num)
-    apply Real.log_nonneg
-    have hq : 0 ≤ 256*y^2/d^2 := by positivity
-    linarith
-  have hreg : 0 ≤ 320*y*(x/(x^2+d^2)) := by positivity
-  by_cases hsep : y ≤ x/2 ∨ 2*x ≤ y ∨ x/2 ≤ d
-  · exact (green_regular hx hy hd.le hn hn' hD hsep).trans
-      (le_add_of_nonneg_right hsing)
-  · have hyx : x ≤ 2*y := by
-      have hnot : ¬ y ≤ x/2 := fun h => hsep (Or.inl h)
-      linarith
-    have hD' : d^2/32 ≤ D := by nlinarith [sq_nonneg (x-y)]
-    exact (green_singular hx hy hd hn hn' hyx hD').trans
-      (le_add_of_nonneg_left hreg)
+/-- Denominator needed by HallReal.outer_green_bound with K=2π².
+The equality of cosines isolates the remaining angular quotient
+identification; no false assumption that |θ-φ|≤π is made. -/
+theorem outer_polar_denominator {r q θ φ d : ℝ}
+    (hr : (1/4:ℝ) ≤ r) (hq : (1/2:ℝ) ≤ q)
+    (hd : 0 ≤ d) (hπ : d ≤ Real.pi)
+    (hcos : Real.cos (θ-φ) = Real.cos d) :
+    (r-q)^2+d^2/(2*Real.pi^2) ≤ polarDistSq r q θ φ := by
+  rw [polarDistSq_eq,hcos]
+  have hgap := cosine_gap hd hπ
+  have hnon : 0 ≤ 1-Real.cos d :=
+    sub_nonneg.mpr (Real.cos_le_one d)
+  have hprod : (1/8:ℝ) ≤ r*q := by
+    calc
+      (1/8:ℝ) = (1/4:ℝ)*(1/2:ℝ) := by norm_num
+      _ ≤ r*(1/2:ℝ) := mul_le_mul_of_nonneg_right hr (by norm_num)
+      _ ≤ r*q := mul_le_mul_of_nonneg_left hq (by linarith)
+  have hmul : (1/4:ℝ)*(1-Real.cos d) ≤
+      2*r*q*(1-Real.cos d) :=
+    mul_le_mul_of_nonneg_right (by linarith) hnon
+  have he : d^2/(2*Real.pi^2) =
+      (1/4:ℝ)*(2*d^2/Real.pi^2) := by
+    field_simp [Real.pi_pos.ne'] <;> ring
+  rw [he]
+  linarith
 
-/-- The center cost pays for the boundary depth of every outer zero. -/
+/-- Nonnegative numerator and the boundary-depth budget for r,q≤1. -/
+theorem green_numerator {r q : ℝ}
+    (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
+    0 ≤ (1-r^2)*(1-q^2) ∧
+      (1-r^2)*(1-q^2) ≤ 4*(1-r)*(1-q) := by
+  have hrn : 0 ≤ 1-r^2 := sub_nonneg.mpr
+    (by simpa using pow_le_pow_left₀ hr0 hr1 2)
+  have hqn : 0 ≤ 1-q^2 := sub_nonneg.mpr
+    (by simpa using pow_le_pow_left₀ hq0 hq1 2)
+  have hrb : 1-r^2 ≤ 2*(1-r) := by nlinarith [sq_nonneg (1-r)]
+  have hqb : 1-q^2 ≤ 2*(1-q) := by nlinarith [sq_nonneg (1-q)]
+  refine ⟨mul_nonneg hrn hqn, ?_⟩
+  calc
+    _ ≤ (2*(1-r))*(1-q^2) := mul_le_mul_of_nonneg_right hrb hqn
+    _ ≤ (2*(1-r))*(2*(1-q)) :=
+      mul_le_mul_of_nonneg_left hqb (by linarith)
+    _ = _ := by ring
+
+/-- Center cost pays for the boundary depth of every outer zero. -/
 theorem depth_le_center_cost {q : ℝ} (hq : 0 < q) :
     1-q ≤ Real.log (1/q) := by
   have h := Real.log_le_sub_one_of_pos hq
   rw [one_div, Real.log_inv]
   linarith
 
-end Erdos514.HallGreenReal
+end Erdos514.HallGreenGeometry
 
-#print axioms Erdos514.HallGreenReal.greenLog_le_ratio
-#print axioms Erdos514.HallGreenReal.separated_denominator
-#print axioms Erdos514.HallGreenReal.green_regular
-#print axioms Erdos514.HallGreenReal.green_singular
-#print axioms Erdos514.HallGreenReal.green_outer
-#print axioms Erdos514.HallGreenReal.depth_le_center_cost
+#print axioms Erdos514.HallGreenGeometry.polarDistSq_eq
+#print axioms Erdos514.HallGreenGeometry.complex_polarDistSq
+#print axioms Erdos514.HallGreenGeometry.cosine_gap
+#print axioms Erdos514.HallGreenGeometry.outer_polar_denominator
+#print axioms Erdos514.HallGreenGeometry.green_numerator
+#print axioms Erdos514.HallGreenGeometry.depth_le_center_cost
