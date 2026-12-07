@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 
 /-! Smooth potential and radial Cauchy--Schwarz for short ascent.
 The bounded potential replaces the first/last annulus crossing argument.
@@ -10,7 +11,7 @@ s is the squared complex radius; all inequalities are nonsharp. -/
 @[expose] public section
 
 open Set MeasureTheory
-open scoped ENNReal
+open scoped ENNReal RealInnerProductSpace
 
 namespace Erdos514.ShortAscent
 
@@ -162,5 +163,80 @@ theorem lintegral_sq_le_mass_mul_energy {X : Type*} [MeasurableSpace X]
       gcongr
     _ = μ univ * (∫⁻ x, v x^2 ∂μ) := by
       rw [mul_pow, hpow, hpow, mul_comm]
+
+/-- Smooth density is nonnegative on all squared radii. -/
+theorem smoothDensity_nonneg {K s : ℝ} (hK : 0 < K) (hs : 0 ≤ s) :
+    0 ≤ smoothDensity K s := by
+  unfold smoothDensity
+  positivity
+
+/-- Actual complex-curve chain rule, valid also when the curve goes
+through zero. Use the squared norm derivative in the real inner product
+space underlying the complex plane, not the derivative of the norm. -/
+theorem smoothPotential_deriv_bound {p : ℝ → ℂ} {v : ℂ} {t K : ℝ}
+    (hK : 1 ≤ K) (hp : HasDerivAt p v t) :
+    ∃ D : ℝ, HasDerivAt (fun r => smoothPotential K (‖p r‖^2)) D t ∧
+      |D| ≤ smoothDensity K (‖p t‖^2)*‖v‖ := by
+  let s := ‖p t‖^2
+  let c := (K-1)/(2*(1+s)*(K+s))
+  have hs : 0 ≤ s := by dsimp [s]; positivity
+  have hKp : 0 < K := by linarith
+  have hc : 0 ≤ c := by
+    dsimp [c]
+    exact div_nonneg (sub_nonneg.mpr hK) (by positivity)
+  have hd := (hasDerivAt_smoothPotential hKp hs).comp t hp.norm_sq
+  refine ⟨c*(2*⟪p t,v⟫_ℝ),hd,?_⟩
+  have hinner := abs_real_inner_le_norm (p t) v
+  have hroot : Real.sqrt s = ‖p t‖ := by
+    dsimp [s]
+    exact Real.sqrt_sq (norm_nonneg _)
+  rw [abs_mul,abs_of_nonneg hc,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<2)]
+  calc
+    c*(2*|⟪p t,v⟫_ℝ|) ≤ c*(2*(‖p t‖*‖v‖)) := by gcongr
+    _ = (2*Real.sqrt s*c)*‖v‖ := by rw [hroot]; ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right
+      (potential_derivative_density hK hs) (norm_nonneg _)
+
+/-- Finite-interval FTC crossing estimate. This is the key link from
+a single weighted radial length budget to the absence of excursions.
+The curve need only be differentiable on the open segment. -/
+theorem weighted_crossing {p : ℝ → ℂ} {a b K : ℝ}
+    (hab : a ≤ b) (hK : 1 ≤ K)
+    (hc : ContinuousOn p (Icc a b))
+    (hd : DifferentiableOn ℝ p (Ioo a b))
+    (hstart : ‖p a‖^2 ≤ 4) (hfinish : K ≤ ‖p b‖^2)
+    (hlarge : 2*Real.log 10 ≤ Real.log K)
+    (hi : IntervalIntegrable (fun r => smoothDensity K (‖p r‖^2)*‖deriv p r‖)
+      volume a b) :
+    Real.log K/4 ≤ ∫ r in a..b, smoothDensity K (‖p r‖^2)*‖deriv p r‖ := by
+  let P : ℝ → ℝ := fun r => smoothPotential K (‖p r‖^2)
+  have hKp : 0 < K := by linarith
+  have hP : ContinuousOn P (Icc a b) := by
+    unfold P smoothPotential
+    apply ContinuousOn.div_const
+    apply ContinuousOn.sub
+    · exact (continuousOn_const.add (hc.norm.pow 2)).log
+        (fun r hr => by positivity)
+    · exact (continuousOn_const.add ((hc.norm.pow 2).div_const K)).log
+        (fun r hr => by positivity)
+  have hD (r : ℝ) (hr : r ∈ Ioo a b) :
+      ∃ d : ℝ, HasDerivAt P d r ∧
+        |d| ≤ smoothDensity K (‖p r‖^2)*‖deriv p r‖ := by
+    exact smoothPotential_deriv_bound hK
+      ((hd r hr).differentiableAt (isOpen_Ioo.mem_nhds hr)).hasDerivAt
+  have hdP : DifferentiableOn ℝ P (Ioo a b) := by
+    intro r hr
+    obtain ⟨d,hd,_⟩ := hD r hr
+    exact hd.differentiableAt.differentiableWithinAt
+  have hbound : ∀ᵐ r ∂volume, r ∈ Ioo a b →
+      ‖deriv P r‖ ≤ smoothDensity K (‖p r‖^2)*‖deriv p r‖ := by
+    apply ae_of_all
+    intro r hr
+    obtain ⟨d,hd,hle⟩ := hD r hr
+    rw [hd.deriv,Real.norm_eq_abs]
+    exact hle
+  have hFTC := norm_sub_le_integral_of_norm_deriv_le_of_le hab hP hdP hbound hi
+  have hgain := smoothPotential_gain hK (sq_nonneg ‖p a‖) hstart hfinish hlarge
+  exact hgain.trans ((le_abs_self _).trans (by simpa [Real.norm_eq_abs,P] using hFTC))
 
 end Erdos514.ShortAscent
