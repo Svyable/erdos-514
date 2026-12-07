@@ -56,9 +56,11 @@ theorem exists_radial_arc {F : ℂ → ℂ} {U : Set ℂ}
   have hpcont : ContinuousOn p (Icc (0 : ℝ) 1) := by
     intro r hr
     rcases lt_or_eq_of_le hr.2 with hr1 | hr1
-    · have hq : ContinuousAt q r :=
-        (hd.differentiableAt (isOpen_ball.mem_nhds (hmem r ⟨hr.1, hr1⟩))).continuousAt.comp
-          (TauCeti.hasDerivAt_circleMap_radius 0 r θ).continuousAt
+    · have hF : ContinuousAt F (circleMap 0 r θ) :=
+        (hd.differentiableAt (isOpen_ball.mem_nhds (hmem r ⟨hr.1, hr1⟩))).continuousAt
+      have hray : ContinuousAt (fun x : ℝ => circleMap 0 x θ) r :=
+        (TauCeti.hasDerivAt_circleMap_radius 0 r θ).continuousAt
+      have hq : ContinuousAt q r := hF.comp hray
       have hp : ContinuousAt p r := by
         apply hq.congr_of_eventuallyEq
         filter_upwards [Iio_mem_nhds hr1] with y hy
