@@ -303,3 +303,9 @@ theorem norm_sq_polar_sub' (r q θ φ : ℝ) :
   ring
 
 end Erdos514.Hall
+
+#print axioms Erdos514.Hall.deficitGt_iff
+#print axioms Erdos514.Hall.measurableSet_bad
+#print axioms Erdos514.Hall.greenKernel_eq
+#print axioms Erdos514.Hall.norm_sq_polar_sub
+#print axioms Erdos514.Hall.norm_sq_polar_sub'
