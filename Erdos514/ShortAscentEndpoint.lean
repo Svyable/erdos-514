@@ -66,7 +66,7 @@ noncomputable def conformalRay (e : OpenPartialHomeomorph ℂ ℂ) (u : ℂ)
 theorem ray_input_mem {u : ℂ} (hu : ‖u‖ = 1) {t : ℝ}
     (ht : t ∈ Ico (0:ℝ) 1) : (t:ℂ)*u ∈ ball (0:ℂ) 1 := by
   rw [mem_ball,dist_zero_right,norm_mul,hu,mul_one,Complex.norm_real,
-    abs_of_nonneg ht.1]
+    Real.norm_of_nonneg ht.1]
   exact ht.2
 
 /-- If the conformal image of a radius has a finite limit, the limit
@@ -112,14 +112,17 @@ theorem sublevel_component_boundary {v : ℂ → ℝ} (hv : Continuous v)
   let D := connectedComponentIn U a
   have hsub : D ⊆ U := connectedComponentIn_subset U a
   have hclosed : IsClosed {z : ℂ | v z ≤ B} := isClosed_le hv continuous_const
-  have hle : v w ≤ B :=
-    (closure_minimal (fun z hz => (hsub hz).le) hclosed) hw
+  have hDle : D ⊆ {z : ℂ | v z ≤ B} := by
+    intro z hz
+    have h : v z < B := by simpa only [U, mem_setOf_eq] using hsub hz
+    simpa only [mem_setOf_eq] using h.le
+  have hle : v w ≤ B := closure_minimal hDle hclosed hw
   refine le_antisymm hle (le_of_not_gt ?_)
   intro hlt
   have ho : IsOpen U := isOpen_lt hv continuous_const
   obtain ⟨r,hr,hball⟩ := Metric.mem_nhds_iff.mp (ho.mem_nhds hlt)
   obtain ⟨x,hx,hxw⟩ := Metric.mem_closure_iff.mp hw r hr
-  have hxball : x ∈ ball w r := hxw
+  have hxball : x ∈ ball w r := mem_ball.mpr (by rw [dist_comm]; exact hxw)
   have hconn : IsPreconnected (D ∪ ball w r) :=
     isPreconnected_connectedComponentIn.union x hx hxball (convex_ball w r).isPreconnected
   have hinc : D ∪ ball w r ⊆ U := union_subset hsub hball
