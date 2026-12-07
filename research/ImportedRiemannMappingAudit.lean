@@ -1,6 +1,9 @@
-import Erdos514.ImportedRiemannMapping
+import Erdos514.ShortAscentTopology
 
 #print axioms TauCeti.riemannMapping
 #print axioms TauCeti.exists_bijOn_ball_differentiableOn_invFunOn
 #print axioms Erdos514.exists_pointed_riemann_map
 #print axioms Erdos514.exists_pointed_disk_map
+
+#print axioms Erdos514.ShortAscent.isSimplyConnected_sublevel_component
+#print axioms Erdos514.ShortAscent.exists_sublevel_disk_map
