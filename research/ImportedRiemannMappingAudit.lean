@@ -1,4 +1,4 @@
-import Erdos514.ShortAscentEnergy
+import Erdos514.ShortAscentRadial
 
 #print axioms TauCeti.riemannMapping
 #print axioms TauCeti.exists_bijOn_ball_differentiableOn_invFunOn
@@ -13,3 +13,6 @@ import Erdos514.ShortAscentEnergy
 
 #print axioms OAI.StrictHotSpots.Riemann.exists_disk_biholomorphism
 #print axioms OAI.StrictHotSpots.Riemann.exists_normalized_bijective
+
+#print axioms Erdos514.ShortAscent.radial_variation_le
+#print axioms Erdos514.ShortAscent.radial_limit_mem_frontier
