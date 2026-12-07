@@ -126,9 +126,62 @@ theorem wrapped_poisson_outside (ν : Measure ℝ) {θ lam x : ℝ}
   rw [← lintegral_map hf (continuous_gap θ).measurable]
   exact poisson_lintegral_le (distances ν θ) (0:ℝ) hx hlam hball
 
+/-- Final wrapped-angle weak-type assembly, adapted from the abstract
+HallExceptional argument in merged-to-parent #50. An arbitrary null
+set permits zero directions to be discarded before taking real logs.
+The result is uniform in every positive radial scale. -/
+theorem wrapped_radial_bad_measure_le (ν : Measure ℝ)
+    (J : ℝ → ℝ≥0∞) (D : ℝ → ℝ → ℝ≥0∞) (N : Set ℝ)
+    {M lam : ℝ} (hM : 0 ≤ M) (hν : ν Set.univ ≤ ENNReal.ofReal M)
+    (hlam : 0 < lam)
+    (hweak : ∀ (η : Measure ℝ) (R : ℝ),
+      volume {θ : ℝ | ∃ s : ℝ, 0 < s ∧ s ≤ R ∧
+        ENNReal.ofReal (lam*s) ≤ η (ball θ s)} ≤
+        ENNReal.ofReal (10/lam)*η Set.univ)
+    {base C j L B : ℝ≥0∞}
+    (hj : j ≠ 0) (hjt : j ≠ ⊤)
+    (hJ : AEMeasurable J angularVolume)
+    (hbudget : (∫⁻ θ, J θ ∂angularVolume) ≤ B)
+    (hN : angularVolume N = 0)
+    (hmajor : ∀ θ ∈ Icc 0 (2*Real.pi), θ ∉ N → ∀ x : ℝ, 0 < x →
+      D x θ ≤ base + J θ + C *
+        (∫⁻ φ, ENNReal.ofReal (poisson x (dist (angularGap φ θ) (0:ℝ)))
+          ∂window ν))
+    (hthreshold : base+j+C*ENNReal.ofReal (8*lam) ≤ L) :
+    angularVolume {θ | θ ∈ Icc 0 (2*Real.pi) ∧ ∃ x : ℝ, 0 < x ∧ L < D x θ} ≤
+      B/j + ENNReal.ofReal (30*M/lam) := by
+  have hsub : {θ | θ ∈ Icc 0 (2*Real.pi) ∧ ∃ x : ℝ, 0 < x ∧ L < D x θ} ⊆
+      ({θ | j ≤ J θ} ∪ exceptional ν lam) ∪ N := by
+    rintro θ ⟨hθ,x,hx,hbad⟩
+    by_contra hout
+    have hJgood : J θ ≤ j :=
+      le_of_lt (lt_of_not_ge (fun h => hout (Or.inl (Or.inl h))))
+    have hgood : θ ∉ exceptional ν lam := fun h => hout (Or.inl (Or.inr h))
+    have hNgood : θ ∉ N := fun h => hout (Or.inr h)
+    have hP := wrapped_poisson_outside ν hθ.1 hθ.2 hlam.le hx hgood
+    have hle : D x θ ≤ L := (hmajor θ hθ hNgood x hx).trans (by
+      calc
+        _ ≤ base+j+C*ENNReal.ofReal (8*lam) := by gcongr
+        _ ≤ L := hthreshold)
+    exact (not_lt_of_ge hle) hbad
+  have hsing : angularVolume {θ | j ≤ J θ} ≤ B/j :=
+    (meas_ge_le_lintegral_div hJ hj hjt).trans (by gcongr)
+  calc
+    _ ≤ angularVolume (({θ | j ≤ J θ} ∪ exceptional ν lam) ∪ N) :=
+      measure_mono hsub
+    _ ≤ angularVolume ({θ | j ≤ J θ} ∪ exceptional ν lam) + angularVolume N :=
+      measure_union_le _ _
+    _ ≤ (angularVolume {θ | j ≤ J θ} + angularVolume (exceptional ν lam)) +
+        angularVolume N := add_le_add_left (measure_union_le _ _) _
+    _ ≤ _ := by
+      rw [hN,add_zero]
+      exact add_le_add hsing (exceptional_measure_le ν hM hν hlam hweak)
+
 end Erdos514.HallPeriodicLift
 
 #print axioms Erdos514.HallPeriodicLift.distances_ball_le_lift
 #print axioms Erdos514.HallPeriodicLift.lift_mass_le
 #print axioms Erdos514.HallPeriodicLift.exceptional_measure_le
 #print axioms Erdos514.HallPeriodicLift.wrapped_poisson_outside
+
+#print axioms Erdos514.HallPeriodicLift.wrapped_radial_bad_measure_le
