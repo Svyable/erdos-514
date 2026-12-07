@@ -1,6 +1,7 @@
 import Erdos514.ShortAscentArc
 import Erdos514.ShortAscentOuterSpeed
 import Erdos514.ShortAscentOmittedPoint
+import Erdos514.ShortAscentCentral
 
 #print axioms TauCeti.riemannMapping
 #print axioms TauCeti.exists_bijOn_ball_differentiableOn_invFunOn
@@ -31,3 +32,7 @@ import Erdos514.ShortAscentOmittedPoint
 
 #print axioms Erdos514.ShortAscent.cutoff_speed_sq_le_energy
 #print axioms Erdos514.ShortAscent.cutoff_weighted_speed_sq_integral_le
+
+#print axioms Erdos514.ShortAscent.exists_first_hit_le
+#print axioms Erdos514.ShortAscent.norm_le_two_of_short_truncated_circle
+#print axioms Erdos514.ShortAscent.exists_uniform_central_disk
