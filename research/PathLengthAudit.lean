@@ -1,6 +1,6 @@
 module
 
-public import Erdos514.ArcTimeReparam
+public import Erdos514.LocalToGlobalAscent
 
 #print axioms Erdos514.PathLength.length_le_weighted
 #print axioms Erdos514.PathLength.length_variant_of_weighted
@@ -56,3 +56,9 @@ public import Erdos514.ArcTimeReparam
 #print axioms Erdos514.ArcTime.exists_arclength_reparam_of_clock
 #print axioms Erdos514.ArcTime.variationClock_continuous
 #print axioms Erdos514.ArcTime.exists_arclength_reparam
+
+#print axioms Erdos514.ArcTime.variation_translate
+#print axioms Erdos514.ArcTime.endpoint_dist_le_clock
+#print axioms Erdos514.ArcTime.time_power_of_finite_ascents
+#print axioms Erdos514.ArcTime.exists_maxModulus_point
+#print axioms Erdos514.ArcTime.time_power_escape_of_short_ascent
