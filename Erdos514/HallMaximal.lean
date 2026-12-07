@@ -18,7 +18,7 @@ namespace Erdos514.HallMaximal
 measurable; its outer measure is bounded by the total input mass.
 The input is a bounded-radius family of witness balls with an
 enlarged-ball measure budget. -/
-theorem weak_covering_bound {X : Type*} [MetricSpace X] [SeparableSpace X]
+theorem weak_covering_bound {X : Type*} [MetricSpace X] [TopologicalSpace.SeparableSpace X]
     [MeasurableSpace X] [BorelSpace X]
     (μ ν : Measure X) (A : Set X) (R : ℝ) (C : ℝ≥0∞)
     (hw : ∀ x ∈ A, ∃ r : ℝ, 0 < r ∧ r ≤ R ∧
