@@ -7,3 +7,5 @@ public import Erdos514.ShortAscentEndpoint
 #print axioms Erdos514.ShortAscent.ray_input_mem
 #print axioms Erdos514.ShortAscent.conformalRay_limit_boundary
 #print axioms Erdos514.ShortAscent.sublevel_component_boundary
+
+#print axioms Erdos514.ShortAscent.finiteAscent_of_good_ray
