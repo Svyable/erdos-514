@@ -1,5 +1,6 @@
 module
 
+public import Erdos514.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Basic.Complex.Basic
@@ -12,7 +13,7 @@ public import Mathlib.Order.LiminfLimsup
 /-!
 # Comparator challenge (statements only)
 
-Definitions copied from Formal Conjectures PR #8514 (Apache-2.0).
+The fully specified definitions are imported from the proof-free Defs module.
 These are intentionally unproved challenge declarations, not the solution.
 See Solution.lean and Erdos514/FastPath.lean for the actual proofs.
 -/
@@ -24,19 +25,6 @@ open Filter Polynomial
 attribute [local instance] Polynomial.algebraPi
 
 namespace Erdos514
-
-def IsPathToInfinity (γ : ℝ → ℂ) : Prop :=
-  Continuous γ ∧ Tendsto (fun t ↦ ‖γ t‖) atTop atTop
-
-noncomputable def maxModulus (f : ℂ → ℂ) (r : ℝ) : ℝ :=
-  ⨆ z : {z : ℂ // ‖z‖ = r}, ‖f z‖
-
-def IsOfInfiniteOrder (f : ℂ → ℂ) : Prop :=
-  ∀ C : ℝ, ∃ᶠ r in atTop, Real.exp (r ^ C) < maxModulus f r
-
-def HasFiniteOrderOnAsymptoticPaths (f : ℂ → ℂ) : Prop :=
-  ∀ γ, IsPathToInfinity γ → Tendsto (fun t ↦ ‖f (γ t)‖) atTop atTop →
-    ∃ C : ℝ, ∀ᶠ t in atTop, ‖f (γ t)‖ ≤ Real.exp (‖γ t‖ ^ C)
 
 theorem not_exists_fast_path {f : ℂ → ℂ} (hM : Tendsto (maxModulus f) atTop atTop)
     (hinf : IsOfInfiniteOrder f) (hfin : HasFiniteOrderOnAsymptoticPaths f) :
