@@ -80,9 +80,12 @@ theorem radial_bad_subset {X : Type*} [MetricSpace X]
   have hJ : ¬ j ≤ J a := fun hj => hout (Or.inl hj)
   have hgood : a ∉ densityBad ν R lam := fun hb => hout (Or.inr hb)
   have hP := uniform_poisson_of_good_center ν a hR hlam (hfull a) hgood x hx
+  have hmul : C * (∫⁻ b, ENNReal.ofReal (HallConvolution.poisson x (dist b a)) ∂ν) ≤
+      C * ENNReal.ofReal (8*lam) := by
+    gcongr
   have hle : D x a ≤ L :=
     (hmajor a x hx).trans
-      ((add_le_add (le_of_lt (lt_of_not_ge hJ)) (mul_le_mul_left' hP C)).trans hthreshold)
+      ((add_le_add (le_of_lt (lt_of_not_ge hJ)) hmul).trans hthreshold)
   exact (not_lt_of_ge hle) hbad
 
 /-- Abstract Hall weak-type assembly. The maximal bound is an explicit

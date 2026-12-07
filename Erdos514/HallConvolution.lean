@@ -89,7 +89,7 @@ theorem poisson_le_dyadic_sum {X : Type*} [MetricSpace X]
     ENNReal.ofReal (poisson x (dist b a)) ≤ ENNReal.ofReal (weight x n) :=
       ENNReal.ofReal_le_ofReal hp
     _ = (ball a (radius x n)).indicator (fun _ : X => ENNReal.ofReal (weight x n)) b :=
-      (indicator_of_mem hmem _).symm
+      (indicator_of_mem hmem (fun _ : X => ENNReal.ofReal (weight x n))).symm
     _ ≤ _ := ENNReal.le_tsum (f := fun k : ℕ =>
       (ball a (radius x k)).indicator (fun _ : X => ENNReal.ofReal (weight x k)) b) n
 
@@ -112,7 +112,7 @@ theorem poisson_lintegral_le {X : Type*} [MetricSpace X]
     calc
       ENNReal.ofReal (weight x n) * ν (ball a (radius x n)) ≤
           ENNReal.ofReal (weight x n) * ENNReal.ofReal (lam*radius x n) :=
-        mul_le_mul_left' (hball _ (radius_pos hx n)) _
+        by gcongr; exact hball _ (radius_pos hx n)
       _ = ENNReal.ofReal (weight x n * (lam*radius x n)) := by
         rw [ENNReal.ofReal_mul (weight_nonneg hx n)]
       _ = ENNReal.ofReal ((4*lam)*((2:ℝ)⁻¹)^n) := by
@@ -121,7 +121,7 @@ theorem poisson_lintegral_le {X : Type*} [MetricSpace X]
             lam*(weight x n*radius x n) by ring, weight_mul_radius hx n]
         ring
       _ = ENNReal.ofReal (4*lam) * (2⁻¹:ℝ≥0∞)^n := by
-        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity)]
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (by norm_num : (0:ℝ)<2)]
         norm_num
   calc
     (∫⁻ b, ENNReal.ofReal (poisson x (dist b a)) ∂ν) ≤
@@ -204,7 +204,7 @@ theorem logEnvelope_lintegral_le {X : Type*} [MetricSpace X]
       rw [lintegral_indicator_const measurableSet_ball, one_mul]
       refine (hball _ (by positivity)).trans ?_
       rw [show lam*(2*A*((2:ℝ)⁻¹)^n) = (2*lam*A)*((2:ℝ)⁻¹)^n by ring,
-        ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity)]
+        ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (by norm_num : (0:ℝ)<2)]
       norm_num
     _ = _ := by
       rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric_two,
