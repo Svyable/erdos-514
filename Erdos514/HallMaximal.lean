@@ -51,7 +51,9 @@ theorem weak_covering_bound {X : Type*} [MetricSpace X] [SeparableSpace X]
     _ = C * ∑' a : u, ν (ball a.val.1 a.val.2) := ENNReal.tsum_mul_left
     _ = C * ν (⋃ a : u, ball a.val.1 a.val.2) := by
       rw [measure_iUnion hpair (fun _ => measurableSet_ball)]
-    _ ≤ C * ν univ := mul_le_mul_left' (measure_mono (subset_univ _)) C
+    _ ≤ C * ν univ := by
+      gcongr
+      exact measure_mono (subset_univ _)
 
 /-- The one-dimensional centered maximal estimate, for any positive
 measure (not necessarily absolutely continuous). This gives the
@@ -72,7 +74,7 @@ theorem real_weak_maximal_bound (ν : Measure ℝ) (R lam : ℝ) (hlam : 0 < lam
       congr 1
       field_simp
       <;> ring
-    _ ≤ ENNReal.ofReal (10/lam) * ν (ball x r) := mul_le_mul_left' h _
+    _ ≤ ENNReal.ofReal (10/lam) * ν (ball x r) := by gcongr
 
 /-- The centered maximal estimate directly on the additive metric
 circle, with its Haar measure of total mass T. No periodic lift,
@@ -97,6 +99,6 @@ theorem circle_weak_maximal_bound {T : ℝ} [Fact (0 < T)]
       rw [← ENNReal.ofReal_mul (by positivity)]
       congr 1
       field_simp <;> ring
-    _ ≤ ENNReal.ofReal (10/lam) * ν (ball x r) := mul_le_mul_left' h _
+    _ ≤ ENNReal.ofReal (10/lam) * ν (ball x r) := by gcongr
 
 end Erdos514.HallMaximal
