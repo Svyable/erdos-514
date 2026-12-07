@@ -77,13 +77,12 @@ theorem gapMeasure_ball_le {φ h : ℝ}
         volume (ball (φ+2*Real.pi) h) := measure_union_le _ _
     _ ≤ volume (ball φ h) + volume (ball (φ-2*Real.pi) h) +
         volume (ball (φ+2*Real.pi) h) :=
-      add_le_add_right (measure_union_le _ _) _
+      add_le_add_left (measure_union_le _ _) _
     _ = _ := by
       rw [Real.volume_ball,Real.volume_ball,Real.volume_ball,
         ← ENNReal.ofReal_add (by positivity) (by positivity),
         ← ENNReal.ofReal_add (by positivity) (by positivity)]
-      congr 1
-      ring
+      exact congrArg ENNReal.ofReal (by ring : (2*h+2*h)+2*h = 6*h)
 
 theorem measurable_logEnvelope_zero (A : ℝ) :
     Measurable (Erdos514.HallConvolution.logEnvelope (0:ℝ) A) := by
