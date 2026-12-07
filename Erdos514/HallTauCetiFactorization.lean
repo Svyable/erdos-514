@@ -10,8 +10,8 @@ zero multiplicities do not require a nonzero parameter. -/
 
 public section
 
-open Set Metric Complex
-open scoped BigOperators
+open Set Metric Complex Filter
+open scoped BigOperators Topology
 
 namespace Erdos514.HallFactorization
 
