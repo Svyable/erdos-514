@@ -31,7 +31,7 @@ theorem variation_translate (p : ℝ → ℂ) (c a b : ℝ) :
       · linarith [hx.2]
       · dsimp [φ]; ring
   change eVariationOn (p ∘ φ) (Icc a b) = _
-  rw [eVariationOn.comp_eq_of_monotoneOn p φ hm.monotoneOn, hi]
+  rw [eVariationOn.comp_eq_of_monotoneOn p φ (hm.monotoneOn (Icc a b)), hi]
 
 /-- The finite accumulated-variation clock dominates the distance
 between the endpoints. In particular, distinct endpoints have
@@ -78,7 +78,7 @@ theorem time_power_of_finite_ascents {f : ℂ → ℂ}
     (p : ∀ n, FiniteAscent f (a n) (squareLevel N n) (squareLevel N (n+1)))
     (hjoin : ∀ n, (p n).path 1 = a (n+1))
     (R : ℕ → ℝ)
-    (hR0 : ∀ n, 0 ≤ R n)
+    (_hR0 : ∀ n, 0 ≤ R n)
     (hR : ∀ η : ℝ, 0 < η → ∀ᶠ n : ℕ in atTop, R n ≤ Real.exp (η*squareLevel N n))
     (hlen : ∀ n, variationClock (p n).path 1 ≤ C*(‖a n‖+R n)) :
     ∃ γ : ℝ → ℂ, Continuous γ ∧ PathLength.IsArcLengthParam γ ∧
