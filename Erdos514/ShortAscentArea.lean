@@ -45,4 +45,26 @@ theorem injective_area_budget {f : ℂ → ℂ} {f' : ℂ → ℂ →L[ℝ] ℂ}
     (volume : Measure ℂ) hs hd hi g]
   exact lintegral_mono_set hst
 
+
+/-- Two finite integral budgets select a single good direction with both
+energies below prescribed thresholds. No independence, probability
+normalization, or measurability of the good set is needed. -/
+theorem exists_good_direction_of_energy_budgets {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) (G : Set X) (E₁ E₂ : X → ℝ≥0∞)
+    (hm₁ : AEMeasurable E₁ μ) (hm₂ : AEMeasurable E₂ μ)
+    {K₁ K₂ A B : ℝ≥0∞}
+    (hA : A ≠ 0) (hAt : A ≠ ⊤) (hB : B ≠ 0) (hBt : B ≠ ⊤)
+    (h₁ : (∫⁻ x, E₁ x ∂μ) ≤ K₁)
+    (h₂ : (∫⁻ x, E₂ x ∂μ) ≤ K₂)
+    (hG : K₁ / A + K₂ / B < μ G) :
+    ∃ x ∈ G, E₁ x < A ∧ E₂ x < B := by
+  have hbad₁ : μ {x | A ≤ E₁ x} ≤ K₁ / A :=
+    (meas_ge_le_lintegral_div hm₁ hA hAt).trans (ENNReal.div_le_div h₁ le_rfl)
+  have hbad₂ : μ {x | B ≤ E₂ x} ≤ K₂ / B :=
+    (meas_ge_le_lintegral_div hm₂ hB hBt).trans (ENNReal.div_le_div h₂ le_rfl)
+  obtain ⟨x, hx, hxa, hxb⟩ := exists_good_direction μ G
+    {x | A ≤ E₁ x} {x | B ≤ E₂ x}
+    (lt_of_le_of_lt (add_le_add hbad₁ hbad₂) hG)
+  exact ⟨x, hx, lt_of_not_ge hxa, lt_of_not_ge hxb⟩
+
 end Erdos514.ShortAscent
