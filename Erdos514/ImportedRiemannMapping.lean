@@ -8,6 +8,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.RiemannMapping.Existence
 public import TauCeti.Analysis.Complex.Conformal.Inverse.Function
+public import TauCeti.Analysis.Complex.Conformal.RiemannMapping.Conformal
 
 public section
 
@@ -59,3 +60,41 @@ theorem exists_pointed_disk_map {U : Set ℂ} (ho : IsOpen U)
   · simpa only [hbase] using hl ha
 
 end Erdos514
+
+/-! Compatibility with the two audited entry points of the former OpenAI
+source port, now proved via Tau Ceti. Original statements retained;
+the prior proof is preserved in Git history and not copied here. -/
+namespace OAI.StrictHotSpots.Riemann
+
+open Set Metric Complex
+
+theorem exists_normalized_bijective {U : Set ℂ} (ho : IsOpen U) (hs : IsSimplyConnected U)
+    (hU : U ≠ univ) (a : U) :
+    ∃ f : ℂ → ℂ, f a = 0 ∧ BijOn f U (ball 0 1) ∧ DifferentiableOn ℂ f U ∧
+      0 < ‖deriv f a‖ := by
+  obtain ⟨f, hb, hd, hn, hzero, _, _, _⟩ :=
+    Erdos514.exists_pointed_riemann_map ho hs hU a.property
+  exact ⟨f, hzero, hb, hd, norm_pos_iff.mpr (hn a a.property)⟩
+
+theorem exists_disk_biholomorphism {U : Set ℂ} (ho : IsOpen U)
+    (hs : IsSimplyConnected U) (_hne : U.Nonempty) (hU : U ≠ univ) :
+    ∃ Φ : OpenPartialHomeomorph ℂ ℂ, Φ.source = ball 0 1 ∧ Φ.target = U ∧
+      DifferentiableOn ℂ Φ (ball 0 1) ∧ DifferentiableOn ℂ Φ.symm U ∧
+      (∀ z ∈ ball (0 : ℂ) 1, deriv Φ z ≠ 0) ∧
+      (∀ w ∈ U, deriv Φ.symm w ≠ 0) := by
+  obtain ⟨e, hsource, htarget, hd, hdi, _, _⟩ :=
+    TauCeti.riemannMapping_openPartialHomeomorph ho hs hU
+  refine ⟨e.symm, htarget, hsource, hdi, ?_, ?_, ?_⟩
+  · simpa only [OpenPartialHomeomorph.symm_symm] using hd
+  · have hi : InjOn e.symm (ball (0 : ℂ) 1) := by
+      rw [← htarget]
+      exact e.symm.injOn
+    exact fun z hz => TauCeti.deriv_ne_zero_of_injOn hdi isOpen_ball hi hz
+  · have hi : InjOn e U := by
+      rw [← hsource]
+      exact e.injOn
+    intro w hw
+    simpa only [OpenPartialHomeomorph.symm_symm] using
+      TauCeti.deriv_ne_zero_of_injOn hd ho hi hw
+
+end OAI.StrictHotSpots.Riemann

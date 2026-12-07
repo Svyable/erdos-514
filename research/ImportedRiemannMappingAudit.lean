@@ -10,3 +10,6 @@ import Erdos514.ShortAscentEnergy
 
 #print axioms Erdos514.ShortAscent.radial_weighted_energy_le
 #print axioms Erdos514.ShortAscent.norm_eq_of_mem_frontier_sublevel_component
+
+#print axioms OAI.StrictHotSpots.Riemann.exists_disk_biholomorphism
+#print axioms OAI.StrictHotSpots.Riemann.exists_normalized_bijective
