@@ -172,6 +172,91 @@ theorem finite_singular_budget {ι : Type*} (S : Finset ι)
         mul_nonneg budgetConstant_nonneg (mul_nonneg (hm a ha) (hcost a ha)))]
       rw [Finset.mul_sum]
 
+/-- The actual Mathlib Poisson kernel on a polar boundary point.
+This covers both radial regimes with a uniform constant and the same
+regular convolution kernel as the outer-zero terms. -/
+theorem polar_poisson_bound {r θ φ : ℝ} (hr : 0 ≤ r) (hr1 : r < 1)
+    (hθ0 : 0 ≤ θ) (hθ : θ ≤ 2*Real.pi)
+    (hφ0 : 0 ≤ φ) (hφ : φ ≤ 2*Real.pi) :
+    poissonKernel 0 (polarPoint r θ) (polarPoint 1 φ) ≤
+      2+4*Real.pi^2*poisson (1-r) (angularGap θ φ) := by
+  have hx : 0 < 1-r := by linarith
+  have hrn : 0 ≤ 1-r^2 := sub_nonneg.mpr
+    (by simpa using pow_le_pow_left₀ hr hr1.le 2)
+  have hrb : 1-r^2 ≤ 2*(1-r) := by nlinarith [sq_nonneg (1-r)]
+  have hp : 0 ≤ 4*Real.pi^2*poisson (1-r) (angularGap θ φ) := by
+    unfold poisson
+    positivity
+  rw [poissonKernel_def,sub_zero,sub_zero,polarPoint_norm_of_nonneg zero_le_one,
+    polarPoint_norm_of_nonneg hr,norm_sub_rev]
+  norm_num
+  by_cases hlarge : (1/4:ℝ) ≤ r
+  · have hd := outer_polarPoint_denominator hlarge (by norm_num : (1/2:ℝ) ≤ 1)
+      hθ0 hθ hφ0 hφ
+    have hK : 0 < 2*Real.pi^2 := by positivity
+    have hK1 : 1 ≤ 2*Real.pi^2 := by nlinarith [Real.pi_gt_three]
+    have hden : ((1-r)^2+angularGap θ φ^2)/(2*Real.pi^2) ≤
+        ‖polarPoint r θ-polarPoint 1 φ‖^2 := by
+      rw [add_div]
+      have hdiv : (1-r)^2/(2*Real.pi^2) ≤ (1-r)^2 :=
+        (div_le_iff₀ hK).2 (by
+          have h := mul_le_mul_of_nonneg_right hK1 (sq_nonneg (1-r))
+          nlinarith)
+      have he : (1-r)^2=(r-1)^2 := by ring
+      rw [he] at hdiv
+      rw [he]
+      linarith
+    have h := Erdos514.HallReal.poisson_bound hx hK hrn hrb hden
+    unfold poisson
+    calc
+      _ ≤ 2*(2*Real.pi^2)*(1-r)/((1-r)^2+angularGap θ φ^2) := h
+      _ = 4*Real.pi^2*((1-r)/((1-r)^2+angularGap θ φ^2)) := by ring
+      _ ≤ _ := by linarith
+  · have hz : 3/4 ≤ ‖polarPoint r θ-polarPoint 1 φ‖ := by
+      have h := norm_sub_norm_le (polarPoint 1 φ) (polarPoint r θ)
+      rw [polarPoint_norm_of_nonneg zero_le_one,polarPoint_norm_of_nonneg hr,norm_sub_rev] at h
+      linarith
+    have hD : (1/2:ℝ) ≤ ‖polarPoint r θ-polarPoint 1 φ‖^2 := by
+      have h := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 3/4) hz 2
+      norm_num at h
+      linarith
+    have hnum : 1-r^2 ≤ 1 := by nlinarith [sq_nonneg r]
+    have h := Erdos514.HallReal.fraction_le_of_bounds hrn hnum
+      (by norm_num : (0:ℝ)<1/2) hD
+    norm_num at h
+    linarith
+
+/-- Zero wrapped distance has only the three obvious representatives
+in a single window, so every finite zero family can discard its
+singular directions as a null set. -/
+theorem zero_gap_subset (φ : ℝ) :
+    {θ | angularGap θ φ = 0} ⊆ ({φ} : Set ℝ) ∪ {φ-2*Real.pi} ∪ {φ+2*Real.pi} := by
+  intro θ h
+  change angularGap θ φ = 0 at h
+  unfold angularGap at h
+  by_cases hb : |θ-φ| ≤ 2*Real.pi-|θ-φ|
+  · rw [min_eq_left hb,abs_eq_zero] at h
+    exact Or.inl (Or.inl (by simpa using sub_eq_zero.mp h))
+  · rw [min_eq_right (le_of_not_ge hb)] at h
+    by_cases hs : 0 ≤ θ-φ
+    · rw [abs_of_nonneg hs] at h
+      exact Or.inr (by simp; linarith)
+    · rw [abs_of_neg (lt_of_not_ge hs)] at h
+      exact Or.inl (Or.inr (by simp; linarith))
+
+theorem zero_gap_null (φ : ℝ) :
+    angularVolume {θ | angularGap θ φ = 0} = 0 := by
+  apply le_antisymm _ bot_le
+  calc
+    _ ≤ volume {θ | angularGap θ φ = 0} := Measure.restrict_apply_le _ _
+    _ ≤ volume (({φ} : Set ℝ) ∪ {φ-2*Real.pi} ∪ {φ+2*Real.pi}) :=
+      measure_mono (zero_gap_subset φ)
+    _ ≤ volume (({φ} : Set ℝ) ∪ {φ-2*Real.pi}) + volume ({φ+2*Real.pi} : Set ℝ) :=
+      measure_union_le _ _
+    _ ≤ volume ({φ} : Set ℝ) + volume ({φ-2*Real.pi} : Set ℝ) +
+        volume ({φ+2*Real.pi} : Set ℝ) := add_le_add_left (measure_union_le _ _) _
+    _ = 0 := by simp
+
 end Erdos514.HallZeroBudget
 
 #print axioms Erdos514.HallZeroBudget.budgetConstant_nonneg
@@ -182,3 +267,7 @@ end Erdos514.HallZeroBudget
 #print axioms Erdos514.HallZeroBudget.canonical_le_envelopes
 #print axioms Erdos514.HallZeroBudget.singular_integral_le
 #print axioms Erdos514.HallZeroBudget.finite_singular_budget
+
+#print axioms Erdos514.HallZeroBudget.polar_poisson_bound
+#print axioms Erdos514.HallZeroBudget.zero_gap_subset
+#print axioms Erdos514.HallZeroBudget.zero_gap_null
