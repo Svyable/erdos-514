@@ -56,7 +56,9 @@ theorem cosine_gap {d : ℝ} (hd : 0 ≤ d) (hπ : d ≤ Real.pi) :
     nlinarith [Real.sin_sq_add_cos_sq (d/2)]
   rw [div_pow] at hsq
   rw [he]
-  linarith
+  calc
+    2*d^2/Real.pi^2 = 2*(d^2/Real.pi^2) := by ring
+    _ ≤ 2*Real.sin (d/2)^2 := mul_le_mul_of_nonneg_left hsq (by norm_num)
 
 /-- Denominator needed by HallReal.outer_green_bound with K=2π².
 The equality of cosines isolates the remaining angular quotient
