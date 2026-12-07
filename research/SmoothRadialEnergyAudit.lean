@@ -1,0 +1,11 @@
+module
+
+public import Erdos514.SmoothRadialEnergy
+
+#print axioms Erdos514.ShortAscent.hasDerivAt_smoothPotential
+#print axioms Erdos514.ShortAscent.potential_derivative_density
+#print axioms Erdos514.ShortAscent.density_lower_on_disk
+#print axioms Erdos514.ShortAscent.density_sq_inner
+#print axioms Erdos514.ShortAscent.density_sq_outer
+#print axioms Erdos514.ShortAscent.smoothPotential_gain
+#print axioms Erdos514.ShortAscent.lintegral_sq_le_mass_mul_energy
