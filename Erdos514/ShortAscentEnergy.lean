@@ -4,6 +4,7 @@ public import Erdos514.ShortAscentTopology
 public import Erdos514.ShortAscentArea
 public import TauCeti.Analysis.Complex.Conformal.Area
 public import TauCeti.MeasureTheory.Integral.Circle.LIntegral
+import TauCeti.Topology.ConnectedComponents
 
 /-! The polar, weighted conformal energy budget for the truncated annular
 method. No boundedness of the entire conformal image is imposed: only the
@@ -55,17 +56,22 @@ theorem radial_weighted_energy_le {F : ℂ → ℂ} {c : ℂ} {R a t : ℝ}
                       apply setLIntegral_congr_fun measurableSet_Ioo
                       intro r hr
                       have hr0 : 0 ≤ r := ha.trans hr.1.le
+                      change ENNReal.ofReal r * q (circleMap c r θ) =
+                        ENNReal.ofReal r * D.indicator p (circleMap c r θ)
                       rw [hpeq _ (sphere_subset_ball hr.2 (circleMap_mem_sphere c hr0 θ))]
               _ ≤ ∫⁻ r in Ioi (0 : ℝ),
                   ENNReal.ofReal r * D.indicator p (circleMap c r θ) :=
                     lintegral_mono_set fun r hr => ha.trans_lt hr.1
     _ = ∫⁻ z, D.indicator p z :=
       TauCeti.lintegral_Ioc_lintegral_Ioi_circleMap_eq_lintegral hp c t
-    _ = ∫⁻ z in D, p z := lintegral_indicator measurableSet_ball
+    _ = ∫⁻ z in D, p z := lintegral_indicator measurableSet_ball p
     _ = ∫⁻ z in D, q z := by
       apply setLIntegral_congr_fun measurableSet_ball
       intro z hz
-      simp [p, q, indicator_of_mem hz, piecewise_eq_of_mem _ _ _ hz]
+      have hzD : z ∈ D := hz
+      change ‖deriv F z‖ₑ ^ 2 * w (D.piecewise F (fun _ => 0) z) =
+        ‖deriv F z‖ₑ ^ 2 * w (F z)
+      rw [piecewise_eq_of_mem _ _ _ hzD]
     _ = ∫⁻ z in F '' D, w z := by
       symm
       exact TauCeti.lintegral_image_eq_lintegral_enorm_deriv_sq_mul
