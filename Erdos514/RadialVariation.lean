@@ -75,7 +75,8 @@ theorem variation_le_lintegral_speed {p : ℝ → ℂ} {B : ℝ → ℝ}
     linarith
   have hm : MonotoneOn A (Ico a b) := by
     intro x hx y hy hxy
-    have h := intervalIntegral.integral_nonneg_of_forall hxy hn
+    have h : 0 ≤ ∫ t in x..y, B t :=
+      intervalIntegral.integral_nonneg_of_forall (μ := volume) hxy hn
     rw [← hdiff x y hx hy hxy] at h
     linarith
   have h0 (t : ℝ) (ht : t ∈ Ico a b) : 0 ≤ A t :=
