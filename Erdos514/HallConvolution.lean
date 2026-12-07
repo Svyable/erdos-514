@@ -137,4 +137,79 @@ theorem poisson_lintegral_le {X : Type*} [MetricSpace X]
       congr 1
       ring
 
+/-- Shrinking balls give an integrable envelope for the positive
+logarithmic singularity. At the center the series is infinite, so
+there is no reliance on the junk value of Real.log 0. -/
+noncomputable def logEnvelope {X : Type*} [MetricSpace X]
+    (a : X) (A : ℝ) (b : X) : ℝ≥0∞ :=
+  ∑' n : ℕ, (ball a (2*A*((2:ℝ)⁻¹)^n)).indicator (fun _ : X => 1) b
+
+theorem log_le_envelope {X : Type*} [MetricSpace X]
+    (a b : X) {A : ℝ} (hA : 0 < A) (hd : 0 < dist b a) :
+    ENNReal.ofReal (Real.log (A/dist b a)) ≤ logEnvelope a A b := by
+  by_cases h : A ≤ dist b a
+  · have hl := Real.log_nonpos (by positivity : 0 ≤ A/dist b a)
+        ((div_le_iff₀ hd).2 (by simpa using h))
+    rw [ENNReal.ofReal_eq_zero.mpr hl]
+    exact zero_le _
+  · have hratio : 1 ≤ A/dist b a := (le_div_iff₀ hd).2 (by
+      simpa using (le_of_lt (lt_of_not_ge h)))
+    obtain ⟨n, hn, hn'⟩ := exists_nat_pow_near hratio (show (1:ℝ)<2 by norm_num)
+    have hl : Real.log (A/dist b a) ≤ (n:ℝ)+1 := by
+      calc
+        Real.log (A/dist b a) ≤ Real.log ((2:ℝ)^(n+1)) :=
+          Real.log_le_log (by positivity) hn'.le
+        _ = ((n:ℝ)+1)*Real.log 2 := by rw [Real.log_pow]; push_cast; ring
+        _ ≤ (n:ℝ)+1 := by
+          have h2 := Real.log_le_sub_one_of_pos (show (0:ℝ)<2 by norm_num)
+          nlinarith [show (0:ℝ) ≤ n by positivity]
+    have hm (k : ℕ) (hk : k ∈ Finset.range (n+1)) :
+        b ∈ ball a (2*A*((2:ℝ)⁻¹)^k) := by
+      have hkn : k ≤ n := by omega
+      have hpow : (2:ℝ)^k ≤ (2:ℝ)^n := pow_le_pow_right₀ (by norm_num) hkn
+      have hkd : (2:ℝ)^k*dist b a ≤ A :=
+        (mul_le_mul_of_nonneg_right hpow hd.le).trans ((le_div_iff₀ hd).1 hn)
+      have hp : 0 < (2:ℝ)^k := by positivity
+      rw [mem_ball, inv_pow, ← div_eq_mul_inv, lt_div_iff₀ hp]
+      nlinarith
+    have hsum : (∑ k ∈ Finset.range (n+1),
+        (ball a (2*A*((2:ℝ)⁻¹)^k)).indicator (fun _ : X => (1:ℝ≥0∞)) b) =
+        (n+1 : ℕ) := by
+      calc
+        _ = ∑ _k ∈ Finset.range (n+1), (1:ℝ≥0∞) :=
+          Finset.sum_congr rfl (fun k hk => indicator_of_mem (hm k hk) _)
+        _ = _ := by simp
+    calc
+      ENNReal.ofReal (Real.log (A/dist b a)) ≤ ENNReal.ofReal ((n:ℝ)+1) :=
+        ENNReal.ofReal_le_ofReal hl
+      _ = (n+1 : ℕ) := by
+        rw [ENNReal.ofReal_add (by positivity) zero_le_one]
+        simp
+      _ ≤ logEnvelope a A b := by
+        rw [← hsum]
+        exact ENNReal.sum_le_tsum _
+
+theorem logEnvelope_lintegral_le {X : Type*} [MetricSpace X]
+    [MeasurableSpace X] [BorelSpace X] (μ : Measure X)
+    (a : X) {A λ : ℝ} (hA : 0 < A) (hλ : 0 ≤ λ)
+    (hball : ∀ r : ℝ, 0 < r → μ (ball a r) ≤ ENNReal.ofReal (λ*r)) :
+    (∫⁻ b, logEnvelope a A b ∂μ) ≤ ENNReal.ofReal (4*λ*A) := by
+  unfold logEnvelope
+  rw [lintegral_tsum (fun n => (measurable_const.indicator measurableSet_ball).aemeasurable)]
+  calc
+    _ ≤ ∑' n : ℕ, ENNReal.ofReal (2*λ*A)*(2⁻¹:ℝ≥0∞)^n := by
+      apply ENNReal.tsum_le_tsum
+      intro n
+      rw [lintegral_indicator_const measurableSet_ball, one_mul]
+      refine (hball _ (by positivity)).trans ?_
+      rw [show λ*(2*A*((2:ℝ)⁻¹)^n) = (2*λ*A)*((2:ℝ)⁻¹)^n by ring,
+        ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity)]
+      norm_num
+    _ = _ := by
+      rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric_two,
+        ← show ENNReal.ofReal (2:ℝ) = (2:ℝ≥0∞) by norm_num,
+        ← ENNReal.ofReal_mul (by positivity)]
+      congr 1
+      ring
+
 end Erdos514.HallConvolution
