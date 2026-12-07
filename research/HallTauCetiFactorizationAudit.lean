@@ -1,0 +1,12 @@
+module
+
+import Erdos514.HallTauCetiFactorization
+
+#print axioms AnalyticOnNhd.exists_blaschkeProduct_div_mul_eq
+#print axioms Erdos514.HallFactorization.log_norm_product
+#print axioms Erdos514.HallFactorization.active_factor_ne_zero
+#print axioms Erdos514.HallFactorization.deficit_split
+#print axioms Erdos514.HallFactorization.center_deficit_split
+#print axioms Erdos514.HallFactorization.exists_bounded_factorization
+#print axioms Erdos514.HallFactorization.harmonic_deficit
+#print axioms Erdos514.HallFactorization.poisson_deficit
