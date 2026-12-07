@@ -8,18 +8,7 @@
     "Erdos514.CardinalPublication.cardinal_bounds",
     "Erdos514.CardinalPublication.small_menu_and_all_powers"
   ],
-  "definition_names": [
-    "Erdos514.IsPathToInfinity",
-    "Erdos514.maxModulus",
-    "Erdos514.HasFiniteOrderOnAsymptoticPaths",
-    "Erdos514.CardinalPublication.minimumDominatingCardinal",
-    "Erdos514.CardinalPublication.minimumUniversalComparisonCardinal",
-    "Erdos514.CardinalPublication.RadialEnvelopeStatement",
-    "Erdos514.CardinalPublication.CardinalEqualityStatement",
-    "Erdos514.CardinalPublication.SmallMenuStatement",
-    "Erdos514.CardinalPublication.CardinalBoundsStatement",
-    "Erdos514.CardinalPublication.SmallMenuAndPowersStatement"
-  ],
+  "definition_names": [],
   "permitted_axioms": [
     "propext",
     "Quot.sound",

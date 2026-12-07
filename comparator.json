@@ -12,12 +12,7 @@
     "Erdos514.prescribed_comparison_liminf",
     "Erdos514.not_exists_countable_comparison_menu"
   ],
-  "definition_names": [
-    "Erdos514.IsPathToInfinity",
-    "Erdos514.maxModulus",
-    "Erdos514.IsOfInfiniteOrder",
-    "Erdos514.HasFiniteOrderOnAsymptoticPaths"
-  ],
+  "definition_names": [],
   "permitted_axioms": [
     "propext",
     "Quot.sound",
