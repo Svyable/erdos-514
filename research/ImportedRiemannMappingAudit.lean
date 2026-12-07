@@ -1,4 +1,4 @@
-import Erdos514.ShortAscentTopology
+import Erdos514.ShortAscentEnergy
 
 #print axioms TauCeti.riemannMapping
 #print axioms TauCeti.exists_bijOn_ball_differentiableOn_invFunOn
@@ -7,3 +7,6 @@ import Erdos514.ShortAscentTopology
 
 #print axioms Erdos514.ShortAscent.isSimplyConnected_sublevel_component
 #print axioms Erdos514.ShortAscent.exists_sublevel_disk_map
+
+#print axioms Erdos514.ShortAscent.radial_weighted_energy_le
+#print axioms Erdos514.ShortAscent.norm_eq_of_mem_frontier_sublevel_component
