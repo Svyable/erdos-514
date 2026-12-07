@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import Erdos514.HallRealKernel
 
 /-! The geometric input to the already-landed HallRealKernel module.
 No duplicate scalar Green-log estimate: this file proves the real polar
@@ -140,6 +141,88 @@ theorem canonicalFactor_green_log {a z : ℂ} (hza : z ≠ a) :
   rw [Real.log_pow] at hl
   linarith
 
+/-- Circular angular distance for two representatives in one full period.
+Both endpoints may be used; they denote the same direction. -/
+noncomputable def angularGap (θ φ : ℝ) : ℝ :=
+  min |θ-φ| (2*Real.pi-|θ-φ|)
+
+theorem angularGap_bounds {θ φ : ℝ} (hθ0 : 0 ≤ θ) (hθ : θ ≤ 2*Real.pi)
+    (hφ0 : 0 ≤ φ) (hφ : φ ≤ 2*Real.pi) :
+    0 ≤ angularGap θ φ ∧ angularGap θ φ ≤ Real.pi := by
+  have ha : |θ-φ| ≤ 2*Real.pi := abs_le.mpr ⟨by linarith, by linarith⟩
+  unfold angularGap
+  constructor
+  · exact le_min (abs_nonneg _) (by linarith)
+  · by_cases h : |θ-φ| ≤ Real.pi
+    · exact (min_le_left _ _).trans h
+    · exact (min_le_right _ _).trans (by linarith)
+
+theorem angularGap_cos (θ φ : ℝ) :
+    Real.cos (θ-φ) = Real.cos (angularGap θ φ) := by
+  unfold angularGap
+  by_cases h : |θ-φ| ≤ 2*Real.pi-|θ-φ|
+  · rw [min_eq_left h, Real.cos_abs]
+  · rw [min_eq_right (le_of_not_ge h)]
+    calc
+      Real.cos (θ-φ) = Real.cos |θ-φ| := (Real.cos_abs _).symm
+      _ = Real.cos (-(|θ-φ|)) := (Real.cos_neg _).symm
+      _ = Real.cos (2*Real.pi-|θ-φ|) := by
+        rw [show 2*Real.pi-|θ-φ| = -|θ-φ|+2*Real.pi by ring, Real.cos_add_two_pi]
+
+/-- Concrete polar point, avoiding a quotient-angle hypothesis. -/
+noncomputable def polarPoint (r θ : ℝ) : ℂ :=
+  ⟨r*Real.cos θ, r*Real.sin θ⟩
+
+theorem polarPoint_norm_sq (r θ : ℝ) :
+    ‖polarPoint r θ‖^2 = r^2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  change (r*Real.cos θ)*(r*Real.cos θ) +
+    (r*Real.sin θ)*(r*Real.sin θ) = r^2
+  linear_combination r^2 * (Real.sin_sq_add_cos_sq θ)
+
+/-- The denominator for the actual polar points now uses the explicit
+wrapped angle, not a supplied cosine equality. -/
+theorem outer_polarPoint_denominator {r q θ φ : ℝ}
+    (hr : (1/4:ℝ) ≤ r) (hq : (1/2:ℝ) ≤ q)
+    (hθ0 : 0 ≤ θ) (hθ : θ ≤ 2*Real.pi)
+    (hφ0 : 0 ≤ φ) (hφ : φ ≤ 2*Real.pi) :
+    (r-q)^2+angularGap θ φ^2/(2*Real.pi^2) ≤
+      ‖polarPoint r θ-polarPoint q φ‖^2 := by
+  obtain ⟨hd,hπ⟩ := angularGap_bounds hθ0 hθ hφ0 hφ
+  rw [show ‖polarPoint r θ-polarPoint q φ‖^2 =
+      polarDistSq r q θ φ from complex_polarDistSq r q θ φ]
+  exact outer_polar_denominator hr hq hd hπ (angularGap_cos θ φ)
+
+/-- The actual canonical factor obeys the outer Green bound, with
+explicit angles in a single period and no unproved geometric premise. -/
+theorem outer_canonical_green_bound {r q θ φ : ℝ}
+    (hr : (1/4:ℝ) ≤ r) (hr1 : r < 1)
+    (hq : (1/2:ℝ) ≤ q) (hq1 : q < 1)
+    (hθ0 : 0 ≤ θ) (hθ : θ ≤ 2*Real.pi)
+    (hφ0 : 0 ≤ φ) (hφ : φ ≤ 2*Real.pi)
+    (hd : 0 < angularGap θ φ) :
+    Real.log ‖Complex.canonicalFactor 1 (polarPoint q φ) (polarPoint r θ)‖ ≤
+      4*Real.pi^2*(1-q)*(1-r)/((1-r)^2+angularGap θ φ^2) +
+      (1/2:ℝ)*Real.log (1+16*Real.pi^2*(1-q)^2/angularGap θ φ^2) := by
+  have hden := outer_polarPoint_denominator hr hq hθ0 hθ hφ0 hφ
+  have hpos : 0 < angularGap θ φ^2/(2*Real.pi^2) := by positivity
+  have hne : polarPoint r θ ≠ polarPoint q φ := by
+    intro he
+    rw [he, sub_self, norm_zero] at hden
+    nlinarith [sq_nonneg (r-q)]
+  obtain ⟨hU,hnum⟩ := green_numerator (by linarith : 0 ≤ r) hr1.le
+    (by linarith : 0 ≤ q) hq1.le
+  have hK : (4:ℝ) ≤ 2*Real.pi^2 := by nlinarith [Real.pi_gt_three]
+  have hden' : ((1-r)-(1-q))^2+angularGap θ φ^2/(2*Real.pi^2) ≤
+      ‖polarPoint r θ-polarPoint q φ‖^2 := by
+    rw [show ((1-r)-(1-q))^2=(r-q)^2 by ring]
+    exact hden
+  have h := Erdos514.HallReal.outer_green_bound
+    (show 0 < 1-r by linarith) (show 0 < 1-q by linarith)
+    hd hK hU hnum hden'
+  rw [canonicalFactor_green_log hne, polarPoint_norm_sq, polarPoint_norm_sq]
+  convert h using 1 <;> ring
+
 end Erdos514.HallGreenGeometry
 
 #print axioms Erdos514.HallGreenGeometry.polarDistSq_eq
@@ -151,3 +234,9 @@ end Erdos514.HallGreenGeometry
 
 #print axioms Erdos514.HallGreenGeometry.green_normSq_identity
 #print axioms Erdos514.HallGreenGeometry.canonicalFactor_green_log
+
+#print axioms Erdos514.HallGreenGeometry.angularGap_bounds
+#print axioms Erdos514.HallGreenGeometry.angularGap_cos
+#print axioms Erdos514.HallGreenGeometry.polarPoint_norm_sq
+#print axioms Erdos514.HallGreenGeometry.outer_polarPoint_denominator
+#print axioms Erdos514.HallGreenGeometry.outer_canonical_green_bound
