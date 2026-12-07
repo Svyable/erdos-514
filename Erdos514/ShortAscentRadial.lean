@@ -63,7 +63,7 @@ theorem radial_limit_mem_frontier {F : ℂ → ℂ} {U : Set ℂ}
   have hrad : Tendsto (fun r : ℝ => circleMap 0 r θ) (𝓝[<] 1) (𝓝 (G L)) :=
     hcomp.congr' (hmem.mono fun r hr => hb.injOn.leftInvOn_invFunOn hr)
   have hcont : ContinuousAt (fun r : ℝ => circleMap 0 r θ) 1 :=
-    (hasDerivAt_circleMap_radius 0 1 θ).continuousAt
+    (TauCeti.hasDerivAt_circleMap_radius 0 1 θ).continuousAt
   have hEq : G L = circleMap 0 1 θ :=
     tendsto_nhds_unique hrad (hcont.tendsto.mono_left nhdsWithin_le_nhds)
   obtain ⟨z, hz, hzL⟩ := hb.surjOn hLU

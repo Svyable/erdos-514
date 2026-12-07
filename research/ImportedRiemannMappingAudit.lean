@@ -1,4 +1,4 @@
-import Erdos514.ShortAscentRadial
+import Erdos514.ShortAscentArc
 
 #print axioms TauCeti.riemannMapping
 #print axioms TauCeti.exists_bijOn_ball_differentiableOn_invFunOn
@@ -16,3 +16,6 @@ import Erdos514.ShortAscentRadial
 
 #print axioms Erdos514.ShortAscent.radial_variation_le
 #print axioms Erdos514.ShortAscent.radial_limit_mem_frontier
+
+#print axioms Erdos514.ShortAscent.exists_radial_arc
+#print axioms Erdos514.ShortAscent.finite_ascent_of_good_radial_speed
