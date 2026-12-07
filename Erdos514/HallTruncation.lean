@@ -53,8 +53,8 @@ theorem measure_badBelow_le {X : Type*} [MeasurableSpace X] (μ : Measure X)
     (hc : Tendsto t atTop (𝓝 1)) {K : ℝ≥0∞}
     (hK : ∀ n, μ (badBelow v a (t n)) ≤ K) :
     μ (badBelow v a 1) ≤ K := by
-  rw [← badBelow_iUnion v a ht (cofinal_of_tendsto hc),
-    ((badBelow_mono v a).comp hm).measure_iUnion]
+  have hmon : Monotone (fun n => badBelow v a (t n)) := (badBelow_mono v a).comp hm
+  rw [← badBelow_iUnion v a ht (cofinal_of_tendsto hc), hmon.measure_iUnion]
   exact iSup_le hK
 
 noncomputable def radialModulus (g : ℂ → ℂ) (r θ : ℝ) : ℝ :=
@@ -109,7 +109,7 @@ theorem good_measure_budget {X : Type*} [MeasurableSpace X] (μ : Measure X)
   calc
     μ G ≤ μ ((G \ badBelow v a 1) ∪ badBelow v a 1) := measure_mono hsub
     _ ≤ μ (G \ badBelow v a 1) + μ (badBelow v a 1) := measure_union_le _ _
-    _ ≤ _ := add_le_add_left hK _
+    _ ≤ _ := add_le_add_right hK _
 
 /-- If the prescribed angular window has more mass than the bad-set
 budget, there is a direction satisfying the non-strict bound at every
