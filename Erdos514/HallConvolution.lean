@@ -61,7 +61,7 @@ theorem exists_poisson_dyadic {x d : ℝ} (hx : 0 < x) (hd : 0 ≤ d) :
       pow_le_pow_left₀ (by positivity) hdn 2
     have hden : 0 < x^2+d^2 := by positivity
     unfold poisson weight
-    rw [pow_succ]
+    rw [show (2:ℝ)^(n+1) = (2:ℝ)^n*2 from pow_succ _ _]
     have heq : 4 / ((2:ℝ)^n*2)^2 / x = 1 / ((2:ℝ)^n)^2 / x := by
       field_simp
       <;> ring
@@ -90,36 +90,37 @@ theorem poisson_le_dyadic_sum {X : Type*} [MetricSpace X]
       ENNReal.ofReal_le_ofReal hp
     _ = (ball a (radius x n)).indicator (fun _ : X => ENNReal.ofReal (weight x n)) b :=
       (indicator_of_mem hmem _).symm
-    _ ≤ _ := ENNReal.le_tsum n
+    _ ≤ _ := ENNReal.le_tsum (f := fun k : ℕ =>
+      (ball a (radius x k)).indicator (fun _ : X => ENNReal.ofReal (weight x k)) b) n
 
 /-- Poisson convolution bounded by the centered ball density. A bound
 on all positive radii suffices; for a compact circle, radii beyond its
 diameter are controlled by the total mass. -/
 theorem poisson_lintegral_le {X : Type*} [MetricSpace X]
     [MeasurableSpace X] [BorelSpace X] (ν : Measure X)
-    (a : X) {x λ : ℝ} (hx : 0 < x) (hλ : 0 ≤ λ)
-    (hball : ∀ r : ℝ, 0 < r → ν (ball a r) ≤ ENNReal.ofReal (λ*r)) :
-    (∫⁻ b, ENNReal.ofReal (poisson x (dist b a)) ∂ν) ≤ ENNReal.ofReal (8*λ) := by
+    (a : X) {x lam : ℝ} (hx : 0 < x) (hlam : 0 ≤ lam)
+    (hball : ∀ r : ℝ, 0 < r → ν (ball a r) ≤ ENNReal.ofReal (lam*r)) :
+    (∫⁻ b, ENNReal.ofReal (poisson x (dist b a)) ∂ν) ≤ ENNReal.ofReal (8*lam) := by
   let f (n : ℕ) : X → ℝ≥0∞ := (ball a (radius x n)).indicator
       (fun _ => ENNReal.ofReal (weight x n))
   have hmeas (n : ℕ) : Measurable (f n) :=
     measurable_const.indicator measurableSet_ball
   have hterm (n : ℕ) :
-      (∫⁻ b, f n b ∂ν) ≤ ENNReal.ofReal (4*λ) * (2⁻¹:ℝ≥0∞)^n := by
+      (∫⁻ b, f n b ∂ν) ≤ ENNReal.ofReal (4*lam) * (2⁻¹:ℝ≥0∞)^n := by
     dsimp [f]
     rw [lintegral_indicator_const measurableSet_ball]
     calc
       ENNReal.ofReal (weight x n) * ν (ball a (radius x n)) ≤
-          ENNReal.ofReal (weight x n) * ENNReal.ofReal (λ*radius x n) :=
+          ENNReal.ofReal (weight x n) * ENNReal.ofReal (lam*radius x n) :=
         mul_le_mul_left' (hball _ (radius_pos hx n)) _
-      _ = ENNReal.ofReal (weight x n * (λ*radius x n)) := by
+      _ = ENNReal.ofReal (weight x n * (lam*radius x n)) := by
         rw [ENNReal.ofReal_mul (weight_nonneg hx n)]
-      _ = ENNReal.ofReal ((4*λ)*((2:ℝ)⁻¹)^n) := by
+      _ = ENNReal.ofReal ((4*lam)*((2:ℝ)⁻¹)^n) := by
         congr 1
-        rw [show weight x n * (λ*radius x n) =
-            λ*(weight x n*radius x n) by ring, weight_mul_radius hx n]
+        rw [show weight x n * (lam*radius x n) =
+            lam*(weight x n*radius x n) by ring, weight_mul_radius hx n]
         ring
-      _ = ENNReal.ofReal (4*λ) * (2⁻¹:ℝ≥0∞)^n := by
+      _ = ENNReal.ofReal (4*lam) * (2⁻¹:ℝ≥0∞)^n := by
         rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity)]
         norm_num
   calc
@@ -128,9 +129,9 @@ theorem poisson_lintegral_le {X : Type*} [MetricSpace X]
       lintegral_mono (fun b => poisson_le_dyadic_sum a b hx)
     _ = ∑' n : ℕ, ∫⁻ b, f n b ∂ν := by
       rw [lintegral_tsum (fun n => (hmeas n).aemeasurable)]
-    _ ≤ ∑' n : ℕ, ENNReal.ofReal (4*λ) * (2⁻¹:ℝ≥0∞)^n :=
+    _ ≤ ∑' n : ℕ, ENNReal.ofReal (4*lam) * (2⁻¹:ℝ≥0∞)^n :=
       ENNReal.tsum_le_tsum hterm
-    _ = ENNReal.ofReal (8*λ) := by
+    _ = ENNReal.ofReal (8*lam) := by
       rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric_two,
         ← show ENNReal.ofReal (2:ℝ) = (2:ℝ≥0∞) by norm_num,
         ← ENNReal.ofReal_mul (by positivity)]
@@ -151,7 +152,7 @@ theorem log_le_envelope {X : Type*} [MetricSpace X]
   · have hl := Real.log_nonpos (by positivity : 0 ≤ A/dist b a)
         ((div_le_iff₀ hd).2 (by simpa using h))
     rw [ENNReal.ofReal_eq_zero.mpr hl]
-    exact zero_le _
+    exact bot_le
   · have hratio : 1 ≤ A/dist b a := (le_div_iff₀ hd).2 (by
       simpa using (le_of_lt (lt_of_not_ge h)))
     obtain ⟨n, hn, hn'⟩ := exists_nat_pow_near hratio (show (1:ℝ)<2 by norm_num)
@@ -165,7 +166,7 @@ theorem log_le_envelope {X : Type*} [MetricSpace X]
           nlinarith [show (0:ℝ) ≤ n by positivity]
     have hm (k : ℕ) (hk : k ∈ Finset.range (n+1)) :
         b ∈ ball a (2*A*((2:ℝ)⁻¹)^k) := by
-      have hkn : k ≤ n := by omega
+      have hkn : k ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
       have hpow : (2:ℝ)^k ≤ (2:ℝ)^n := pow_le_pow_right₀ (by norm_num) hkn
       have hkd : (2:ℝ)^k*dist b a ≤ A :=
         (mul_le_mul_of_nonneg_right hpow hd.le).trans ((le_div_iff₀ hd).1 hn)
@@ -191,18 +192,18 @@ theorem log_le_envelope {X : Type*} [MetricSpace X]
 
 theorem logEnvelope_lintegral_le {X : Type*} [MetricSpace X]
     [MeasurableSpace X] [BorelSpace X] (μ : Measure X)
-    (a : X) {A λ : ℝ} (hA : 0 < A) (hλ : 0 ≤ λ)
-    (hball : ∀ r : ℝ, 0 < r → μ (ball a r) ≤ ENNReal.ofReal (λ*r)) :
-    (∫⁻ b, logEnvelope a A b ∂μ) ≤ ENNReal.ofReal (4*λ*A) := by
+    (a : X) {A lam : ℝ} (hA : 0 < A) (hlam : 0 ≤ lam)
+    (hball : ∀ r : ℝ, 0 < r → μ (ball a r) ≤ ENNReal.ofReal (lam*r)) :
+    (∫⁻ b, logEnvelope a A b ∂μ) ≤ ENNReal.ofReal (4*lam*A) := by
   unfold logEnvelope
   rw [lintegral_tsum (fun n => (measurable_const.indicator measurableSet_ball).aemeasurable)]
   calc
-    _ ≤ ∑' n : ℕ, ENNReal.ofReal (2*λ*A)*(2⁻¹:ℝ≥0∞)^n := by
+    _ ≤ ∑' n : ℕ, ENNReal.ofReal (2*lam*A)*(2⁻¹:ℝ≥0∞)^n := by
       apply ENNReal.tsum_le_tsum
       intro n
       rw [lintegral_indicator_const measurableSet_ball, one_mul]
       refine (hball _ (by positivity)).trans ?_
-      rw [show λ*(2*A*((2:ℝ)⁻¹)^n) = (2*λ*A)*((2:ℝ)⁻¹)^n by ring,
+      rw [show lam*(2*A*((2:ℝ)⁻¹)^n) = (2*lam*A)*((2:ℝ)⁻¹)^n by ring,
         ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity)]
       norm_num
     _ = _ := by
