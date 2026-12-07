@@ -45,10 +45,7 @@ theorem polar_area (g : ℂ → ℝ≥0∞) (hg : Measurable g) :
     Measure.volume_eq_prod, setLIntegral_prod_symm]
   · rfl
   · apply Measurable.aemeasurable
-    rw [show (fun p : ℝ × ℝ => g (Complex.polarCoord.symm p)) =
-        (fun p : ℝ × ℝ => g ((p.1 : ℂ) *
-          ((Real.cos p.2 : ℂ) + (Real.sin p.2 : ℂ) * Complex.I))) by
-      funext p; rw [Complex.polarCoord_symm_apply]]
+    simp only [Complex.polarCoord_symm_apply]
     change Measurable (fun p : ℝ × ℝ => ENNReal.ofReal p.1 * g ((p.1 : ℂ) *
       ((Real.cos p.2 : ℂ) + (Real.sin p.2 : ℂ) * Complex.I)))
     exact (measurable_fst.ennreal_ofReal).mul (hg.comp (by fun_prop))
