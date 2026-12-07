@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'Erdos514/HallPeriodicLift.lean'
+      - 'Erdos514/HallZeroBudget.lean'
+      - 'Erdos514/HallInnerGreen.lean'
+      - 'Erdos514/HallSingularScale.lean'
       - 'Erdos514/HallAngularMeasure.lean'
       - 'Erdos514/HallConvolution.lean'
       - '.github/workflows/hall-periodic-lift.yml'
@@ -27,13 +30,14 @@ jobs:
       - name: Build and check periodic lift
         run: |
           set -o pipefail
-          lake build Erdos514.HallAngularMeasure Erdos514.HallConvolution
+          lake build Erdos514.HallAngularMeasure Erdos514.HallConvolution Erdos514.HallInnerGreen Erdos514.HallSingularScale
           lake env lean Erdos514/HallPeriodicLift.lean | tee audit.txt
+          lake env lean Erdos514/HallZeroBudget.lean | tee -a audit.txt
           python3 - <<'PY'
           import pathlib, re
           s = pathlib.Path('audit.txt').read_text()
           rows = re.findall(r'depends on axioms: \[([^\]]*)\]', s)
-          assert len(rows) + s.count('does not depend on any axioms') == 4, s
+          assert len(rows) + s.count('does not depend on any axioms') == 12, s
           for row in rows:
               assert {x.strip() for x in row.split(',') if x.strip()} <= {'propext', 'Classical.choice', 'Quot.sound'}, row
           PY
