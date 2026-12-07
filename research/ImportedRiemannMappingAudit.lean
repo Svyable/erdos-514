@@ -36,3 +36,5 @@ import Erdos514.ShortAscentCentral
 #print axioms Erdos514.ShortAscent.exists_first_hit_le
 #print axioms Erdos514.ShortAscent.norm_le_two_of_short_truncated_circle
 #print axioms Erdos514.ShortAscent.exists_uniform_central_disk
+
+#print axioms Erdos514.ShortAscent.exists_uniform_initial_speed

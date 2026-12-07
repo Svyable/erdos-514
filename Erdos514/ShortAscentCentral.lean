@@ -3,6 +3,7 @@ module
 public import Erdos514.ShortAscentOmittedPoint
 public import TauCeti.Analysis.Complex.Conformal.LengthArea
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import Mathlib.Analysis.Complex.Liouville
 
 /-! Uniform central control without the Koebe quarter theorem.
 Wolff's lemma selects a short truncated image circle on a fixed annulus.
@@ -43,7 +44,7 @@ within the unit target ball, then it cannot reach the radius two.
 This is the step for which a bound on the whole image circle would
 be circular reasoning. -/
 theorem norm_le_two_of_short_truncated_circle {F : ℂ → ℂ}
-    (hd : DifferentiableOn ℂ F (ball 0 1)) (hzero : F 0 = 0)
+    (hd : DifferentiableOn ℂ F (ball 0 1)) (_hzero : F 0 = 0)
     {r : ℝ} (hr : 0 < r) (hr1 : r < 1)
     (hnear : ∃ z ∈ sphere (0 : ℂ) r, ‖F z‖ ≤ 1)
     (hshort : TauCeti.circleImageLength F
@@ -160,5 +161,53 @@ theorem exists_uniform_central_disk :
   · intro x hx
     exact hcircle x (frontier_ball_subset_sphere hx)
   · exact subset_closure (mem_ball.mpr ((mem_closedBall.mp hz).trans_lt hr.1))
+
+/-- Cauchy's derivative estimate converts the universal central disk
+into a uniform initial radial speed budget, independent of the map.
+The same fixed cutoff works for all angular directions. -/
+theorem exists_uniform_initial_speed :
+    ∃ a : ℝ, 0 < a ∧ a < 1 ∧
+      ∀ (F : ℂ → ℂ), DifferentiableOn ℂ F (ball 0 1) →
+        InjOn F (ball 0 1) → F 0 = 0 →
+        ∀ w : ℂ, ‖w‖ = 1 → w ∉ F '' ball 0 1 →
+        (∀ z ∈ closedBall (0 : ℂ) a, ‖F z‖ ≤ 2) ∧
+        ∀ θ : ℝ, (∫⁻ r in Icc (0 : ℝ) a, ‖deriv F (circleMap 0 r θ)‖ₑ) ≤ 2 := by
+  obtain ⟨δ, hδ, hδhalf, hcentral⟩ := exists_uniform_central_disk
+  let a := δ / 2
+  have ha : 0 < a := half_pos hδ
+  have haδ : a < δ := half_lt_self hδ
+  have ha1 : a < 1 := by linarith
+  refine ⟨a, ha, ha1, ?_⟩
+  intro F hd hi hzero w hw hwom
+  have hbound := hcentral F hd hi hzero w hw hwom
+  have hderiv (z : ℂ) (hz : z ∈ closedBall (0 : ℂ) a) :
+      ‖deriv F z‖ ≤ 2/a := by
+    have hinc : closedBall z a ⊆ closedBall (0 : ℂ) δ := by
+      intro x hx
+      apply mem_closedBall.mpr
+      have h := dist_triangle x z (0 : ℂ)
+      have hz' := mem_closedBall.mp hz
+      have hx' := mem_closedBall.mp hx
+      dsimp [a] at *
+      linarith
+    have hinc' : closedBall z a ⊆ ball (0 : ℂ) 1 :=
+      hinc.trans (closedBall_subset_ball (by linarith))
+    exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le ha
+      (hd.diffContOnCl_ball hinc') (fun x hx => hbound x (hinc (sphere_subset_closedBall hx)))
+  refine ⟨fun z hz => hbound z (closedBall_subset_closedBall haδ.le hz), ?_⟩
+  intro θ
+  calc
+    (∫⁻ r in Icc (0 : ℝ) a, ‖deriv F (circleMap 0 r θ)‖ₑ)
+        ≤ ∫⁻ r in Icc (0 : ℝ) a, ENNReal.ofReal (2/a) := by
+      apply setLIntegral_mono' measurableSet_Icc
+      intro r hr
+      have hm : circleMap (0 : ℂ) r θ ∈ closedBall 0 a :=
+        (closedBall_subset_closedBall hr.2) (sphere_subset_closedBall (circleMap_mem_sphere 0 hr.1 θ))
+      rw [← ofReal_norm]
+      exact ENNReal.ofReal_le_ofReal (hderiv _ hm)
+    _ = 2 := by
+      rw [setLIntegral_const, Real.volume_Icc, sub_zero, ← ENNReal.ofReal_mul (by positivity)]
+      rw [div_mul_cancel₀ _ ha.ne']
+      norm_num
 
 end Erdos514.ShortAscent
