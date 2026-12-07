@@ -144,4 +144,46 @@ theorem sublevel_component_boundary {v : ℂ → ℝ} (hv : Continuous v)
   have hh := hconn.subset_connectedComponentIn hmem hinc
   exact hn (hh (Or.inr (mem_ball_self hr)))
 
+/-- Convert the chosen good finite-length ray into the actual
+FiniteAscent structure consumed by the verified global theorem.
+There is no extra endpoint-value or continuity assumption. -/
+theorem finiteAscent_of_good_ray {f : ℂ → ℂ} (hf : Continuous f)
+    {a u : ℂ} {s t : ℝ} (hs : 0 < s) (hst : s < t)
+    (ha : ‖f a‖ = Real.exp s) (hu : ‖u‖ = 1)
+    {e : OpenPartialHomeomorph ℂ ℂ}
+    (he : e.source = ball 0 1)
+    (htarget : e.target = connectedComponentIn {z | ‖f z‖ < Real.exp t} a)
+    (hcenter : e 0 = a)
+    (hvar : BoundedVariationOn (conformalRay e u) (Ico 0 1))
+    (hlower : ∀ r ∈ Ico (0:ℝ) 1, Real.exp (s/2) ≤ ‖f (conformalRay e u r)‖) :
+    ∃ p : Erdos514.ArcTime.FiniteAscent f a s t,
+      eVariationOn p.path (Icc 0 1) = eVariationOn (conformalRay e u) (Ico 0 1) := by
+  have hcont : ContinuousOn (conformalRay e u) (Ico 0 1) := by
+    apply e.continuousOn.comp (by fun_prop)
+    intro r hr
+    rw [he]
+    exact ray_input_mem hu hr
+  obtain ⟨q,hq,hqc,hqv,hql⟩ := close_finite_arc hcont hvar
+  have hb := conformalRay_limit_boundary he hu hql
+  rw [htarget] at hb
+  have hfinish : ‖f (q 1)‖ = Real.exp t :=
+    sublevel_component_boundary hf.norm (by rw [ha]; exact Real.exp_lt_exp.mpr hst)
+      hb.1 hb.2
+  have hstart : q 0 = a := by
+    rw [hq (show (0:ℝ) ∈ Ico 0 1 by norm_num)]
+    simp [conformalRay,hcenter]
+  have hlow : ∀ r ∈ Icc (0:ℝ) 1, Real.exp (s/2) ≤ ‖f (q r)‖ := by
+    intro r hr
+    by_cases h : r = 1
+    · rw [h,hfinish]
+      exact Real.exp_le_exp.mpr (by linarith)
+    · have hr' : r ∈ Ico (0:ℝ) 1 := ⟨hr.1,lt_of_le_of_ne hr.2 h⟩
+      rw [hq hr']
+      exact hlower r hr'
+  have hfinite : BoundedVariationOn q (Icc 0 1) := by
+    change eVariationOn q (Icc 0 1) ≠ ⊤
+    rw [hqv]
+    exact hvar
+  exact ⟨⟨q,hqc,hfinite,hstart,hfinish,hlow⟩,hqv⟩
+
 end Erdos514.ShortAscent
