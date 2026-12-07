@@ -52,7 +52,7 @@ theorem outer_green_bound {x y d D U K : ℝ}
     have hratio : U/D ≤ 8*K*y^2/d^2 := by
       calc
         U/D ≤ (8*y^2)/(d^2/K) := fraction_le_of_bounds hU hU' hdk hdK
-        _ = _ := by field_simp; ring
+        _ = _ := by field_simp <;> ring
     have hlog : Real.log (1+U/D) ≤ Real.log (1+8*K*y^2/d^2) :=
       Real.log_le_log (by positivity) (by linarith)
     exact (mul_le_mul_of_nonneg_left hlog (by norm_num)).trans
@@ -75,7 +75,7 @@ theorem outer_green_bound {x y d D U K : ℝ}
     have hratio : U/D ≤ 4*K*x*y/(x^2+d^2) := by
       calc
         U/D ≤ (4*x*y)/((x^2+d^2)/K) := fraction_le_of_bounds hU hnum hE hED
-        _ = _ := by field_simp; ring
+        _ = _ := by field_simp <;> ring
     calc
       (1/2:ℝ)*Real.log (1+U/D) ≤ (1/2:ℝ)*(U/D) :=
         mul_le_mul_of_nonneg_left (log_one_add_le (div_nonneg hU hD.le)) (by norm_num)
@@ -87,7 +87,7 @@ theorem outer_green_bound {x y d D U K : ℝ}
 /-- Near the disk center the ordinary Green denominator is bounded
 below by 1/16. This gives the simple uniform 16y estimate. -/
 theorem inner_radius_green_bound {y D U : ℝ}
-    (hy : 0 ≤ y) (hU : 0 ≤ U) (hnum : U ≤ 2*y)
+    (_hy : 0 ≤ y) (hU : 0 ≤ U) (hnum : U ≤ 2*y)
     (hD : (1/16:ℝ) ≤ D) :
     (1/2:ℝ)*Real.log (1+U/D) ≤ 16*y := by
   have hDp : 0 < D := lt_of_lt_of_le (by norm_num) hD
@@ -104,6 +104,6 @@ theorem poisson_bound {x d D U K : ℝ}
   have hE : 0 < (x^2+d^2)/K := by positivity
   calc
     U/D ≤ (2*x)/((x^2+d^2)/K) := fraction_le_of_bounds hU hnum hE hden
-    _ = _ := by field_simp; ring
+    _ = _ := by field_simp <;> ring
 
 end Erdos514.HallReal
