@@ -27,19 +27,20 @@ theorem radial_weighted_energy_le {F : ℂ → ℂ} {c : ℂ} {R a t : ℝ}
       ENNReal.ofReal r *
         (‖deriv F (circleMap c r θ)‖ₑ ^ 2 * w (F (circleMap c r θ)))) ≤
       ∫⁻ z, w z := by
+  classical
   let D : Set ℂ := ball c R
   let q : ℂ → ℝ≥0∞ := fun z => ‖deriv F z‖ₑ ^ 2 * w (F z)
   -- F need not be measurable outside its open domain, so use its
   -- measurable zero extension there rather than assuming global measurability.
-  have hF : Measurable (D.indicator F) :=
-    hd.continuousOn.measurable_piecewise measurableSet_ball continuousOn_const
+  have hF : Measurable (D.piecewise F (fun _ => 0)) :=
+    hd.continuousOn.measurable_piecewise continuousOn_const measurableSet_ball
   let p : ℂ → ℝ≥0∞ := fun z =>
-    ‖deriv F z‖ₑ ^ 2 * w (D.indicator F z)
+    ‖deriv F z‖ₑ ^ 2 * w (D.piecewise F (fun _ => 0) z)
   have hp : Measurable (D.indicator p) :=
     (((measurable_deriv F).eNorm.pow_const 2).mul (hw.comp hF)).indicator measurableSet_ball
   have hpeq : ∀ z ∈ D, D.indicator p z = q z := by
     intro z hz
-    simp [p, q, indicator_of_mem hz]
+    simp [p, q, indicator_of_mem hz, piecewise_eq_of_mem _ _ _ hz]
   calc
     (∫⁻ θ in Ioc t (t + 2 * π), ∫⁻ r in Ioo a R,
       ENNReal.ofReal r * q (circleMap c r θ))
@@ -64,15 +65,14 @@ theorem radial_weighted_energy_le {F : ℂ → ℂ} {c : ℂ} {R a t : ℝ}
     _ = ∫⁻ z in D, q z := by
       apply setLIntegral_congr_fun measurableSet_ball
       intro z hz
-      simp [p, q, indicator_of_mem hz]
+      simp [p, q, indicator_of_mem hz, piecewise_eq_of_mem _ _ _ hz]
     _ = ∫⁻ z in F '' D, w z := by
       symm
       exact TauCeti.lintegral_image_eq_lintegral_enorm_deriv_sq_mul
         (fun z hz => hd.differentiableAt (isOpen_ball.mem_nhds hz))
         measurableSet_ball hi w
-    _ ≤ ∫⁻ z, w z := by
-      rw [← Measure.restrict_univ]
-      exact lintegral_mono_set (subset_univ _)
+    _ ≤ ∫⁻ z in (univ : Set ℂ), w z := lintegral_mono_set (subset_univ _)
+    _ = ∫⁻ z, w z := by rw [Measure.restrict_univ]
 
 /-- The exact finite boundary value of an entire-function sublevel
 component. No smoothness or accessibility assumption on the boundary
