@@ -19,9 +19,7 @@ Define S = {z in unit disk : |H(z)| <= 2}. The target area of H(S) is
 at most 4*pi. Tau Ceti v4.37.0-rc1, Conformal/LengthArea.lean,
 exists_circleImageLength_sq_lt_of_volume_image, gives a radius rho in
 (r0,1/2) with circleImageLength H S 0 rho < 1 whenever
-8*pi^2 < log((1/2)/r0). Choose r0=(1/2)*exp(-100) (using pi<4,
-a larger exponent such as 200 suffices with this coarse bound).
-Use r0=(1/2)*exp(-200) henceforth. The square-length threshold is 1.
+8*pi^2 < log((1/2)/r0). Choose r0=(1/2)*exp(-200), using pi<4. The square-length threshold is 1.
 If the image circle reaches norm 2 from a point of norm <=1, its
 first-crossing arc lies in S. Its endpoint distance is at least 1 by
 the reverse triangle inequality. The tagged
@@ -34,13 +32,13 @@ the first r0/2 of each ray has length <=2. No Koebe theorem needed.
 For the rest of the radial proof use a=r0/2, a universal positive constant.
 The general Cauchy-Schwarz bound is
 (∫_a^1 v)^2 <= ((1-a)/a) ∫_a^1 r*v^2 <= (1/a) ∫_a^1 r*v^2.
-The existing outer-half result is its special case. The same truncated
+The coarse general cutoff estimate is now implemented separately in
+ShortAscentOuterSpeed.lean, pending CI; the outer-half estimate is sharper. The same truncated
 annular metric and disk-indicator selection work with the larger fixed
 constant 1/a, at the cost of much worse but irrelevant universal constants.
 The local-to-global recurrence needs only an absolute finite constant.
 
 Still required in Lean: measurable preimage S; apply tagged Wolff estimate
 to S; formalize the first circle crossing and chord lower bound; maximum
-modulus and Cauchy derivative estimate; general outer radius estimate and
-annular crossing metric budget; combine with Hall good-direction selection.
+modulus and Cauchy derivative estimate; annular crossing metric budget; combine with Hall good-direction selection.
 No assumptions may be inserted as axioms.

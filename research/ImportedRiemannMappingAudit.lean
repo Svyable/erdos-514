@@ -28,3 +28,6 @@ import Erdos514.ShortAscentOmittedPoint
 
 #print axioms Erdos514.ShortAscent.exists_circle_image_mem_segment
 #print axioms Erdos514.ShortAscent.exists_circle_image_near_omitted
+
+#print axioms Erdos514.ShortAscent.cutoff_speed_sq_le_energy
+#print axioms Erdos514.ShortAscent.cutoff_weighted_speed_sq_integral_le

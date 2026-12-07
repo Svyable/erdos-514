@@ -1,6 +1,7 @@
 module
 
 public import Erdos514.ShortAscentEnergy
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-! Quantitative outer-half-ray length-area estimate. We use the coarser
 constant 1 instead of log 2: the radius is at least 1/2 and the
@@ -30,7 +31,7 @@ theorem outer_speed_sq_le_energy (v : ℝ → ℝ≥0∞) :
     rw [← ENNReal.rpow_natCast x 2]
     norm_num
   have hexp : (2 : ℝ) - 1 = 1 := by norm_num
-  have h := rpow_lintegral_le_measure_univ_rpow_mul
+  have h := TauCeti.rpow_lintegral_le_measure_univ_rpow_mul
     (μ := volume.restrict (Ioo (1/2 : ℝ) 1)) (u := v) (r := 2) one_le_two
   rw [hvol, hexp, ENNReal.rpow_one] at h
   calc
@@ -93,5 +94,70 @@ theorem outer_disk_speed_sq_integral_le {F : ℂ → ℂ}
       lintegral_indicator measurableSet_closedBall, setLIntegral_const, one_mul]
   rw [hint] at h
   exact h
+
+/-- A coarser bound valid for every positive cutoff below 1.
+Keeping the cutoff on the left avoids division and works even for
+infinite speeds. This is the version needed by the omitted-point
+alternative to Koebe quarter, whose central disk may be tiny. -/
+theorem cutoff_speed_sq_le_energy {a : ℝ} (ha : 0 < a) (ha1 : a < 1)
+    (v : ℝ → ℝ≥0∞) :
+    ENNReal.ofReal a * (∫⁻ r in Ioo a 1, v r) ^ 2 ≤
+      ∫⁻ r in Ioo a 1, ENNReal.ofReal r * v r ^ 2 := by
+  have hvol : (volume.restrict (Ioo a 1)) univ = ENNReal.ofReal (1-a) := by
+    rw [Measure.restrict_apply_univ, Real.volume_Ioo]
+  have hpow : ∀ x : ℝ≥0∞, x ^ (2 : ℝ) = x ^ 2 := fun x => by
+    rw [← ENNReal.rpow_natCast x 2]
+    norm_num
+  have hexp : (2 : ℝ) - 1 = 1 := by norm_num
+  have h := TauCeti.rpow_lintegral_le_measure_univ_rpow_mul
+    (μ := volume.restrict (Ioo a 1)) (u := v) (r := 2) one_le_two
+  rw [hvol, hexp, ENNReal.rpow_one] at h
+  have hsq : (∫⁻ r in Ioo a 1, v r) ^ 2 ≤
+      ENNReal.ofReal (1-a) * ∫⁻ r in Ioo a 1, v r ^ 2 := by
+    simpa only [hpow] using h
+  have hvolLe : ENNReal.ofReal (1-a) ≤ 1 := by
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal (by linarith)
+  calc
+    ENNReal.ofReal a * (∫⁻ r in Ioo a 1, v r) ^ 2 ≤
+        ENNReal.ofReal a * (ENNReal.ofReal (1-a) * ∫⁻ r in Ioo a 1, v r ^ 2) :=
+      mul_le_mul_left' hsq _
+    _ ≤ ENNReal.ofReal a * ∫⁻ r in Ioo a 1, v r ^ 2 := by
+      apply mul_le_mul_left'
+      calc
+        ENNReal.ofReal (1-a) * (∫⁻ r in Ioo a 1, v r ^ 2) ≤
+            1 * (∫⁻ r in Ioo a 1, v r ^ 2) := mul_le_mul_right' hvolLe _
+        _ = _ := one_mul _
+    _ = ∫⁻ r in Ioo a 1, ENNReal.ofReal a * v r ^ 2 := by
+      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    _ ≤ ∫⁻ r in Ioo a 1, ENNReal.ofReal r * v r ^ 2 := by
+      apply setLIntegral_mono' measurableSet_Ioo
+      intro r hr
+      exact mul_le_mul_right' (ENNReal.ofReal_le_ofReal hr.1.le) _
+
+/-- The weighted angular budget with an arbitrary fixed inner cutoff. -/
+theorem cutoff_weighted_speed_sq_integral_le {F : ℂ → ℂ}
+    (hd : DifferentiableOn ℂ F (ball 0 1))
+    (hi : InjOn F (ball 0 1)) {a : ℝ} (ha : 0 < a) (ha1 : a < 1)
+    (v : ℂ → ℝ≥0∞) (hv : Measurable v) (t : ℝ) :
+    ENNReal.ofReal a * (∫⁻ θ in Ioc t (t + 2 * π),
+      (∫⁻ r in Ioo a 1,
+        ‖deriv F (circleMap 0 r θ)‖ₑ * v (F (circleMap 0 r θ))) ^ 2) ≤
+      ∫⁻ z, v z ^ 2 := by
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  calc
+    (∫⁻ θ in Ioc t (t + 2 * π), ENNReal.ofReal a *
+      (∫⁻ r in Ioo a 1, ‖deriv F (circleMap 0 r θ)‖ₑ *
+        v (F (circleMap 0 r θ))) ^ 2)
+      ≤ ∫⁻ θ in Ioc t (t + 2 * π), ∫⁻ r in Ioo a 1,
+        ENNReal.ofReal r *
+          (‖deriv F (circleMap 0 r θ)‖ₑ ^ 2 * v (F (circleMap 0 r θ)) ^ 2) := by
+            apply lintegral_mono
+            intro θ
+            simpa only [mul_pow] using cutoff_speed_sq_le_energy ha ha1
+              (fun r => ‖deriv F (circleMap 0 r θ)‖ₑ * v (F (circleMap 0 r θ)))
+    _ ≤ ∫⁻ z, v z ^ 2 :=
+      radial_weighted_energy_le (a := a) (t := t) ha.le hd hi
+        (fun z => v z ^ 2) (hv.pow_const 2)
 
 end Erdos514.ShortAscent
