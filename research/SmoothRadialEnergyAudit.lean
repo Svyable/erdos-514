@@ -9,3 +9,7 @@ public import Erdos514.SmoothRadialEnergy
 #print axioms Erdos514.ShortAscent.density_sq_outer
 #print axioms Erdos514.ShortAscent.smoothPotential_gain
 #print axioms Erdos514.ShortAscent.lintegral_sq_le_mass_mul_energy
+
+#print axioms Erdos514.ShortAscent.smoothDensity_nonneg
+#print axioms Erdos514.ShortAscent.smoothPotential_deriv_bound
+#print axioms Erdos514.ShortAscent.weighted_crossing
