@@ -134,11 +134,11 @@ theorem small_radius_canonical_green_bound {a z : ℂ}
     have h := pow_le_pow_left₀ (show (0:ℝ) ≤ 1/4 by norm_num) hnorm 2
     norm_num at h
     exact h
-  have hzn : 0 ≤ 1-‖z‖^2 := sub_nonneg.mpr
-    (by simpa only [one_pow] using pow_le_pow_left₀ (norm_nonneg z)
-      (show ‖z‖ ≤ 1 by linarith) 2)
-  have han : 0 ≤ 1-‖a‖^2 := sub_nonneg.mpr
-    (by simpa only [one_pow] using pow_le_pow_left₀ (norm_nonneg a) ha1 2)
+  have hz1 : ‖z‖ ≤ 1 := by linarith
+  have hsqz : ‖z‖^2 ≤ (1:ℝ)^2 := pow_le_pow_left₀ (norm_nonneg z) hz1 2
+  have hsqa : ‖a‖^2 ≤ (1:ℝ)^2 := pow_le_pow_left₀ (norm_nonneg a) ha1 2
+  have hzn : 0 ≤ 1-‖z‖^2 := sub_nonneg.mpr (by simpa only [one_pow] using hsqz)
+  have han : 0 ≤ 1-‖a‖^2 := sub_nonneg.mpr (by simpa only [one_pow] using hsqa)
   have hU : 0 ≤ (1-‖z‖^2)*(1-‖a‖^2) := mul_nonneg hzn han
   have hnum : (1-‖z‖^2)*(1-‖a‖^2) ≤ 2*(1-‖a‖) := by
     calc
