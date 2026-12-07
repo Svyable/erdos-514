@@ -68,4 +68,24 @@ theorem log_norm_canonical_factor {g h : ℂ → ℂ}
   rw [boundary_divisor_zero hg hb, ht] at he
   simpa using he
 
+/-- Boundary log norms coincide, since every nonzero divisor entry
+lies strictly inside and its canonical factor has unit boundary norm. -/
+theorem log_norm_boundary_eq {g h : ℂ → ℂ}
+    (hg : AnalyticOnNhd ℂ g (closedBall 0 1))
+    (hb : ∀ z ∈ sphere (0 : ℂ) 1, g z ≠ 0)
+    (D : ECanonicalDecomp g h 1)
+    {z : ℂ} (hz : z ∈ sphere (0 : ℂ) 1) :
+    Real.log ‖h z‖ = Real.log ‖g z‖ := by
+  have he := log_norm_canonical_factor hg hb D (sphere_subset_closedBall hz) (hb z hz)
+  have hsum : (∑ᶠ a : ℂ, (divisor g (ball (0 : ℂ) 1) a : ℝ) *
+        Real.log ‖canonicalFactor 1 a z‖) = 0 := by
+    apply finsum_eq_zero_of_forall_eq_zero
+    intro a
+    by_cases ha : a ∈ ball (0 : ℂ) 1
+    · rw [norm_canonicalFactor_eval_circle_eq_one ha hz, Real.log_one, mul_zero]
+    · rw [Function.locallyFinsuppWithin.apply_eq_zero_of_notMem ha]
+      simp
+  rw [hsum, zero_add] at he
+  exact he
+
 end Erdos514.HallCanonical
