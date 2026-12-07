@@ -176,4 +176,38 @@ theorem angular_poisson_weak_bound (ν : Measure ℝ) {lam : ℝ} (hlam : 0 < la
       rw [Measure.map_apply he MeasurableSet.univ, preimage_univ,
         Measure.restrict_apply_univ]
 
+/-- **Atomic case (outer zeros).** For finitely many directions
+`φ i ∈ [0,2π]` with weights `w i ≥ 0` (e.g. `w = (1-|a|)` times the
+multiplicity of a zero `a` of argument `φ`), the set of angles in
+`(0,2π]` at which some weighted Poisson sum
+`∑ w i · x/(x²+angularGap θ (φ i)²)` exceeds `8*lam` has Lebesgue
+measure at most `(10/lam) * ∑ w i`. -/
+theorem atomic_poisson_weak_bound {ι : Type*} (s : Finset ι) (φ : ι → ℝ)
+    (w : ι → ℝ≥0∞) (hφ : ∀ i ∈ s, φ i ∈ Icc 0 (2*Real.pi)) {lam : ℝ} (hlam : 0 < lam) :
+    volume ({θ : ℝ | ∃ x : ℝ, 0 < x ∧ ENNReal.ofReal (8*lam) <
+        ∑ i ∈ s, w i * ENNReal.ofReal (poisson x (angularGap θ (φ i)))} ∩
+        Ioc 0 (2*Real.pi)) ≤
+      ENNReal.ofReal (10/lam) * ∑ i ∈ s, w i := by
+  let ν : Measure ℝ := ∑ i ∈ s, w i • Measure.dirac (φ i)
+  have hint (θ x : ℝ) :
+      (∫⁻ t in Icc 0 (2*Real.pi), ENNReal.ofReal (poisson x (angularGap θ t)) ∂ν) =
+        ∑ i ∈ s, w i * ENNReal.ofReal (poisson x (angularGap θ (φ i))) := by
+    have hm : Measurable (fun t : ℝ => ENNReal.ofReal (poisson x (angularGap θ t))) := by
+      unfold poisson angularGap
+      fun_prop
+    rw [← lintegral_indicator measurableSet_Icc]
+    simp only [ν, lintegral_finsetSum_measure, lintegral_smul_measure]
+    refine Finset.sum_congr rfl (fun i hi => ?_)
+    rw [lintegral_dirac' _ (hm.indicator measurableSet_Icc), indicator_of_mem (hφ i hi),
+      smul_eq_mul]
+  have hmass : ν (Icc 0 (2*Real.pi)) = ∑ i ∈ s, w i := by
+    simp only [ν, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply,
+      smul_eq_mul]
+    refine Finset.sum_congr rfl (fun i hi => ?_)
+    rw [Measure.dirac_apply' _ measurableSet_Icc, indicator_of_mem (hφ i hi), Pi.one_apply,
+      mul_one]
+  have h := angular_poisson_weak_bound ν hlam
+  simp only [hint, hmass] at h
+  exact h
+
 end Erdos514.HallPoissonMaximal
