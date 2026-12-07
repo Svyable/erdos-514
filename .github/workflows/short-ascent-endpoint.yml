@@ -20,7 +20,7 @@ jobs:
       - name: Check finite ray closure and exact sublevel endpoint
         run: |
           set -o pipefail
-          lake build Erdos514.ShortAscentEndpoint
+          lake build Erdos514.ShortAscentEndpoint Erdos514.LegacyCenteredDiskMap
           lake env lean research/ShortAscentEndpointAudit.lean | tee short-ascent-endpoint-audit.txt
           python3 - <<'PY'
           import pathlib, re

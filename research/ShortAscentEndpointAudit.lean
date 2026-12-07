@@ -1,6 +1,5 @@
-module
-
-public import Erdos514.ShortAscentEndpoint
+import Erdos514.ShortAscentEndpoint
+import Erdos514.LegacyCenteredDiskMap
 
 #print axioms Erdos514.ShortAscent.exists_centered_disk_map
 #print axioms Erdos514.ShortAscent.close_finite_arc
