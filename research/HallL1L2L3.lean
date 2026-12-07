@@ -14,6 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import Mathlib.Topology.Algebra.Module.Cardinality
 public import Mathlib.Topology.MetricSpace.Basic
+public import Erdos514.HallDeficit
 
 /-!
 # Hall L1 + L2 + L3 for Erdős 514(ii)
@@ -34,8 +35,23 @@ Contents (see `research/HallFormalizationPlan.md`):
 * L2: finite Blaschke factors have modulus 1 on the unit circle
   (single factor and finite products), and the norm transfer along a
   factorization `g = h * B`. The *existence* of the zero-free factor
-  `h` (removable singularities + multiplicity bookkeeping) is the
-  remaining gap; it lives in `research/HallL1L2L3-draft.lean`.
+  `h` is proved in `research/HallBlaschkeFactorization.lean`
+  (`exists_blaschke_factorization`, via Mathlib's extended canonical
+  decomposition; it needs a boundary-nonvanishing hypothesis, which
+  the L1 good radii discharge).
+* L4 assembly (`hall_assembly_good_radius`): at each L1 good radius
+  the rescaled function admits the Blaschke factorization, the
+  zero-free factor has the same modulus as the rescaled function on
+  the unit circle, the logarithmic center identity holds for the
+  Blaschke factor, and the canonical-side center budget
+  (`exists_hall_center_budget`) holds too. The factorization itself
+  is taken as a hypothesis (research files cannot import each other);
+  it is exactly `exists_blaschke_factorization`, so the assembly
+  applies to it directly once both files are in scope. The one
+  identification not proved here is `‖h 0‖ = ‖h' 0‖` between the
+  Blaschke factor and the canonical factor (it would transfer the
+  `0 ≤ deficit` bound to the Blaschke side); see the lemma's doc
+  comment.
 * L3: the Poisson kernel on the unit circle and its polar form, plus
   the Poisson representation for a harmonic function on the closed
   disk (direct application of Mathlib's
@@ -498,6 +514,188 @@ theorem poisson_representation_log_norm {h : ℂ → ℂ} {B : ℝ} {ε : ℝ}
   InnerProductSpace.HarmonicOnNhd.circleAverage_poissonKernel_smul
     (harmonicOnNhd_log_norm_of_holomorphic hε hB hh hne) hw
 
+/-! ## L4 assembly: L1 good radii + L2 factorization + L4 center budget -/
+
+/-- L1 + L2 + L4 assembly (proved): at each L1 good radius `t n`, the
+rescaled function `gⱼ z = g (t n * z)` admits a finite Blaschke
+factorization (the `hfact` hypothesis is exactly
+`Erdos514.Hall123.exists_blaschke_factorization`, proved in
+`research/HallBlaschkeFactorization.lean`; it is taken as a hypothesis
+here because research files cannot import each other), the zero-free
+factor has the same modulus as `gⱼ` on the unit circle, the
+logarithmic center identity holds for the Blaschke factor, and the
+canonical-side center budget (`exists_hall_center_budget`) holds for
+`gⱼ` as well.
+
+What is NOT claimed here: the identification `‖h 0‖ = ‖h' 0‖` between
+the Blaschke factor `h` and the canonical factor `h'`, which would
+transfer the `0 ≤ deficit B h' 0` bound to the Blaschke side. That
+needs the two zero sets to be identified as the divisor support; the
+canonical-side nonnegativity is recorded here, the Blaschke-side one
+is left open. -/
+theorem hall_assembly_good_radius {g : ℂ → ℂ} {B : ℝ}
+    (hg : AnalyticOnNhd ℂ g (Metric.ball (0 : ℂ) 1))
+    (hg0 : g 0 ≠ 0)
+    (hB : 0 < B)
+    (hbound : ∀ z ∈ Metric.ball (0 : ℂ) 1, ‖g z‖ ≤ B)
+    (hfact : ∀ {g' : ℂ → ℂ} {ε : ℝ}, 0 < ε →
+      AnalyticOnNhd ℂ g' (Metric.ball (0 : ℂ) (1 + ε)) → g' 0 ≠ 0 →
+      (∀ z ∈ Metric.sphere (0 : ℂ) 1, g' z ≠ 0) →
+      ∃ (s : Finset ℂ) (m : ℂ → ℕ),
+        (∀ a ∈ s, ‖a‖ < 1 ∧ g' a = 0 ∧ a ≠ 0) ∧
+        ∃ h : ℂ → ℂ, AnalyticOnNhd ℂ h (Metric.closedBall (0 : ℂ) 1) ∧
+          (∀ z ∈ Metric.closedBall (0 : ℂ) 1, h z ≠ 0) ∧
+          ∀ z ∈ Metric.closedBall (0 : ℂ) 1,
+            g' z = h z * ∏ a ∈ s,
+              ((z - a) / (1 - (starRingEnd ℂ) a * z)) ^ (m a)) :
+    ∃ t : ℕ → ℝ, StrictMono t ∧ (∀ n, t n ∈ Set.Ioo 0 1) ∧
+      Filter.Tendsto t Filter.atTop (𝓝 1) ∧
+      ∀ n, ∃ (s : Finset ℂ) (m : ℂ → ℕ) (h : ℂ → ℂ),
+        (∀ a ∈ s, ‖a‖ < 1 ∧ g ((t n : ℂ) * a) = 0 ∧ a ≠ 0) ∧
+        AnalyticOnNhd ℂ h (Metric.closedBall (0 : ℂ) 1) ∧
+        (∀ z ∈ Metric.closedBall (0 : ℂ) 1, h z ≠ 0) ∧
+        (∀ z ∈ Metric.closedBall (0 : ℂ) 1,
+          g ((t n : ℂ) * z) = h z * ∏ a ∈ s,
+            ((z - a) / (1 - (starRingEnd ℂ) a * z)) ^ (m a)) ∧
+        (∀ z ∈ Metric.sphere (0 : ℂ) 1, ‖h z‖ = ‖g ((t n : ℂ) * z)‖) ∧
+        Real.log (B / ‖g ((t n : ℂ) * 0)‖) =
+          Real.log (B / ‖h 0‖) +
+            ∑ a ∈ s, (m a : ℝ) * Real.log (1 / ‖a‖) ∧
+        ∃ h' : ℂ → ℂ, ECanonicalDecomp (fun z => g ((t n : ℂ) * z)) h' 1 ∧
+          0 ≤ Erdos514.HallCanonical.deficit B h' 0 := by
+  obtain ⟨t, hmono, hIoo, hgood, hlim⟩ := exists_good_truncation_radii hg hg0
+  refine ⟨t, hmono, hIoo, hlim, ?_⟩
+  intro n
+  set τ : ℝ := t n with hτ_def
+  have hτ0 : 0 < τ := (hIoo n).1
+  have hτ1 : τ < 1 := (hIoo n).2
+  have hτne : τ ≠ 0 := ne_of_gt hτ0
+  have h1τ : (1 : ℝ) < 1 / τ := by
+    rw [lt_div_iff₀ hτ0]
+    simpa using hτ1
+  -- The rescaled function and its analyticity on a disk larger than the closed unit disk.
+  set gⱼ : ℂ → ℂ := fun z => g ((τ : ℂ) * z) with hgⱼ_def
+  have hε : (0 : ℝ) < 1 / τ - 1 := by linarith
+  have hgj_an : AnalyticOnNhd ℂ gⱼ (Metric.ball (0 : ℂ) (1 / τ)) := by
+    have hmaps : Set.MapsTo (fun z => (τ : ℂ) * z) (Metric.ball (0 : ℂ) (1 / τ))
+        (Metric.ball (0 : ℂ) 1) := by
+      intro z hz
+      rw [Metric.mem_ball, dist_zero_right] at hz ⊢
+      calc ‖(τ : ℂ) * z‖ = τ * ‖z‖ := by
+            rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hτ0.le]
+        _ < τ * (1 / τ) := mul_lt_mul_of_pos_left hz hτ0
+        _ = 1 := mul_one_div_cancel hτne
+    have hcomp := hg.comp (analyticOnNhd_const.mul analyticOnNhd_id) hmaps
+    exact hcomp
+  -- Rewrite the ball radius as `1 + ε` to match the factorization hypothesis.
+  have hball_eq : Metric.ball (0 : ℂ) (1 / τ)
+      = Metric.ball (0 : ℂ) (1 + (1 / τ - 1)) := by
+    congr 1
+    ring
+  have hgj_an' : AnalyticOnNhd ℂ gⱼ (Metric.ball (0 : ℂ) (1 + (1 / τ - 1))) := by
+    rwa [hball_eq] at hgj_an
+  have hgj0_eq : gⱼ 0 = g 0 := by
+    show g ((τ : ℂ) * 0) = g 0
+    rw [mul_zero]
+  have hgj0 : gⱼ 0 ≠ 0 := by
+    rw [hgj0_eq]; exact hg0
+  -- The rescaled function never vanishes on the unit circle (L1 good radius).
+  have hgjb : ∀ z ∈ Metric.sphere (0 : ℂ) 1, gⱼ z ≠ 0 := by
+    intro z hz
+    have hz1 : ‖z‖ = 1 := by
+      simpa [Metric.mem_sphere, dist_zero_right] using hz
+    have hexp : Complex.exp (Complex.arg z * Complex.I) = z := by
+      have h := Complex.norm_mul_exp_arg_mul_I z
+      rw [hz1] at h
+      simpa using h
+    have hray : g (rayPoint τ (Complex.arg z)) ≠ 0 := hgood n (Complex.arg z)
+    have heq : rayPoint τ (Complex.arg z) = (τ : ℂ) * z := by
+      simp only [rayPoint, hexp]
+    rw [heq] at hray
+    exact hray
+  -- Apply the factorization to the rescaled function.
+  obtain ⟨s, m, hsupp, h, hh_an, hh_ne, hfac⟩ := hfact hε hgj_an' hgj0 hgjb
+  -- The Blaschke product has modulus 1 on the unit circle.
+  have hBnorm : ∀ z : ℂ, ‖z‖ = 1 →
+      ‖∏ a ∈ s, ((z - a) / (1 - (starRingEnd ℂ) a * z)) ^ (m a)‖ = 1 := by
+    intro z hz
+    rw [norm_prod]
+    apply Finset.prod_eq_one
+    intro a ha
+    rw [norm_pow, blaschkeFactor_norm_eq_one hz ((hsupp a ha).1), one_pow]
+  -- Norm transfer on the unit circle.
+  have hnorm_sphere : ∀ z ∈ Metric.sphere (0 : ℂ) 1, ‖h z‖ = ‖gⱼ z‖ := by
+    intro z hz
+    have hz1 : ‖z‖ = 1 := by
+      simpa [Metric.mem_sphere, dist_zero_right] using hz
+    have hfac_z := hfac z (Metric.sphere_subset_closedBall hz)
+    have hB1 := hBnorm z hz1
+    exact norm_eq_on_circle_of_blaschke_factorization
+      (B := fun w => ∏ a ∈ s, ((w - a) / (1 - (starRingEnd ℂ) a * w)) ^ (m a))
+      hfac_z hB1
+  -- Center identity for the Blaschke factor, by log algebra at 0.
+  have hfac0 : gⱼ 0 = h 0 * ∏ a ∈ s, (-a) ^ (m a) := by
+    have h0 := hfac 0 (by simp)
+    have hprod : ∏ a ∈ s, ((0 - a) / (1 - (starRingEnd ℂ) a * 0)) ^ (m a)
+        = ∏ a ∈ s, (-a) ^ (m a) := by
+      apply Finset.prod_congr rfl
+      intro a ha
+      congr 1
+      simp
+    rw [hprod] at h0
+    exact h0
+  have hnorm0 : ‖gⱼ 0‖ = ‖h 0‖ * ∏ a ∈ s, ‖a‖ ^ (m a) := by
+    rw [hfac0, norm_mul, norm_prod]
+    congr 1
+    apply Finset.prod_congr rfl
+    intro a ha
+    rw [norm_pow, norm_neg]
+  have hpowne : ∀ a ∈ s, (‖a‖ ^ (m a)) ≠ 0 := by
+    intro a ha
+    exact pow_ne_zero _ (norm_ne_zero_iff.mpr ((hsupp a ha).2.2))
+  have hlog0 : Real.log ‖gⱼ 0‖
+      = Real.log ‖h 0‖ + ∑ a ∈ s, (m a : ℝ) * Real.log ‖a‖ := by
+    have hh0ne : ‖h 0‖ ≠ 0 := norm_ne_zero_iff.mpr (hh_ne 0 (by simp))
+    have hprodne : (∏ a ∈ s, ‖a‖ ^ (m a)) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr hpowne
+    rw [hnorm0, Real.log_mul hh0ne hprodne, Real.log_prod hpowne]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro a ha
+    rw [Real.log_pow]
+  have hident : Real.log (B / ‖gⱼ 0‖)
+      = Real.log (B / ‖h 0‖) + ∑ a ∈ s, (m a : ℝ) * Real.log (1 / ‖a‖) := by
+    have hg0ne : ‖gⱼ 0‖ ≠ 0 := by
+      rw [hgj0_eq]; exact norm_ne_zero_iff.mpr hg0
+    have hh0ne : ‖h 0‖ ≠ 0 := norm_ne_zero_iff.mpr (hh_ne 0 (by simp))
+    have hsum : ∑ a ∈ s, (m a : ℝ) * Real.log (1 / ‖a‖)
+        = -∑ a ∈ s, (m a : ℝ) * Real.log ‖a‖ := by
+      rw [← Finset.sum_neg_distrib]
+      apply Finset.sum_congr rfl
+      intro a ha
+      rw [one_div, Real.log_inv]
+      ring
+    rw [Real.log_div (ne_of_gt hB) hg0ne, Real.log_div (ne_of_gt hB) hh0ne, hlog0, hsum]
+    ring
+  -- Canonical-side center budget for the rescaled function (L4, lib).
+  have hgj_closed : AnalyticOnNhd ℂ gⱼ (Metric.closedBall (0 : ℂ) 1) := by
+    apply hgj_an.mono
+    exact Metric.closedBall_subset_ball h1τ
+  have hgj_bound : ∀ z ∈ Metric.sphere (0 : ℂ) 1, ‖gⱼ z‖ ≤ B := by
+    intro z hz
+    have hz1 : ‖z‖ = 1 := by
+      simpa [Metric.mem_sphere, dist_zero_right] using hz
+    have hmem : (τ : ℂ) * z ∈ Metric.ball (0 : ℂ) 1 := by
+      rw [Metric.mem_ball, dist_zero_right]
+      calc ‖(τ : ℂ) * z‖ = τ * ‖z‖ := by
+            rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hτ0.le]
+        _ = τ := by rw [hz1, mul_one]
+        _ < 1 := hτ1
+    exact hbound _ hmem
+  obtain ⟨h', s', D', hs', hdec', hnonneg', hcenter'⟩ :=
+    Erdos514.HallCanonical.exists_hall_center_budget hgj_closed hgj0 hgjb hgj_bound
+  exact ⟨s, m, h, hsupp, hh_an, hh_ne, hfac, hnorm_sphere, hident, h', D', hnonneg'⟩
+
 end Erdos514.Hall123
 
 #print axioms Erdos514.Hall123.exists_good_truncation_radii
@@ -506,3 +704,4 @@ end Erdos514.Hall123
 #print axioms Erdos514.Hall123.poisson_representation
 #print axioms Erdos514.Hall123.harmonicOnNhd_log_norm_of_holomorphic
 #print axioms Erdos514.Hall123.poisson_representation_log_norm
+#print axioms Erdos514.Hall123.hall_assembly_good_radius

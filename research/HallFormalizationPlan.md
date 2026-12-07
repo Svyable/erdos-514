@@ -91,6 +91,26 @@ finite product by hand). **Missing.** Removable-singularity packaging
 for a finite product; multiplicity bookkeeping (`Finset` vs `Multiset`
 of zeros).
 
+**Update (2026-12-07, PR #42).** L2 is proved: `exists_blaschke_factorization`
+in `research/HallBlaschkeFactorization.lean` (axiom-clean, no `sorry`).
+No custom removable-singularity packaging was needed after all —
+Mathlib's extended canonical decomposition (`ECanonicalDecomp`) closes
+the gap directly, with the divisor as the multiplicity bookkeeping.
+Two corrections to the statement above: a boundary-nonvanishing
+hypothesis is required (a zero on the circle cannot be captured by an
+interior Blaschke product; discharged by the L1 good radii), and the
+zero-free factor is analytic on the closed disk, not on a prescribed
+larger ball. Norm transfer on the circle (`‖h z‖ = ‖g z‖`) is
+`norm_eq_on_circle_of_blaschke_factorization` in
+`research/HallL1L2L3.lean`. The L1+L2+L4 assembly at good radii is
+`hall_assembly_good_radius` in the same file: factorization +
+circle norm transfer + logarithmic center identity for the Blaschke
+factor + canonical-side center budget (`exists_hall_center_budget`).
+One identification remains open: `‖h 0‖ = ‖h' 0‖` between the
+Blaschke factor and the canonical factor (needed to transfer the
+`0 ≤ deficit` bound to the Blaschke side); it needs the two zero sets
+to be identified as the divisor support.
+
 ## L3 — Poisson representation for the harmonic term
 
 **Statement.** With `hⱼ` from L2, `H z := Real.log (B / ‖hⱼ z‖)` is
