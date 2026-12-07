@@ -62,9 +62,9 @@ theorem outer_log_le_envelope {A d : ℝ} (hA : 0 < A) (hd : 0 < d) :
       (show 0 < 2*A by positivity) (show 0 < dist d (0:ℝ) by rwa [hdist])
     rw [hdist] at hb
     exact (ENNReal.ofReal_le_ofReal (outer_log_near hA hd h)).trans
-      (hb.trans (le_self_add))
+      (hb.trans (le_add_of_nonneg_right (zero_le _)))
   · exact (ENNReal.ofReal_le_ofReal (outer_log_far hA hd (le_of_not_ge h))).trans
-      (le_add_self)
+      (le_add_of_nonneg_left (zero_le _))
 
 /-- The fixed inner logarithmic constant is paid by the central
 cost, because q≤1/2. No factor proportional to the number of
@@ -98,10 +98,10 @@ theorem inner_log_le_envelope {q d : ℝ}
   rw [he,Real.log_mul (by positivity) (by positivity)]
   calc
     _ ≤ ENNReal.ofReal (3*Real.log (1/q)+Real.log (Real.pi/d)) :=
-      ENNReal.ofReal_le_ofReal (add_le_add_right hcost _)
+      ENNReal.ofReal_le_ofReal (by gcongr)
     _ ≤ ENNReal.ofReal (3*Real.log (1/q)) +
         ENNReal.ofReal (Real.log (Real.pi/d)) := ENNReal.ofReal_add_le
-    _ ≤ _ := add_le_add_left hb _
+    _ ≤ _ := by gcongr
 
 end Erdos514.HallSingularScale
 
