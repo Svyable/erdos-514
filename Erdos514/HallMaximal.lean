@@ -33,7 +33,7 @@ theorem weak_covering_bound {X : Type*} [MetricSpace X] [TopologicalSpace.Separa
   have hcount : u.Countable := hdisj.countable_of_nonempty_interior (fun a ha => by
     rw [isOpen_ball.interior_eq]
     exact ⟨a.1, mem_ball_self (hut ha).2.1⟩)
-  haveI : Countable u := hcount.to_subtype
+  have : Countable u := hcount.to_subtype
   have hA : A ⊆ ⋃ a : u, ball a.val.1 (5*a.val.2) := by
     intro x hx
     obtain ⟨r, hr, hrR, hbudget⟩ := hw x hx
@@ -50,10 +50,10 @@ theorem weak_covering_bound {X : Type*} [MetricSpace X] [TopologicalSpace.Separa
       ENNReal.tsum_le_tsum (fun a => (hut a.property).2.2.2)
     _ = C * ∑' a : u, ν (ball a.val.1 a.val.2) := ENNReal.tsum_mul_left
     _ = C * ν (⋃ a : u, ball a.val.1 a.val.2) := by
-      rw [measure_iUnion hpair (fun _ => measurableSet_ball)]
+      rw [measure_iUnion (μ := ν) hpair (fun _ => measurableSet_ball)]
     _ ≤ C * ν univ := by
       gcongr
-      exact measure_mono (subset_univ _)
+      exact subset_univ _
 
 /-- The one-dimensional centered maximal estimate, for any positive
 measure (not necessarily absolutely continuous). This gives the
@@ -73,7 +73,7 @@ theorem real_weak_maximal_bound (ν : Measure ℝ) (R lam : ℝ) (hlam : 0 < lam
       rw [← ENNReal.ofReal_mul (by positivity)]
       congr 1
       field_simp
-      <;> ring
+      ring
     _ ≤ ENNReal.ofReal (10/lam) * ν (ball x r) := by gcongr
 
 /-- The centered maximal estimate directly on the additive metric
@@ -93,12 +93,13 @@ theorem circle_weak_maximal_bound {T : ℝ} [Fact (0 < T)]
   calc
     volume (ball x (5*r)) ≤ volume (closedBall x (5*r)) :=
       measure_mono ball_subset_closedBall
-    _ = ENNReal.ofReal (min T (2*(5*r))) := AddCircle.volume_closedBall _
+    _ = ENNReal.ofReal (min T (2*(5*r))) := AddCircle.volume_closedBall T (5*r)
     _ ≤ ENNReal.ofReal (2*(5*r)) := ENNReal.ofReal_le_ofReal (min_le_right _ _)
     _ = ENNReal.ofReal (10/lam) * ENNReal.ofReal (lam*r) := by
       rw [← ENNReal.ofReal_mul (by positivity)]
       congr 1
-      field_simp <;> ring
+      field_simp
+      ring
     _ ≤ ENNReal.ofReal (10/lam) * ν (ball x r) := by gcongr
 
 end Erdos514.HallMaximal
