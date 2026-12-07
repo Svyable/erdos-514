@@ -111,6 +111,35 @@ theorem depth_le_center_cost {q : ℝ} (hq : 0 < q) :
   rw [one_div, Real.log_inv]
   linarith
 
+/-- Exact Green numerator identity in complex coordinates. No angle
+choice or nonvanishing assumption is required for this polynomial identity. -/
+theorem green_normSq_identity (a z : ℂ) :
+    ‖1 - (starRingEnd ℂ) a * z‖^2 =
+      ‖z-a‖^2 + (1-‖z‖^2)*(1-‖a‖^2) := by
+  simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re,
+    Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.one_re,
+    Complex.one_im, Complex.conj_re, Complex.conj_im]
+  ring
+
+/-- The actual pinned Mathlib canonical factor has precisely the real
+Green-log form used by HallRealKernel, away from its pole. -/
+theorem canonicalFactor_green_log {a z : ℂ} (hza : z ≠ a) :
+    Real.log ‖Complex.canonicalFactor 1 a z‖ =
+      Real.log (1 + (1-‖z‖^2)*(1-‖a‖^2)/‖z-a‖^2)/2 := by
+  have hnorm : 0 < ‖z-a‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hza)
+  have hden : ‖z-a‖^2 ≠ 0 := pow_ne_zero _ (ne_of_gt hnorm)
+  have hfactor : Complex.canonicalFactor 1 a z =
+      (1 - (starRingEnd ℂ) a * z)/(z-a) := by
+    rw [Complex.canonicalFactor_apply]
+    simp
+  have hs : ‖Complex.canonicalFactor 1 a z‖^2 =
+      1 + (1-‖z‖^2)*(1-‖a‖^2)/‖z-a‖^2 := by
+    rw [hfactor, norm_div, div_pow, green_normSq_identity]
+    field_simp [hden] <;> ring
+  have hl := congrArg Real.log hs
+  rw [Real.log_pow] at hl
+  linarith
+
 end Erdos514.HallGreenGeometry
 
 #print axioms Erdos514.HallGreenGeometry.polarDistSq_eq
@@ -119,3 +148,6 @@ end Erdos514.HallGreenGeometry
 #print axioms Erdos514.HallGreenGeometry.outer_polar_denominator
 #print axioms Erdos514.HallGreenGeometry.green_numerator
 #print axioms Erdos514.HallGreenGeometry.depth_le_center_cost
+
+#print axioms Erdos514.HallGreenGeometry.green_normSq_identity
+#print axioms Erdos514.HallGreenGeometry.canonicalFactor_green_log
