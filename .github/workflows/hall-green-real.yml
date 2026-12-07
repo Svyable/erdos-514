@@ -1,4 +1,4 @@
-name: Hall scalar Green kernel audit
+name: Hall polar geometry and canonical factor audit
 on:
   pull_request:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
           import pathlib, re
           s = pathlib.Path('budget-audit.txt').read_text()
           rows = re.findall(r'depends on axioms: \[([^\]]*)\]', s)
-          assert len(rows) + s.count('does not depend on any axioms') == 6, s
+          assert len(rows) + s.count('does not depend on any axioms') == 8, s
           for row in rows:
               assert {x.strip() for x in row.split(',') if x.strip()} <= {'propext', 'Classical.choice', 'Quot.sound'}, row
           PY
