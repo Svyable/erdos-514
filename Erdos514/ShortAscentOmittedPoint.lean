@@ -30,7 +30,7 @@ theorem exists_circle_image_mem_segment {F : ℂ → ℂ}
   have hVo : IsOpen V :=
     TauCeti.isOpen_image_of_differentiableOn_of_injOn isOpen_ball
       (hd.mono hsmall) (hi.mono hsmall)
-  have hS : IsPreconnected S := (convex_segment ℝ ℂ (F 0) w).isPreconnected
+  have hS : IsPreconnected S := (show Convex ℝ S from convex_segment (F 0) w).isPreconnected
   have h0S : F 0 ∈ S := left_mem_segment ℝ _ _
   have h0V : F 0 ∈ V := mem_image_of_mem F (mem_ball_self hr)
   have hwS : w ∈ S := right_mem_segment ℝ _ _
