@@ -32,7 +32,7 @@ theorem conformal_area_budget {f v : ℂ → ℂ} {s t : Set ℂ}
   have h := injective_area_budget hs
     (f' := fun z => v z • (1 : ℂ →L[ℝ] ℂ))
     (fun z hz => (hd z hz).complexToReal_fderiv) hi hst g
-  simpa only [conformal_det, abs_of_nonneg (sq_nonneg _)] using h
+  simpa only [conformal_det, abs_pow, abs_norm] using h
 
 /-- The polar area identity in angle-first form. This directly uses
 the pinned Mathlib polar-coordinate Jacobian theorem. -/
@@ -41,7 +41,7 @@ theorem polar_area (g : ℂ → ℝ≥0∞) (hg : Measurable g) :
       ∫⁻ r in Ioi (0:ℝ),
         ENNReal.ofReal r * g (Complex.polarCoord.symm (r, θ)) ∂volume ∂volume) =
       ∫⁻ z, g z ∂volume := by
-  rw [← Complex.lintegral_comp_polarCoord_symm g, Complex.polarCoord_target,
+  rw [← Complex.lintegral_comp_polarCoord_symm g, show polarCoord.target = Ioi (0:ℝ) ×ˢ Ioo (-Real.pi) Real.pi from rfl,
     Measure.volume_eq_prod, setLIntegral_prod_symm]
   · rfl
   · apply Measurable.aemeasurable
