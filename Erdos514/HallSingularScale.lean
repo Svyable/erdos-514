@@ -103,6 +103,85 @@ theorem inner_log_le_envelope {q d : ℝ}
         ENNReal.ofReal (Real.log (Real.pi/d)) := ENNReal.ofReal_add_le
     _ ≤ _ := by gcongr
 
+/-! Integrated interface: the bound consumes only a linear ball-mass
+estimate, precisely the hypothesis supplied by HallAngularMeasure.
+We integrate extended envelopes, not Real.log at the singular point. -/
+
+open MeasureTheory Metric
+
+noncomputable def outerEnvelope (A b : ℝ) : ℝ≥0∞ :=
+  logEnvelope (0:ℝ) (2*A) b +
+    ENNReal.ofReal (A*poisson A (dist b (0:ℝ)))
+
+noncomputable def innerEnvelope (q b : ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal (3*Real.log (1/q)) + logEnvelope (0:ℝ) Real.pi b
+
+theorem outerEnvelope_majorizes {A b : ℝ} (hA : 0 < A)
+    (hb : 0 < b) :
+    ENNReal.ofReal ((1/2:ℝ)*Real.log (1+A^2/b^2)) ≤
+      outerEnvelope A b := by
+  have he : dist b (0:ℝ) = b := by
+    rw [Real.dist_eq,sub_zero,abs_of_pos hb]
+  rw [outerEnvelope,he]
+  exact outer_log_le_envelope hA hb
+
+/-- Integrated singular outer majorant, with a uniform linear bound
+in A and no condition on the number or placement of atoms. -/
+theorem outerEnvelope_integral (μ : Measure ℝ) {A lam : ℝ}
+    (hA : 0 < A) (hlam : 0 ≤ lam)
+    (hball : ∀ r : ℝ, 0 < r → μ (ball (0:ℝ) r) ≤ ENNReal.ofReal (lam*r)) :
+    (∫⁻ b, outerEnvelope A b ∂μ) ≤ ENNReal.ofReal (16*lam*A) := by
+  have hm : Measurable (logEnvelope (0:ℝ) (2*A)) := by
+    unfold logEnvelope
+    exact Measurable.tsum (fun n => measurable_const.indicator measurableSet_ball)
+  have hp : Measurable (fun b : ℝ => ENNReal.ofReal (poisson A (dist b 0))) := by
+    unfold poisson
+    fun_prop
+  have hl := logEnvelope_lintegral_le μ (0:ℝ) (show 0 < 2*A by positivity) hlam hball
+  have hP := poisson_lintegral_le μ (0:ℝ) hA hlam hball
+  unfold outerEnvelope
+  rw [lintegral_add_left hm]
+  simp_rw [ENNReal.ofReal_mul hA.le,lintegral_const_mul _ hp]
+  calc
+    _ ≤ ENNReal.ofReal (4*lam*(2*A)) +
+        ENNReal.ofReal A * ENNReal.ofReal (8*lam) := by gcongr
+    _ = _ := by
+      rw [← ENNReal.ofReal_mul hA.le,
+        ← ENNReal.ofReal_add (by positivity) (by positivity)]
+      exact congrArg ENNReal.ofReal (by ring)
+
+/-- Integrated inner majorant, with the fixed logarithm envelope
+charged to log(1/q) through q≤1/2. -/
+theorem innerEnvelope_integral (μ : Measure ℝ) {q lam : ℝ}
+    (hq : 0 < q) (hq1 : q ≤ 1/2) (hlam : 0 ≤ lam)
+    (hball : ∀ r : ℝ, 0 < r → μ (ball (0:ℝ) r) ≤ ENNReal.ofReal (lam*r))
+    (hmass : μ Set.univ ≤ ENNReal.ofReal (2*Real.pi)) :
+    (∫⁻ b, innerEnvelope q b ∂μ) ≤
+      ENNReal.ofReal ((6*Real.pi+4*lam*Real.pi/Real.log 2)*Real.log (1/q)) := by
+  have h2 : 2 ≤ 1/q := (le_div_iff₀ hq).2 (by linarith)
+  have hlog : Real.log 2 ≤ Real.log (1/q) :=
+    Real.log_le_log (by norm_num) h2
+  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hcost : 0 ≤ Real.log (1/q) := hlog2.le.trans hlog
+  have hJ := logEnvelope_lintegral_le μ (0:ℝ) Real.pi_pos hlam hball
+  unfold innerEnvelope
+  rw [lintegral_add_left measurable_const,lintegral_const]
+  calc
+    _ ≤ ENNReal.ofReal (3*Real.log (1/q))*ENNReal.ofReal (2*Real.pi) +
+        ENNReal.ofReal (4*lam*Real.pi) := by gcongr
+    _ = ENNReal.ofReal (3*Real.log (1/q)*(2*Real.pi)+4*lam*Real.pi) := by
+      rw [← ENNReal.ofReal_mul (by positivity),
+        ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    _ ≤ _ := by
+      apply ENNReal.ofReal_le_ofReal
+      have hr : 1 ≤ Real.log (1/q)/Real.log 2 :=
+        (le_div_iff₀ hlog2).2 (by simpa using hlog)
+      have hb := mul_le_mul_of_nonneg_left hr (show 0 ≤ 4*lam*Real.pi by positivity)
+      calc
+        _ ≤ 3*Real.log (1/q)*(2*Real.pi)+
+            (4*lam*Real.pi)*(Real.log (1/q)/Real.log 2) := by linarith
+        _ = _ := by ring
+
 end Erdos514.HallSingularScale
 
 #print axioms Erdos514.HallSingularScale.outer_log_near
@@ -110,3 +189,7 @@ end Erdos514.HallSingularScale
 #print axioms Erdos514.HallSingularScale.outer_log_le_envelope
 #print axioms Erdos514.HallSingularScale.inner_constant_le_cost
 #print axioms Erdos514.HallSingularScale.inner_log_le_envelope
+
+#print axioms Erdos514.HallSingularScale.outerEnvelope_majorizes
+#print axioms Erdos514.HallSingularScale.outerEnvelope_integral
+#print axioms Erdos514.HallSingularScale.innerEnvelope_integral
