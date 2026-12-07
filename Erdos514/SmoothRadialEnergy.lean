@@ -1,0 +1,166 @@
+module
+
+public import Mathlib
+
+/-! Smooth potential and radial Cauchy--Schwarz for short ascent.
+The bounded potential replaces the first/last annulus crossing argument.
+See research/ShortAscentSmoothPotential.md (PR #60). The scalar variable
+s is the squared complex radius; all inequalities are nonsharp. -/
+
+@[expose] public section
+
+open Set MeasureTheory
+open scoped ENNReal
+
+namespace Erdos514.ShortAscent
+
+noncomputable def smoothPotential (K s : ℝ) : ℝ :=
+  (Real.log (1+s) - Real.log (1+s/K))/2
+
+noncomputable def smoothDensity (K s : ℝ) : ℝ :=
+  K / ((K+s)*Real.sqrt (1+s))
+
+/-- The scalar derivative of the bounded smooth potential. -/
+theorem hasDerivAt_smoothPotential {K s : ℝ} (hK : 0 < K) (hs : 0 ≤ s) :
+    HasDerivAt (smoothPotential K) ((K-1)/(2*(1+s)*(K+s))) s := by
+  have h1 : 0 < 1+s := by linarith
+  have h2 : 0 < 1+s/K := by positivity
+  have hA : HasDerivAt (fun t : ℝ => Real.log (1+t)) (1+s)⁻¹ s := by
+    convert (Real.hasDerivAt_log h1.ne').comp s
+      ((hasDerivAt_const s (1:ℝ)).add (hasDerivAt_id s)) using 1 <;> simp
+  have hB : HasDerivAt (fun t : ℝ => Real.log (1+t/K)) ((1+s/K)⁻¹/K) s := by
+    convert (Real.hasDerivAt_log h2.ne').comp s
+      ((hasDerivAt_const s (1:ℝ)).add ((hasDerivAt_id s).div_const K)) using 1 <;>
+      simp [div_eq_mul_inv]
+  have h := (hA.sub hB).div_const 2
+  convert h using 1
+  · rfl
+  · have h3 : K+s ≠ 0 := by positivity
+    field_simp
+    <;> ring
+
+/-- The derivative of the potential times the derivative factor
+2 sqrt(s) is bounded by the smooth density. This is the scalar
+chain-rule estimate after |d|z|²/dt| ≤ 2 |z| |z'|. -/
+theorem potential_derivative_density {K s : ℝ} (hK : 1 ≤ K) (hs : 0 ≤ s) :
+    2*Real.sqrt s*((K-1)/(2*(1+s)*(K+s))) ≤ smoothDensity K s := by
+  have hKp : 0 < K := by linarith
+  have h1 : 0 < 1+s := by positivity
+  have h2 : 0 < K+s := by positivity
+  have h3 : 0 < Real.sqrt (1+s) := Real.sqrt_pos.2 h1
+  have hroot : Real.sqrt s ≤ Real.sqrt (1+s) := Real.sqrt_le_sqrt (by linarith)
+  have hprod : (K-1)*Real.sqrt s ≤ K*Real.sqrt (1+s) :=
+    (mul_le_mul_of_nonneg_left hroot (by linarith)).trans
+      (mul_le_mul_of_nonneg_right (by linarith) h3.le)
+  unfold smoothDensity
+  have he : 2*Real.sqrt s*((K-1)/(2*(1+s)*(K+s))) =
+      ((K-1)*Real.sqrt s)/((1+s)*(K+s)) := by
+    field_simp
+    <;> ring
+  rw [he, div_le_div_iff₀ (mul_pos h1 h2) (mul_pos h2 h3)]
+  have hsq := Real.sq_sqrt h1.le
+  have hh := mul_le_mul_of_nonneg_right hprod (Real.sqrt_nonneg (1+s))
+  have hh' : (K-1)*Real.sqrt s*Real.sqrt (1+s) ≤ K*(1+s) := by
+    nlinarith [hh, hsq]
+  nlinarith [mul_le_mul_of_nonneg_right hh' h2.le]
+
+/-- On the radius-sqrt(K) disk, the smooth density is uniformly
+bounded below. This turns one weighted radial length bound into an
+ordinary length bound without a second exceptional set. -/
+theorem density_lower_on_disk {K s : ℝ} (hK : 0 < K) (hs : 0 ≤ s)
+    (hsk : s ≤ K) :
+    1/(2*Real.sqrt (1+K)) ≤ smoothDensity K s := by
+  have h1 : 0 < Real.sqrt (1+s) := Real.sqrt_pos.2 (by linarith)
+  have h2 : 0 < Real.sqrt (1+K) := Real.sqrt_pos.2 (by linarith)
+  have h3 : 0 < K+s := by linarith
+  unfold smoothDensity
+  apply (div_le_div_iff₀ (by positivity) (mul_pos h3 h1)).2
+  have hsqrt := Real.sqrt_le_sqrt (show 1+s ≤ 1+K by linarith)
+  calc
+    1*((K+s)*Real.sqrt (1+s)) = (K+s)*Real.sqrt (1+s) := one_mul _
+    _ ≤ (2*K)*Real.sqrt (1+K) :=
+      mul_le_mul (by linarith) hsqrt h1.le (by positivity)
+    _ = K*(2*Real.sqrt (1+K)) := by ring
+
+/-- Square-density estimates for the two radial parts of its area
+integral. They give integrable global majorants. -/
+theorem density_sq_inner {K s : ℝ} (hK : 0 < K) (hs : 0 ≤ s) :
+    smoothDensity K s ^ 2 ≤ 1/(1+s) := by
+  have h1 : 0 < 1+s := by positivity
+  have h2 : 0 < K+s := by positivity
+  unfold smoothDensity
+  rw [div_pow, mul_pow, Real.sq_sqrt h1.le]
+  apply (div_le_div_iff₀ (by positivity) h1).2
+  have hsq : K^2 ≤ (K+s)^2 := pow_le_pow_left₀ hK.le (by linarith) 2
+  nlinarith [mul_le_mul_of_nonneg_right hsq h1.le]
+
+theorem density_sq_outer {K s : ℝ} (hK : 0 < K) (hs : 0 < s) :
+    smoothDensity K s ^ 2 ≤ K^2/s^3 := by
+  have h1 : 0 < 1+s := by positivity
+  have h2 : 0 < K+s := by positivity
+  unfold smoothDensity
+  rw [div_pow, mul_pow, Real.sq_sqrt h1.le]
+  apply (div_le_div_iff₀ (by positivity) (by positivity)).2
+  have hsq : s^2 ≤ (K+s)^2 := pow_le_pow_left₀ hs.le (by linarith) 2
+  have hden : s^3 ≤ (K+s)^2*(1+s) := by
+    calc
+      s^3 = s^2*s := by ring
+      _ ≤ (K+s)^2*(1+s) :=
+        mul_le_mul hsq (by linarith) hs.le (sq_nonneg _)
+  nlinarith [mul_le_mul_of_nonneg_left hden (sq_nonneg K)]
+
+/-- Crossing from an image of squared radius at most 4 to squared
+radius at least K increases the potential by at least log(K)/4
+once K is large enough. No first or last hitting time is needed. -/
+theorem smoothPotential_gain {K s t : ℝ} (hK : 1 ≤ K)
+    (hs : 0 ≤ s) (hs4 : s ≤ 4) (ht : K ≤ t)
+    (hlarge : 2*Real.log 10 ≤ Real.log K) :
+    Real.log K/4 ≤ smoothPotential K t - smoothPotential K s := by
+  have hKp : 0 < K := by linarith
+  have ht0 : 0 ≤ t := by linarith
+  have hupper : smoothPotential K s ≤ Real.log 5/2 := by
+    unfold smoothPotential
+    have ha := Real.log_le_log (show 0<1+s by positivity)
+      (show 1+s ≤ 5 by linarith)
+    have hb := Real.log_nonneg (show 1 ≤ 1+s/K by
+      have := div_nonneg hs hKp.le
+      linarith)
+    linarith
+  have hratio : K/2 ≤ (1+t)/(1+t/K) := by
+    apply (le_div_iff₀ (by positivity)).2
+    have he : K/2*(1+t/K) = (K+t)/2 := by
+      field_simp
+      <;> ring
+    rw [he]
+    linarith
+  have hlog := Real.log_le_log (show 0<K/2 by positivity) hratio
+  rw [Real.log_div hKp.ne' (by norm_num : (2:ℝ) ≠ 0),
+    Real.log_div (by positivity : 1+t ≠ 0) (by positivity : 1+t/K ≠ 0)] at hlog
+  have hl : smoothPotential K t ≥ (Real.log K-Real.log 2)/2 := by
+    unfold smoothPotential
+    linarith
+  have hten : Real.log 10 = Real.log 2 + Real.log 5 := by
+    rw [show (10:ℝ) = 2*5 by norm_num, Real.log_mul (by norm_num) (by norm_num)]
+  linarith
+
+/-- Cauchy--Schwarz in a form allowing infinite nonnegative integrals.
+It applies to radial speed with no integrability hypothesis. -/
+theorem lintegral_sq_le_mass_mul_energy {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) (v : X → ℝ≥0∞) (hv : AEMeasurable v μ) :
+    (∫⁻ x, v x ∂μ)^2 ≤ μ univ * (∫⁻ x, (v x)^2 ∂μ) := by
+  have h := ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two
+    hv (aemeasurable_const : AEMeasurable (fun _ : X => (1:ℝ≥0∞)) μ)
+  simp only [Pi.mul_apply, mul_one, ENNReal.rpow_two, one_pow, lintegral_const,
+    one_mul] at h
+  have hpow : ∀ a : ℝ≥0∞, (a^(1/2:ℝ))^2 = a := by
+    intro a
+    rw [← ENNReal.rpow_two, ← ENNReal.rpow_mul]
+    norm_num
+  calc
+    (∫⁻ x, v x ∂μ)^2 ≤
+        (((∫⁻ x, v x^2 ∂μ)^(1/2:ℝ)) * (μ univ)^(1/2:ℝ))^2 := by
+      gcongr
+    _ = μ univ * (∫⁻ x, v x^2 ∂μ) := by
+      rw [mul_pow, hpow, hpow, mul_comm]
+
+end Erdos514.ShortAscent
