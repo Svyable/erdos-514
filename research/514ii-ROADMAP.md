@@ -56,11 +56,11 @@ annular-area argument; its endpoint is on ∂D where ‖f‖ = e^t.
 | **L12 remove truncation** | `HallFiniteDisk.disk_hall` (open disk, no boundary hypothesis) | **this branch** | L1, L11, `HallTruncation` (main) |
 | **L13 good ray** | `HallFiniteDisk.exists_hall_good_ray` | **this branch** | L12 |
 | L14a Riemann map | `ImportedRiemannMapping.exists_disk_biholomorphism` (needs `IsSimplyConnected U`) | main | – |
-| L14b ray length by area / Koebe-free | #54 (Lean errors), #61, #69 (pieces), #36/#37/#60 (notes) | partial, CI pending | L14a |
+| L14b `UnivalentRadialLength` (univalent F omitting z: every angular set of mass π has a ray of variation ≤ C·|z−F 0|) | pieces: #54 (builds at a786d97), #61, #63, #69; written proof research/AreaOnlyCentralNormalization.md (#69) | **missing as a Lean theorem**; f-free | – |
 | L14c bounded variation from speed | #63 | PR, CI pending | – |
-| L14d endpoint on ∂D, exact level | #62 | PR, CI pending | L14a |
+| L14d endpoint on ∂D, exact level | #62 `finiteAscent_of_good_ray` | PR #62 had 3 elaboration errors; repaired on `proof/short-ascent-lead` | L14a |
 | L14e normalized length → FiniteAscent | #67 | PR **stacked on #44 (Lean 4.37)**, not on main toolchain | L14b–d |
-| L14 assembly → `UniformShortAscent` | – | **missing** | L13, L14a–e, L15 |
+| L14 assembly → `UniformShortAscent` | `ShortAscent.uniformShortAscent_of : SublevelSimplyConnected → UnivalentRadialLength → UniformShortAscent`, and `erdos514_ii_of` (full 514(ii) statement) | **`proof/short-ascent-lead`**, local build OK, standard axioms | L13, L14a, L14d (#62, repaired), L15, L14b |
 | **L15 sublevel component simply connected** | `IsSimplyConnected D` for a component of {‖f‖<B} | **missing; nobody has started** | planar topology |
 | global assembly | `time_power_escape_of_short_ascent`, `length_variant_of_time_power` | main | L14 |
 
@@ -110,3 +110,16 @@ principle. Both need new planar-topology Lean. Until then
 Secondary risk: #66/#67 are stacked on #44 (Lean 4.37, breaks three
 Comparator checks); their content must be re-based on v4.35.0-rc2 before it
 can feed main.
+
+## Update (proof/short-ascent-lead)
+
+514(ii) in Lean now reduces, with standard axioms only, to exactly two
+explicit propositions (`Erdos514/ShortAscentAssembly.lean`):
+
+1. `SublevelSimplyConnected` (L15, planar topology);
+2. `UnivalentRadialLength` (L14b, classical univalent-function estimate,
+   independent of f; area-only proof plan in #69).
+
+Hall (L11–L13), the Riemann map, the boundary endpoint and the global
+reductions are all used as proved Lean theorems. Parameters: b = 1 + π/(2 C_H),
+L = t − s/2, Hall bad mass ≤ π, length constant C = C(π).
