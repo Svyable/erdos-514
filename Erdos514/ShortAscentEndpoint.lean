@@ -1,7 +1,7 @@
 module
 
 public import Mathlib
-public import Erdos514.ArcTimeReparam
+public import Erdos514.LocalToGlobalAscent
 public import Erdos514.ImportedRiemannMapping
 
 /-! Close a finite-length conformal ray at its actual finite boundary
@@ -41,9 +41,9 @@ theorem close_finite_arc {p : ℝ → ℂ}
       ContinuousOn q (Icc 0 1) ∧
       eVariationOn q (Icc 0 1) = eVariationOn p (Ico 0 1) ∧
       Tendsto p (𝓝[<] (1:ℝ)) (𝓝 (q 1)) := by
-  have hset : Ico (0:ℝ) 1 ∩ Iio 1 = Ico 0 1 := by ext t; simp; grind
+  have hset : Ico (0:ℝ) 1 ∩ Iio 1 = Ico 0 1 := by ext t; simp <;> grind
   have hnh : 𝓝[Ico (0:ℝ) 1] 1 = 𝓝[<] (1:ℝ) := by
-    rw [show Ico (0:ℝ) 1 = Iio 1 ∩ Ici 0 by ext t; simp; tauto]
+    rw [show Ico (0:ℝ) 1 = Iio 1 ∩ Ici 0 by ext t; simp <;> tauto]
     exact nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds
       (Ici_mem_nhds (by norm_num : (0:ℝ)<1)))
   obtain ⟨w,hw⟩ := hf.exists_tendsto_left 1
@@ -59,7 +59,7 @@ theorem close_finite_arc {p : ℝ → ℂ}
     exact hw.congr' hevent
   have hleft : ContinuousWithinAt q (Iic 1) 1 := by
     apply (continuousWithinAt_sdiff_self (s := Iic (1:ℝ)) (x := 1)).1
-    rw [show Iic (1:ℝ) \ {1} = Iio 1 by ext t; simp; grind]
+    rw [show Iic (1:ℝ) \ {1} = Iio 1 by ext t; simp <;> grind]
     exact hlim
   have hcont : ContinuousOn q (Icc 0 1) := by
     intro t ht
@@ -74,7 +74,7 @@ theorem close_finite_arc {p : ℝ → ℂ}
         exact propext ⟨fun h => ⟨h.1,hx⟩,fun h => ⟨h.1,h.2.le⟩⟩
       exact ((hct.congr heq (heq ht')).congr_set hloc.symm)
   refine ⟨q,heq,hcont,?_,by rw [hq1]; exact hw⟩
-  rw [← eVariationOn_Ico_eq_Icc_of_continuousWithinAt hleft]
+  rw [← eVariationOn.eVariationOn_Ico_eq_Icc_of_continuousWithinAt hleft]
   exact eVariationOn.congr heq
 
 noncomputable def conformalRay (e : OpenPartialHomeomorph ℂ ℂ) (u : ℂ)
