@@ -1,4 +1,6 @@
 import Erdos514.ImportedRiemannMapping
 
-#print axioms OAI.StrictHotSpots.Riemann.exists_disk_biholomorphism
-#print axioms OAI.StrictHotSpots.Riemann.exists_normalized_bijective
+#print axioms TauCeti.riemannMapping
+#print axioms TauCeti.exists_bijOn_ball_differentiableOn_invFunOn
+#print axioms Erdos514.exists_pointed_riemann_map
+#print axioms Erdos514.exists_pointed_disk_map
