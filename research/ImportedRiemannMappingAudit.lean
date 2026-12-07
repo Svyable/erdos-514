@@ -1,5 +1,6 @@
 import Erdos514.ShortAscentArc
 import Erdos514.ShortAscentOuterSpeed
+import Erdos514.ShortAscentOmittedPoint
 
 #print axioms TauCeti.riemannMapping
 #print axioms TauCeti.exists_bijOn_ball_differentiableOn_invFunOn
@@ -24,3 +25,6 @@ import Erdos514.ShortAscentOuterSpeed
 #print axioms Erdos514.ShortAscent.outer_speed_sq_le_energy
 #print axioms Erdos514.ShortAscent.outer_weighted_speed_sq_integral_le
 #print axioms Erdos514.ShortAscent.outer_disk_speed_sq_integral_le
+
+#print axioms Erdos514.ShortAscent.exists_circle_image_mem_segment
+#print axioms Erdos514.ShortAscent.exists_circle_image_near_omitted
