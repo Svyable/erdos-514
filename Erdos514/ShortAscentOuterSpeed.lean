@@ -43,7 +43,7 @@ theorem outer_speed_sq_le_energy (v : ℝ → ℝ≥0∞) :
     _ ≤ ∫⁻ r in Ioo (1/2 : ℝ) 1, ENNReal.ofReal r * v r ^ 2 := by
       apply setLIntegral_mono' measurableSet_Ioo
       intro r hr
-      exact mul_le_mul_right' (ENNReal.ofReal_le_ofReal hr.1.le) _
+      gcongr <;> exact hr.1.le
 
 /-- Weighted radial speeds satisfy a global squared-length budget,
 even for unbounded conformal images. The right side involves only
@@ -121,19 +121,21 @@ theorem cutoff_speed_sq_le_energy {a : ℝ} (ha : 0 < a) (ha1 : a < 1)
   calc
     ENNReal.ofReal a * (∫⁻ r in Ioo a 1, v r) ^ 2 ≤
         ENNReal.ofReal a * (ENNReal.ofReal (1-a) * ∫⁻ r in Ioo a 1, v r ^ 2) :=
-      mul_le_mul_left' hsq _
+      by gcongr
     _ ≤ ENNReal.ofReal a * ∫⁻ r in Ioo a 1, v r ^ 2 := by
-      apply mul_le_mul_left'
-      calc
-        ENNReal.ofReal (1-a) * (∫⁻ r in Ioo a 1, v r ^ 2) ≤
-            1 * (∫⁻ r in Ioo a 1, v r ^ 2) := mul_le_mul_right' hvolLe _
-        _ = _ := one_mul _
+      have hinner : ENNReal.ofReal (1-a) * (∫⁻ r in Ioo a 1, v r ^ 2) ≤
+          ∫⁻ r in Ioo a 1, v r ^ 2 := by
+        calc
+          ENNReal.ofReal (1-a) * (∫⁻ r in Ioo a 1, v r ^ 2) ≤
+              1 * (∫⁻ r in Ioo a 1, v r ^ 2) := by gcongr
+          _ = _ := one_mul _
+      gcongr
     _ = ∫⁻ r in Ioo a 1, ENNReal.ofReal a * v r ^ 2 := by
       rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     _ ≤ ∫⁻ r in Ioo a 1, ENNReal.ofReal r * v r ^ 2 := by
       apply setLIntegral_mono' measurableSet_Ioo
       intro r hr
-      exact mul_le_mul_right' (ENNReal.ofReal_le_ofReal hr.1.le) _
+      gcongr <;> exact hr.1.le
 
 /-- The weighted angular budget with an arbitrary fixed inner cutoff. -/
 theorem cutoff_weighted_speed_sq_integral_le {F : ℂ → ℂ}

@@ -69,7 +69,9 @@ theorem radial_limit_mem_frontier {F : ℂ → ℂ} {U : Set ℂ}
   obtain ⟨z, hz, hzL⟩ := hb.surjOn hLU
   have hGL : G L ∈ ball (0 : ℂ) 1 := by
     rw [← hzL]
-    exact (hb.injOn.leftInvOn_invFunOn hz).symm ▸ hz
+    change Function.invFunOn F (ball 0 1) (F z) ∈ ball 0 1
+    rw [hb.injOn.leftInvOn_invFunOn hz]
+    exact hz
   rw [hEq] at hGL
   have hsphere : circleMap (0 : ℂ) 1 θ ∈ sphere 0 1 :=
     circleMap_mem_sphere 0 zero_le_one θ
