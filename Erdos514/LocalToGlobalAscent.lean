@@ -8,7 +8,8 @@ the still unproved analytic existence of the short ascent arcs. -/
 
 @[expose] public section
 
-open Filter Set
+open Filter Set Polynomial
+attribute [local instance] Polynomial.algebraPi
 open scoped Topology ENNReal
 
 namespace Erdos514.ArcTime
@@ -139,7 +140,8 @@ theorem time_power_of_finite_ascents {f : ℂ → ℂ}
     change L n ≤ C*(‖a n‖+R n) at hlen'
     have hbound : L n ≤ C*(T n+R n) :=
       hlen'.trans (mul_le_mul_of_nonneg_left (by dsimp [T,A]; linarith [hnorm n]) hC)
-    dsimp [T] at *
+    change S (n+1)+A ≤ (1+C)*(S n+A)+C*R n
+    change L n ≤ C*(S n+A+R n) at hbound
     rw [hSstep]
     linarith
   have hT := squareLevel_recurrence_subexp N (A := 1+C) (C := C)
@@ -178,8 +180,94 @@ theorem time_power_of_finite_ascents {f : ℂ → ℂ}
     have h := (p n).lower u hu
     change (p n).path u = σ n t at he
     rw [he] at h
-    convert h using 2 <;> ring
+    simpa only [show (1/2:ℝ)*squareLevel N n = squareLevel N n/2 by ring] using h
   exact assemble_time_power hS0 hSm hSa (fun n => (squareLevel_pos N n).le)
     (by norm_num : (0:ℝ)<1/2) hclock σ hj hl hvalue
+
+/-- A positive radius has an actual maximum-modulus point; no
+selection from a merely approximate supremum is necessary. -/
+theorem exists_maxModulus_point {f : ℂ → ℂ} (hf : Continuous f)
+    {r : ℝ} (hr : 0 < r) :
+    ∃ z : ℂ, ‖z‖ = r ∧ maxModulus f r ≤ ‖f z‖ := by
+  have hne : (Metric.sphere (0 : ℂ) r).Nonempty := by
+    refine ⟨(r : ℂ), ?_⟩
+    simp [Metric.mem_sphere, dist_zero_right, Complex.norm_real, abs_of_nonneg hr.le]
+  obtain ⟨z, hz, hmax⟩ := (isCompact_sphere (0 : ℂ) r).exists_isMaxOn hne
+    hf.norm.continuousOn
+  have hz' : ‖z‖ = r := by simpa [Metric.mem_sphere, dist_zero_right] using hz
+  refine ⟨z, hz', ?_⟩
+  haveI : Nonempty {w : ℂ // ‖w‖ = r} := ⟨⟨z, hz'⟩⟩
+  unfold maxModulus
+  apply ciSup_le
+  intro w
+  exact hmax (by simpa [Metric.mem_sphere, dist_zero_right] using w.property)
+
+/-- Once the analytic short-ascent lemma is proved, the exact global
+time-power escape existence follows, with no further existence
+hypotheses. This theorem chooses a single recursive chain of arcs,
+not a different path for each exponent. -/
+theorem time_power_escape_of_short_ascent (h : UniformShortAscent) :
+    PathLength.TimePowerEscapeExistence := by
+  classical
+  intro f hf ht
+  obtain ⟨b, C, hb, hC, hshort⟩ := h
+  obtain ⟨N₀, hN₀⟩ := squareLevel_step hb
+  obtain ⟨k, hk⟩ := eventually_atTop.1
+    ((Real.tendsto_exp_atTop.comp (squareLevel_tendsto N₀)).eventually_ge_atTop ‖f 0‖)
+  let N := N₀+k
+  have hshift (n : ℕ) : squareLevel N n = squareLevel N₀ (n+k) := by
+    simp only [squareLevel, N, Nat.cast_add]
+    ring
+  have hlevel (n : ℕ) : squareLevel N (n+1) ≤ b*squareLevel N n := by
+    rw [hshift, hshift, show n+1+k = n+k+1 by omega]
+    exact hN₀ (n+k)
+  have hstart : ‖f 0‖ ≤ Real.exp (squareLevel N 0) := by
+    rw [hshift, zero_add]
+    exact hk k le_rfl
+  obtain ⟨R, hR, hRscale⟩ := exists_square_radii hf ht N hlevel
+  have hpts : ∀ n : ℕ, ∃ z : ℂ, ‖z‖ = R n ∧
+      Real.exp (squareLevel N (n+1)) ≤ ‖f z‖ := by
+    intro n
+    obtain ⟨z, hz, hm⟩ := exists_maxModulus_point hf.continuous
+      (zero_lt_one.trans_le (hR n).1)
+    exact ⟨z, hz, (hR n).2.trans hm⟩
+  choose z hz hzf using hpts
+  have hinit : ∃ a : ℂ, ‖f a‖ = Real.exp (squareLevel N 0) := by
+    have hconn : IsPreconnected ((fun w : ℂ => ‖f w‖) '' (univ : Set ℂ)) :=
+      isPreconnected_univ.image _ hf.continuous.norm.continuousOn
+    have hupper : Real.exp (squareLevel N 0) ≤ ‖f (z 0)‖ :=
+      (Real.exp_le_exp.mpr (squareLevel_mono N (Nat.zero_le 1))).trans (hzf 0)
+    obtain ⟨a, -, ha⟩ := hconn.Icc_subset
+      (Set.mem_image_of_mem (fun w : ℂ => ‖f w‖) (Set.mem_univ 0))
+      (Set.mem_image_of_mem (fun w : ℂ => ‖f w‖) (Set.mem_univ (z 0)))
+      ⟨hstart, hupper⟩
+    exact ⟨a, ha⟩
+  obtain ⟨a₀, ha₀⟩ := hinit
+  let E (n : ℕ) := {a : ℂ // ‖f a‖ = Real.exp (squareLevel N n)}
+  have hstrict (n : ℕ) : squareLevel N n < squareLevel N (n+1) := by
+    unfold squareLevel
+    push_cast
+    have hn : 0 ≤ (n : ℝ) := by positivity
+    have hN : 0 ≤ (N : ℝ) := by positivity
+    nlinarith
+  have hex (n : ℕ) (a : E n) :
+      ∃ p : FiniteAscent f a.val (squareLevel N n) (squareLevel N (n+1)),
+        variationClock p.path 1 ≤ C*(‖a.val‖+R n) := by
+    obtain ⟨p, hp⟩ := hshort f hf a.val (z n) (squareLevel N n)
+      (squareLevel N (n+1)) (squareLevel_pos N n) (hstrict n) (hlevel n)
+      a.property (hzf n)
+    exact ⟨p, by simpa only [hz n] using hp⟩
+  let P (n : ℕ) (a : E n) := Classical.choose (hex n a)
+  let A : ∀ n, E n :=
+    Nat.rec ⟨a₀, ha₀⟩ (fun n a => ⟨(P n a).path 1, (P n a).finish⟩)
+  let a : ℕ → ℂ := fun n => (A n).val
+  let p (n : ℕ) : FiniteAscent f (a n) (squareLevel N n) (squareLevel N (n+1)) :=
+    P n (A n)
+  have ha : ∀ n, ‖f (a n)‖ = Real.exp (squareLevel N n) := fun n => (A n).property
+  have hjoin : ∀ n, (p n).path 1 = a (n+1) := fun n => rfl
+  have hlen : ∀ n, variationClock (p n).path 1 ≤ C*(‖a n‖+R n) :=
+    fun n => Classical.choose_spec (hex n (A n))
+  exact time_power_of_finite_ascents hf.continuous hb hC hlevel a ha p hjoin R
+    (fun n => zero_le_one.trans (hR n).1) hRscale hlen
 
 end Erdos514.ArcTime
