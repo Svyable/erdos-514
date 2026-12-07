@@ -257,6 +257,46 @@ theorem zero_gap_null (φ : ℝ) :
         volume ({φ+2*Real.pi} : Set ℝ) := add_le_add_left (measure_union_le _ _) _
     _ = 0 := by simp
 
+/-- Choose a canonical representative of the complex argument in
+the same period used by the angular measure. -/
+noncomputable def phase (a : ℂ) : ℝ :=
+  if 0 ≤ a.arg then a.arg else a.arg+2*Real.pi
+
+theorem phase_bounds (a : ℂ) : phase a ∈ Icc 0 (2*Real.pi) := by
+  unfold phase
+  have h1 := Complex.arg_le_pi a
+  have h2 := Complex.neg_pi_lt_arg a
+  have hp := Real.pi_pos
+  split <;> constructor <;> linarith
+
+theorem polarPoint_phase (a : ℂ) : polarPoint ‖a‖ (phase a) = a := by
+  have hc : Real.cos (phase a) = Real.cos a.arg := by
+    unfold phase
+    split
+    · rfl
+    · exact Real.cos_add_two_pi _
+  have hs : Real.sin (phase a) = Real.sin a.arg := by
+    unfold phase
+    split
+    · rfl
+    · exact Real.sin_add_two_pi _
+  apply Complex.ext
+  · change ‖a‖*Real.cos (phase a) = a.re
+    rw [hc,Complex.norm_mul_cos_arg]
+  · change ‖a‖*Real.sin (phase a) = a.im
+    rw [hs,Complex.norm_mul_sin_arg]
+
+/-- Match the exact radial parametrization already used by HallTruncation. -/
+theorem polarPoint_eq_exp (r θ : ℝ) :
+    polarPoint r θ = (r:ℂ)*Complex.exp ((θ:ℂ)*Complex.I) := by
+  apply Complex.ext
+  · simp [polarPoint,Complex.mul_re,Complex.exp_ofReal_mul_I_re]
+  · simp [polarPoint,Complex.mul_im,Complex.exp_ofReal_mul_I_im]
+
+theorem angularGap_symm (θ φ : ℝ) : angularGap θ φ = angularGap φ θ := by
+  unfold angularGap
+  rw [abs_sub_comm θ φ]
+
 end Erdos514.HallZeroBudget
 
 #print axioms Erdos514.HallZeroBudget.budgetConstant_nonneg
@@ -271,3 +311,8 @@ end Erdos514.HallZeroBudget
 #print axioms Erdos514.HallZeroBudget.polar_poisson_bound
 #print axioms Erdos514.HallZeroBudget.zero_gap_subset
 #print axioms Erdos514.HallZeroBudget.zero_gap_null
+
+#print axioms Erdos514.HallZeroBudget.phase_bounds
+#print axioms Erdos514.HallZeroBudget.polarPoint_phase
+#print axioms Erdos514.HallZeroBudget.polarPoint_eq_exp
+#print axioms Erdos514.HallZeroBudget.angularGap_symm
