@@ -27,6 +27,40 @@ jobs:
           python3 scripts/export-514ii-publication.py --ref HEAD --output "$RUNNER_TEMP/514ii-repro"
           diff -r "$GITHUB_WORKSPACE/publication-stage/contained" "$RUNNER_TEMP/514ii-repro"
           rm -rf "$RUNNER_TEMP/514ii-repro"
+      - name: Freeze a reproducible SHA-1 candidate before Lean compilation
+        run: |
+          set -euo pipefail
+          source_commit=$(git rev-parse HEAD)
+          source_date=$(git show -s --format=%cI HEAD)
+          stage="$GITHUB_WORKSPACE/publication-stage/contained"
+          out="$RUNNER_TEMP/514ii-frozen-candidate"
+          mkdir "$out"
+          git -C "$stage" init --object-format=sha1 --initial-branch=publication
+          git -C "$stage" -c core.autocrlf=false add --all
+          GIT_AUTHOR_NAME="Erdos514 publication export" \
+          GIT_AUTHOR_EMAIL="publication@users.noreply.github.com" \
+          GIT_AUTHOR_DATE="$source_date" \
+          GIT_COMMITTER_NAME="Erdos514 publication export" \
+          GIT_COMMITTER_EMAIL="publication@users.noreply.github.com" \
+          GIT_COMMITTER_DATE="$source_date" \
+            git -C "$stage" -c commit.gpgsign=false commit --no-verify -m "Contained 514(ii) candidate from $source_commit"
+          sha=$(git -C "$stage" rev-parse HEAD)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          git -C "$stage" bundle create "$out/514ii-publication.bundle" publication
+          git -C "$stage" bundle verify "$out/514ii-publication.bundle"
+          git -C "$stage" archive --format=tar.gz --output="$out/514ii-publication.tar.gz" HEAD
+          git clone --quiet --branch publication "$out/514ii-publication.bundle" "$RUNNER_TEMP/514ii-frozen-replay"
+          test "$(git -C "$RUNNER_TEMP/514ii-frozen-replay" rev-parse HEAD)" = "$sha"
+          rm -rf "$RUNNER_TEMP/514ii-frozen-replay"
+          printf '%s\n' "$sha" > "$out/commit.txt"
+          printf '%s\n' "$source_commit" > "$out/source-commit.txt"
+          (cd "$out" && sha256sum 514ii-publication.bundle 514ii-publication.tar.gz > SHA256SUMS)
+          printf 'Frozen candidate (not yet certified): %s\n' "$sha" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 514ii-frozen-candidate
+          path: ${{ runner.temp }}/514ii-frozen-candidate/
+          if-no-files-found: error
       # Fetch Mathlib and its cache directly into the contained project.
       # Do not set up Lake in the original package and then discard its cache.
       - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
@@ -53,7 +87,9 @@ jobs:
       - name: Preserve exact Lean-verified candidate source
         run: |
           cd "$GITHUB_WORKSPACE/publication-stage/contained"
-          tar --exclude='./.lake' -czf "$RUNNER_TEMP/514ii-publication.tar.gz" .
+          git diff --exit-code HEAD -- .
+          test -z "$(git ls-files --others --exclude-standard)"
+          git archive --format=tar.gz --output="$RUNNER_TEMP/514ii-publication.tar.gz" HEAD
       - uses: actions/upload-artifact@v4
         with:
           name: 514ii-contained-candidate
@@ -82,6 +118,8 @@ jobs:
           pathlib.Path("comparator-ci.json").write_text(json.dumps(cfg, indent=2)+"\n")
           PY
           lake comparator --config comparator-ci.json | tee "$RUNNER_TEMP/length-replay.txt"
+          git diff --exit-code HEAD -- .
+          printf 'Independent replay passed on frozen candidate: %s\n' "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
