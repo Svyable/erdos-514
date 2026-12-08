@@ -17,19 +17,24 @@ comparison functions from which a comparison can be selected for
 each transcendental entire function $f$ and realized along a continuous
 path escaping to infinity, with the quotient of $|f|$ by that comparison
 of its maximum modulus tending to infinity. The minimum is exactly
-the dominating number $\mathfrak d$ of the continuum. More strongly,
+the dominating number $\mathfrak d$ of the continuum. Requiring only
+intermittent success along a path on which $|f|\to\infty$ changes
+the minimum to $\mathfrak b$. The two corresponding minima for
+families of functions that defeat every comparison are $\mathfrak b$
+and $\mathfrak d$, respectively, for sustained and intermittent success.
+More strongly,
 one entire function defeats every member of any family of cardinality
 less than $\mathfrak d$, as well as every positive power comparison,
 with lower limit zero on every escaping path. The upper bound uses
 the classical path theorem attributed to Boas; the lower bound uses
 a discrete radial envelope proved by localized Laplace integrals.
 The negative fixed-comparison answer follows from Hayman's classical
-work and is not claimed as new. The cardinal classification and
-simultaneous obstruction have accompanying Lean 4 formalizations,
-with independent replay recorded at an immutable revision.
+work and is not claimed as new. All four thresholds are verified in Lean 4. The sustained comparison
+threshold and its simultaneous small-menu obstruction also have
+independent kernel replay at an immutable revision.
 \end{abstract}
 \noindent\textbf{Keywords:} entire functions, maximum modulus, asymptotic paths,
-dominating number, cardinal characteristics, formal verification.
+bounding number, dominating number, cardinal characteristics, formal verification.
 
 \section{Introduction}
 The maximum modulus describes what an entire function can achieve on a
@@ -300,6 +305,92 @@ is nonnegative and at most the quotient for the chosen exponent
 on the tail. This yields the asserted lower limit zero. \hfill$\square$
 
 
+\section{Intermittent growth and the two dual thresholds}
+\label{sec:dual}
+
+Call an escaping path \emph{admissible for $f$} when
+$|f(\gamma(t))|\to\infty$. Write $S(f,\Phi)$ if some escaping
+path has quotient $Q(t)=|f(\gamma(t))|/\Phi(M_f(|\gamma(t)|))$
+tending to $+\infty$, and $W(f,\Phi)$ if some admissible path
+has $Q$ unbounded on every tail. In $S$, admissibility is automatic
+since the denominator tends to $+\infty$. Let $\mathfrak b$ be the
+least size of a family in $\mathbb N^{\mathbb N}$ with no common
+eventual upper bound.
+
+\begin{theorem}[Four growth-comparison thresholds]\label{thm:four}
+For the two success relations, the following minima hold:
+\[
+\begin{array}{lcc}
+ & W \text{ (intermittent)} & S \text{ (sustained)}\\
+\text{Comparisons needed to handle every } f & \mathfrak b & \mathfrak d\\
+\text{Functions needed to defeat every } \Phi & \mathfrak d & \mathfrak b
+\end{array}
+\]
+In the first row the menu is fixed before $f$, and a member may be
+selected for each $f$. In the second row the family is fixed before
+$\Phi$, and a member may be selected for each $\Phi$. All functions
+are transcendental entire and all comparisons diverge.
+Moreover, if a comparison menu has size less than $\mathfrak b$,
+one $f$ forces $Q(t)\to0$ for every member on every admissible path.
+\end{theorem}
+
+\begin{proof}
+We use the radial envelope and step comparisons from the preceding
+proof. Two translations suffice.
+
+\emph{From sequences to comparisons.}
+For $h:\mathbb N\to\mathbb N$, put $\bar h(k)=\sum_{j\le k}h(j)$
+and use $P_{\bar h}$. Fix $f$ and an admissible path, and write
+$A(t)=|f(\gamma(t))|$ and $B(t)=M_f(|\gamma(t)|)$.
+Choose $t_n\ge n$ with $A(t_n)\ge n^2$ and integer $b_f(n)\ge B(t_n)$.
+If $h(n)>b_f(n)$ at arbitrarily large $n$, every $k\ge n$
+is excluded from the step maximum at $B(t_n)$, since
+$\bar h(k)\ge h(n)$. Thus $P_{\bar h}(B(t_n))\le n$ for such $n\ge1$,
+and $Q(t_n)\ge n$. An unbounded family of $h$ gives this for every $f$,
+proving the intermittent comparison upper bound.
+For sustained success, use the adaptive thresholds $a_f$ from the
+preceding proof. If $a_f\le^*h$, then $a_f\le^*\bar h$ and
+$S(f,P_{\bar h})$ holds.
+
+\emph{From sequences to functions.}
+For $g:\mathbb N\to\mathbb N$, choose an entire function $f_g$ from
+the radial envelope with $M_{f_g}(n)\ge g(n)$ and finite order
+along every admissible path. For $\Phi$ choose thresholds $a_\Phi(n)$
+so that $u\ge a_\Phi(n)$ implies
+$\Phi(u)\ge\exp((n+1)^{n+1})$.
+If $a_\Phi\le^*g$, put $r=|\gamma(t)|$ and $n=\lfloor r\rfloor$.
+Eventually the denominator is at least $\exp((n+1)^{n+1})$
+by monotonicity of $M_{f_g}$. The numerator is eventually at most
+$\exp(r^C)$ for some $C$ depending on the path. For $n$ large,
+with $x=n+1$, we have $r^C\le x^{x-1}$ and
+$x^x-x^{x-1}=(x-1)x^{x-1}\ge x-1$. Hence $0\le Q(t)\le e^{1-x}\to0$.
+The same $f_g$ works for every comparison bounded in this way.
+If instead $g(n)>a_\Phi(n)$ only at arbitrarily large $n$, use the
+crossings $r=n$ at those indices. The same quotient estimate on that
+subsequence excludes $S(f_g,\Phi)$.
+
+These translations give the remaining minima as follows.
+A menu of size below $\mathfrak b$ has a common eventual upper bound
+for its sequences $a_\Phi$, proving the stated obstruction.
+The sustained comparison minimum is Theorem~\ref{thm:cardinal}.
+On the function side, fewer than $\mathfrak b$ functions have
+a common eventual upper bound for their adaptive thresholds $a_f$,
+so one comparison succeeds for all of them in the sustained sense;
+an unbounded family of $g$ gives a matching resistant family $f_g$.
+Fewer than $\mathfrak d$ functions have a non-dominating family
+of codes $b_f$, so some $h$ is above each $b_f$ infinitely often
+and one $P_{\bar h}$ works for them all intermittently.
+Conversely, a dominating family of $g$ yields a family $f_g$ defeating
+every $\Phi$ even intermittently.
+\end{proof}
+
+The admissibility requirement in $W$ is essential. Without it, one
+comparison $\Phi(u)=\sqrt{\max(1,u)}$ suffices: choose a
+maximum-modulus point on each integer circle, and join successive
+points by paths in the intervening annuli. The quotient is unbounded
+on every tail along the chosen points, but the interpolated path need
+not have $|f|\to\infty$. In ZFC, $\mathfrak b\le\mathfrak d$; the theorem does not require strict inequality.
+
 \section{Consequences and classical antecedents}
 No singleton or countable family of divergent comparisons is universal.
 In contrast, if the comparison may depend on $f$ without restriction
@@ -308,9 +399,9 @@ the continuum hypothesis $\mathfrak u_{514}=\aleph_1=2^{\aleph_0}$;
 the equality with $\mathfrak d$ itself requires no extra
 set-theoretic hypothesis.
 
-Hayman's Theorem 2 is reported to construct arbitrarily rapid maximum
-modulus growth together with finite-order growth along every asymptotic
-path; the fixed-comparison obstruction follows by choosing a radial
+Hayman and Lingham describe Hayman's construction of arbitrarily
+rapid maximum-modulus growth with finite-order growth along every
+asymptotic path \cite[Problem~2.6]{haymanlingham}; the fixed-comparison obstruction follows by choosing a radial
 growth threshold for the prescribed comparison (see the revised
 Oriike note and discussion \cite{alternating}). We give a self-contained
 radial-envelope construction above, so the classification does not
@@ -364,6 +455,16 @@ lake env lean research/SmallMenuAudit.lean
 lake env lean research/CardinalPublicationAudit.lean
 bash scripts/verify-comparator.sh comparator-cardinal.json
 \end{verbatim}
+The four thresholds in Theorem~\ref{thm:four} are proved in
+\texttt{Erdos514.TukeyThreshold.four\_thresholds}, with the
+intermittent lower bound and the eventual-zero witness in
+\texttt{Erdos514.GrowthThreshold}. The pinned
+\href{https://github.com/Svyable/erdos-514/actions/runs/47951397842}{dual growth threshold audit}
+built both modules and reported the same three standard Lean axioms
+for the four-threshold theorem. This is Lean verification, not a
+claim that all four statements were independently replayed by Comparator
+or included in a Palomar submission.
+
 These are repository verification records, not a new local kernel run
 during manuscript preparation. Machine checking establishes the
 formal statements under their specified assumptions; it does not
