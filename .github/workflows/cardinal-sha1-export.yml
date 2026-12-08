@@ -1,0 +1,66 @@
+name: Deterministic cardinal SHA-1 export
+on:
+  push:
+    branches: [publication/cardinal-sha1-export]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SOURCE: fcb7a3fe15b88b03b2fc3d32cd69035e2d2b26e863b39b154cc3befd2e0c120a
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Export exact verified source twice
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse "$SOURCE^{commit}")" = "$SOURCE"
+          root="$RUNNER_TEMP/cardinal-export"
+          mkdir "$root"
+          a=$(bash scripts/export-palomar-sha1.sh "$SOURCE" "$root/first")
+          b=$(bash scripts/export-palomar-sha1.sh "$SOURCE" "$root/second")
+          test "$a" = "$b"
+          [[ "$a" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git -C "$root/first" rev-parse --show-object-format)" = sha1
+          test "$(git -C "$root/second" rev-parse --show-object-format)" = sha1
+          python3 - "$SOURCE" "$root/first" "$root/second" <<'PY'
+          import subprocess, sys, hashlib
+          from pathlib import Path
+          source, *exports = sys.argv[1:]
+          def inventory(repo, revision):
+              out = subprocess.check_output(['git','-C',repo,'ls-tree','-r','-z',revision])
+              result = {}
+              for entry in out.split(b'\0'):
+                  if not entry:
+                      continue
+                  meta, path = entry.split(b'\t', 1)
+                  mode, kind, oid = meta.split()
+                  assert kind == b'blob', (path, kind)
+                  data = subprocess.check_output(['git','-C',repo,'cat-file','blob',oid.decode()])
+                  result[path] = (mode, hashlib.sha256(data).hexdigest())
+              return result
+          expected = inventory('.', source)
+          assert len(expected) == 175, len(expected)
+          for repo in exports:
+              actual = inventory(repo, 'HEAD')
+              assert actual == expected, sorted(set(actual) ^ set(expected))
+          print(f'All {len(expected)} tracked files match both exports (path, mode, SHA-256 of contents).')
+          PY
+          mkdir "$root/artifacts"
+          git -C "$root/first" bundle create "$root/artifacts/cardinal-theorem-sha1.bundle" main
+          git -C "$root/second" bundle verify "$root/artifacts/cardinal-theorem-sha1.bundle"
+          git -C "$root/first" archive --format=tar.gz --output="$root/artifacts/cardinal-theorem-source.tar.gz" HEAD
+          printf 'source_sha256=%s\nexport_sha1=%s\nfiles=175\ncomparator=comparator-cardinal-registry.json\nmetadata=palomar/cardinal/formalization.yaml\n' "$SOURCE" "$a" | tee "$root/artifacts/receipt.txt"
+          cat "$root/artifacts/receipt.txt" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cardinal-theorem-sha1
+          path: ${{ runner.temp }}/cardinal-export/artifacts/
+          if-no-files-found: error
+          retention-days: 90
