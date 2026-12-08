@@ -58,3 +58,11 @@ Run `python3 research/l15_grid_parity.py`. The test enumerates all 2^16=65,536 c
 Mathematical negative control: on D=C* with g(z)=z, transport around the unit circle changes sign, and the grid fill cannot remain in D. The entire-function sublevel hypothesis is essential to the maximum-modulus step: f(z)=1/z on C* yields an exterior annulus-like sublevel and a hole.
 
 References for existing tools (current docs, not a verified pin): https://leanprover-community.github.io/mathlib4_docs/Mathlib/Topology/Homotopy/Lifting.html and https://leanprover-community.github.io/mathlib4_docs/Mathlib/Analysis/Complex/BranchLogRoot.html. Classical equivalence of square-root and simply-connected domain criteria is known; no historical priority claim.
+
+## 8. Stronger compact-frontier interface (implementation update)
+
+The pinned Mathlib v4.35.0-rc2 source, `Mathlib/Analysis/Complex/AbsMax.lean`, contains `Complex.exists_mem_frontier_isMaxOn_norm` (verified from the tagged source: https://github.com/leanprover-community/mathlib4/blob/v4.35.0-rc2/Mathlib/Analysis/Complex/AbsMax.lean). For compact K and entire f, a strict bound on frontier K therefore gives a strict bound on K, without an additional identity theorem argument.
+
+There is also no need to show each cell joins an exposed edge. For open U in C and a component D of U, U\\D is open, as is D. If compact K is contained in U and frontier K is contained in D, then K\\D is closed (compact K is closed and D open) and equals interior K intersect (U\\D), so it is open. Since C is connected and K is proper, this set is empty. Combining the two results gives the exact interface: for any compact K whose frontier lies in D, K is contained in D. No connectedness or regularity requirement on K.
+
+Implemented as four Lean candidates in `Erdos514/GridFill.lean` and added to the exact-head CI axiom audit. The six grid algebra candidates and four frontier candidates are now checked together. Local Lean is unavailable; no kernel verification is claimed before CI. The outstanding geometry is only that the frontier of a finite grid-cell union is contained in the exposed edges, not how its cells connect to the walk.
