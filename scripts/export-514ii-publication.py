@@ -161,7 +161,15 @@ theorem erdos_514.variants.length_bound :
         body += "\n\nnamespace Erdos514.LengthPublication\n\n"
         body += "theorem length_variant : LengthStatement := " + proof + "\n"
         body += "\nend Erdos514.LengthPublication\n"
-        body += upstream + ("by\n  sorry\n" if name == "LengthChallenge" else upstream_proof)
+        if name == "LengthChallenge":
+            body += upstream + "by\n  sorry\n"
+        else:
+            # TauL15End already imports the exact public Erdos514 definitions
+            # from Erdos514.Defs. Do not redeclare them in the Solution.
+            # Comparator independently checks their values against Challenge.
+            start = upstream.index("/-- Continuous escape to infinity. -/")
+            end = upstream.index("/-- The exact upstream full-disc big-O variant")
+            body += upstream[:start] + upstream[end:] + upstream_proof
         if name == "LengthSolution":
             body += "\n#print axioms Erdos514.LengthPublication.length_variant\n"
             body += "#print axioms erdos_514.variants.length_bound\n"
