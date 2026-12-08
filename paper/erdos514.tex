@@ -461,11 +461,29 @@ This section gives a direct Laplace-integral proof of the needed
 envelope. The cardinal classification is a deduction
 from the classical path theorem, the explicit construction, and
 elementary cardinal characteristics. No assertion of mathematical
-priority, endorsement, or registry acceptance is made. The
+priority or institutional endorsement is made. The
 formalization imports an attributed proof of part (i) by HongJin HE;
 see the repository provenance notice. The explicit dependency
 structure is inspired by Lamport's \emph{How to Write a Proof}
 \cite{lamport}.
+
+\section*{Formal proof registry and scope}
+The five-theorem external proof package is recorded under Benson in
+Palomar entry \texttt{PALOMAR-2026-12-08-000043}, version 1 \cite{palomar}.
+The pinned SHA-1 snapshot is
+\href{https://github.com/Svyable/formal-conjectures/commit/55cbc7cb26a75048238ae11ff586861eb81ea085}{\texttt{55cbc7c}},
+with \texttt{UpstreamSolution} as the solution module. Its selected
+declarations are part (i), the infinite-order Hayman variant, the
+part (iii) power obstruction, the fixed-comparison obstruction,
+and the exact dominating-number equality (Theorem~\ref{thm:cardinal}).
+The first four correspond to declarations in Formal Conjectures
+PR~8514; the fifth is a separate project extension. This registry
+entry does not cover the part (ii) length theorem, the other
+cardinal-threshold results, or every theorem in this manuscript.
+Registry attribution is not a claim of first mathematical discovery,
+peer review, or acceptance by Google DeepMind. Historical attribution
+to Boas, Hayman, Oriike and the imported proof by HongJin HE is
+unchanged.
 
 \begin{thebibliography}{9}
 \bibitem{erdos} T. Bloom (maintainer), Erd\H{o}s Problem 514.
@@ -483,5 +501,9 @@ GitHub repository yuta0x89/ErdosProblems.
 \href{https://github.com/google-deepmind/formal-conjectures/pull/8514}{PR 8514}.
 \bibitem{lamport} L. Lamport, How to write a proof,
 American Mathematical Monthly 102 (1995), 600--608.
+\bibitem{palomar} Palomar Registry, Benson, five-theorem Erd\H{o}s 514
+formal proof package, \texttt{PALOMAR-2026-12-08-000043}, v1,
+December 8, 2026.
+\url{https://palomar-registry.org/entry?id=PALOMAR-2026-12-08-000043&version=1}.
 \end{thebibliography}
 \end{document}
