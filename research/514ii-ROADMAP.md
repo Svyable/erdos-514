@@ -123,3 +123,41 @@ explicit propositions (`Erdos514/ShortAscentAssembly.lean`):
 Hall (L11–L13), the Riemann map, the boundary endpoint and the global
 reductions are all used as proved Lean theorems. Parameters: b = 1 + π/(2 C_H),
 L = t − s/2, Hall bad mass ≤ π, length constant C = C(π).
+
+## Update (proof/univalent-radial-length, #72)
+
+L14b is proved: `ShortAscent.univalentRadialLength : UnivalentRadialLength`
+(`Erdos514/UnivalentRadialLength.lean`, area-only route of #69, no Koebe or
+distortion theorem). Hence, with standard axioms only,
+
+    erdos514_ii_of_sublevel : SublevelSimplyConnected → (514(ii) length variant)
+
+The **only** remaining input is L15.
+
+### What L15 is actually consumed for
+
+`uniformShortAscent_of` uses `SublevelSimplyConnected` only to call
+`exists_centered_disk_map` (#62), i.e. the imported Riemann map
+`OAI.StrictHotSpots.Riemann.exists_normalized_bijective`. Inside that port,
+`IsSimplyConnected U` is used only for
+
+1. preconnectedness of `U` (`hs.isPathConnected...`), and
+2. `Complex.exists_continuousOn_pow_eq hs ho … two_ne_zero` (Mathlib
+   `BranchLogRoot`), applied to two *holomorphic* zero-free functions
+   (`z ↦ z` after translating an omitted point to 0, and `mobius c ∘ f`).
+
+So the weakest sufficient property is the holomorphic square-root property
+
+    IsPreconnected D ∧ ∀ g, DifferentiableOn ℂ g D → (∀ z ∈ D, g z ≠ 0) →
+      ∃ h, ContinuousOn h D ∧ ∀ z ∈ D, h z ^ 2 = g z
+
+for components `D` of `{‖f‖ < B}`. Refactoring the port to this hypothesis
+is mechanical. Proving it is not cheaper than simple connectivity: the
+classical route is "no bounded complementary component (maximum principle)
+⇒ ∮ g'/g = 0 on every cycle (homology Cauchy, e.g. Dixon) ⇒ branches exist".
+Mathlib v4.35.0-rc2 has curve integrals for paths and C²-homotopy invariance
+(`MeasureTheory/Integral/CurveIntegral/Poincare.lean`), but no winding
+number for general loops, no homology form of Cauchy's theorem, no Jordan
+curve theorem and no complement criterion for `IsSimplyConnected`. This is
+the remaining library gap; it is a planar-topology formalization, not a
+mathematical obstruction (the statement is classically true).
