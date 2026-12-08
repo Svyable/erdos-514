@@ -1,11 +1,11 @@
 # Formal Conjectures / Palomar submission packet
 
-Updated 2026-12-06. The exact upstream five-declaration package is the recommended scope. No registration or acceptance is claimed.
+Updated 2026-12-08. Recommended submission is the exact upstream five-declaration package, not the older generic root comparator. No registry acceptance is claimed.
 
 ## Intake settings
 
-- Repository: a public SHA-1 export of Svyable/erdos-514 unless Palomar adds SHA-256 intake (see below).
-- Commit: full 40-character SHA of the checked, published SHA-1 snapshot.
+- Repository: Svyable/erdos-514
+- Commit: full 40-character public Git commit SHA of the final checked snapshot (copy from GitHub's commit page; never truncate a different identifier).
 - Project directory: repository root (leave blank).
 - Comparator configuration: `comparator-upstream.json`.
 - Metadata: `palomar/upstream/formalization.yaml` (the basename must be exactly `formalization.yaml` under current Palomar policy; the older `formalization-upstream.yaml` is not an acceptable explicit metadata path).
@@ -30,7 +30,7 @@ The Mathlib-only `UpstreamChallenge.lean` states and defines the following targe
 
 All five exact-name wrappers and six definitions were replayed on the author-side CI: [main run 47664029541](https://github.com/Svyable/erdos-514/actions/runs/47664029541). All eleven reported workflows for that main revision passed. The new submission snapshot must pass the same gates. No independent human referee or Palomar acceptance is claimed.
 
-The length variant of part (ii) is NOT one of the five targets. The [nine-declaration audit](https://github.com/Svyable/erdos-514/actions/runs/47664029642) includes the conditional full-disc big-O and little-o reductions; unconditional LRW weighted escape existence remains a formalization obligation. The new modulus-only length-envelope classifications are research arguments, not certified theorems, and excluded from this submission. The full original Hayman theorem is stronger than the exact radial-envelope consequence proved here.
+The length variant of part (ii) is NOT one of the five targets. The [nine-declaration audit](https://github.com/Svyable/erdos-514/actions/runs/47664029642) includes the conditional full-disc big-O and little-o reductions; The later isolated Tau Ceti package (#74, #75) closes the unconditional length variant; the contained publication export (#81, #82) still needs independent verification of the exact upstream statement and final snapshot. The new modulus-only length-envelope classifications are research arguments, not certified theorems, and excluded from this submission. The full original Hayman theorem is stronger than the exact radial-envelope consequence proved here.
 
 ## Replay
 
@@ -43,21 +43,17 @@ The toolchain is v4.35.0-rc2 and the committed manifest pins Mathlib and depende
 
 ## Before updating the upstream attribute
 
-The [maintainer review](https://github.com/google-deepmind/formal-conjectures/pull/8514#pullrequestreview-6200843973) explicitly requests keeping the Palomar linter enabled and deferring formal_proof until registration if necessary. The currently inspected upstream source already contains no override and no formal_proof attribute. Keep it that way until a registered entry covers the exact declaration. After registration, use the registry's actual `https://palomar-registry.org/entry.html?id=…` URL only on declarations named in that entry, never on the part (ii) length variant. Run `lake --wfail build 'FormalConjectures.ErdosProblems.«514»'` with the upstream toolchain. Check the current [GitHub checks](https://github.com/google-deepmind/formal-conjectures/pull/8514/checks) for the separate Google CLA requirement; do not rely on an older check run. The original PR may be split if maintainers prefer keeping the cardinal extension separate.
+The [maintainer review](https://github.com/google-deepmind/formal-conjectures/pull/8514#pullrequestreview-6200843973) explicitly requests keeping the Palomar linter enabled and deferring formal_proof until registration if necessary. The currently inspected upstream source already contains no override and no formal_proof attribute. Keep it that way until a registered entry covers the exact declaration. After registration, use the registry's actual entry URL for each of the five matched targets, not for the conditional part (ii) length variant. Re-run upstream lint/build and request re-review. Check CLA status separately; the user must complete any personal CLA requirement. The original PR may be split if maintainers prefer keeping the cardinal extension separate.
 
-## SHA-256 repository / SHA-1 intake
+## Limitations of this preparation
 
-The source repository uses Git SHA-256 (`git rev-parse --show-object-format`).
-Palomar's [intake](https://palomar-registry.org/how-to-submit) requires a public
-40-character commit SHA. Do not truncate a SHA-256 object ID or paste it into the
-current intake. If the registry does not accept SHA-256, export one immutable
-snapshot to a separate SHA-1 Git repository:
+The connected GitHub interface returned 64-character identifiers for some revisions of this repository, whereas Palomar's documented intake requires 40-character public Git SHAs. Verify the actual full public revision in the GitHub UI or a local clone (git rev-parse HEAD after checkout); do not shorten an unverified identifier to manufacture a SHA. This packet is preparation only, not an intake or registration success.
 
-    bash scripts/export-palomar-sha1.sh <source-commit> <new-output-directory>
+## Separate SHA-1 publication tracks
 
-The command copies committed files and records the source revision without
-changing it. It does not publish anything. Review the bytes, credits, and target
-names, repeat the checks above in the exported checkout, and use the 40-character
-commit from the SHA-1 repository if the responsible maintainer publishes and
-submits it. Confirm the actual authorization for the attributed part-(i) proof;
-license compliance alone does not establish submission authorization.
+The source repository uses SHA-256 object identifiers in the connected GitHub API. Never truncate one to make a SHA-1. The separate [erdos-514-palomar](https://github.com/Svyable/erdos-514-palomar) repository has genuine 40-character public commit IDs. Preserve the earlier pinned exports and scope each new submission by its exact comparator and metadata.
+
+- Cardinal-only: branch `cardinal-intake`, candidate commit `0d58a3b0aab64b7a2d2e9361a62b24fe40f93e5b`, config `comparator-cardinal-registry.json`, metadata `palomar/cardinal/formalization.yaml`. [Fresh replay](https://github.com/Svyable/erdos-514-palomar/actions/runs/48120968181) must pass; no acceptance is asserted.
+- Length: PRs #81 and #82 produce a separate contained candidate with exact length statements. Do not reuse the cardinal entry or the five-target upstream entry for (ii). Verify the final exported source, standard axioms, independent kernels and actual public SHA-1 commit.
+
+For local snapshot export, run `bash scripts/export-palomar-sha1.sh <source-commit> <new-output-directory>`. It neither publishes nor submits a repository. Maintainer authentication and the actual relationship declaration remain required.
