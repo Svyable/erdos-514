@@ -77,6 +77,7 @@ theorem compact_subset_entire_sublevel_component {f : ℂ → ℂ}
     isOpen_lt hf.continuous.norm continuous_const
   apply compact_subset_component_of_frontier hU hK _ a hfront
   exact compact_subset_sublevel_of_frontier hf hK
-    (fun z hz => connectedComponentIn_subset _ _ (hfront hz))
+    (fun z hz => show z ∈ {w : ℂ | ‖f w‖ < B} from
+      connectedComponentIn_subset {w : ℂ | ‖f w‖ < B} a (hfront hz))
 
 end Erdos514.GridFill
