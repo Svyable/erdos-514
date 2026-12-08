@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Export the substantive 514(ii) proof to a fresh, contained Lake project.
+
+This is a candidate module port, NOT a verified publication until its own
+build, axiom audit and independent replay pass. It reads a fixed Git tree,
+not the working tree, and never modifies the original proof repository.
+"""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = "experiments/tauceti-l15/"
+MODULE = re.compile(r"(?m)^module[ \t]*$")
+IMPORT = re.compile(r"(?m)^(?:(?:public|private|meta)[ \t]+)*import[ \t]+[^\n]+$")
+NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*")
+
+
+def git(*args: str) -> bytes:
+    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+
+
+def read_source(rev: str, path: str) -> bytes:
+    entry = git("ls-tree", rev, "--", path).decode().strip()
+    if not entry.startswith("100644 blob ") and not entry.startswith("100755 blob "):
+        raise ValueError(f"Not a regular tracked file: {path}")
+    return git("show", f"{rev}:{path}")
+
+
+def module_port(text: str) -> str:
+    if MODULE.search(text):
+        return text
+    imports = list(IMPORT.finditer(text))
+    if not imports or re.search(r"(?m)^prelude\b", text):
+        raise ValueError("Unexpected legacy module layout; inspect manually")
+    # Keep copyright headers, imports, and every proof body. Export legacy
+    # declarations and definition bodies explicitly under the module system.
+    start, end = imports[0].start(), imports[-1].end()
+    header = text[start:end]
+    header = re.sub(r"(?m)^import[ \t]+", "public import ", header)
+    return (text[:start] + "module\n\n" + header +
+            "\n\n@[expose] public section\n" + text[end:])
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ref", default="HEAD")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    rev = git("rev-parse", "--verify", args.ref + "^{commit}").decode().strip()
+    dest = args.output.resolve()
+    if dest == ROOT or ROOT in dest.parents and dest.parts[len(ROOT.parts)] != "publication-stage":
+        raise ValueError("Use a new external directory or publication-stage inside the checkout")
+    if dest.exists():
+        raise FileExistsError(dest)
+    original = read_source(rev, PACKAGE + "lakefile.toml").decode()
+    libs = tomllib.loads(original)["lean_lib"]
+    roots = [lib for lib in libs if lib.get("srcDir") == "../.."]
+    assert len(roots) == 1 and roots[0]["name"] == "Erdos514"
+    assert original.count('srcDir = "../.."') == 1
+    modules = roots[0]["roots"]
+    assert len(modules) == len(set(modules))
+    assert all(NAME.fullmatch(m) for m in modules)
+    records = {}
+    dest.mkdir(parents=True)
+
+    def write(path: str, data: bytes, source: str | None = None,
+              before: bytes | None = None) -> None:
+        target = dest / path
+        if target.exists():
+            raise FileExistsError(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        records[path] = {
+            "source": source, "source_sha256": digest(before) if before is not None else None,
+            "output_sha256": digest(data), "changed": before != data,
+        }
+
+    for mod in modules:
+        path = mod.replace(".", "/") + ".lean"
+        raw = read_source(rev, path)
+        write(path, module_port(raw.decode()).encode(), path, raw)
+    for path in ["TauL15.lean", "TauL15End.lean", "Audit.lean"]:
+        raw = read_source(rev, PACKAGE + path)
+        write(path, module_port(raw.decode()).encode(), PACKAGE + path, raw)
+
+    # The registry forbids project-local transitive Challenge imports.
+    # Duplicate the independent definition block in the two compared modules,
+    # rather than importing LengthStatement from either.
+    statement_raw = read_source(rev, PACKAGE + "LengthStatement.lean")
+    statement = statement_raw.decode()
+    assert statement.startswith("import Mathlib\n")
+    prefix = statement.removesuffix("\n")
+    for name, extra_import, proof in [
+        ("LengthChallenge", "", "by\n  sorry"),
+        ("LengthSolution", "public import TauL15End\n", "Erdos514.TauL15.erdos514_ii"),
+    ]:
+        body = prefix.replace("import Mathlib\n", "module\n\npublic import Mathlib\n" +
+                              extra_import + "\n@[expose] public section\n", 1)
+        body += "\n\nnamespace Erdos514.LengthPublication\n\n"
+        body += "theorem length_variant : LengthStatement := " + proof + "\n"
+        if name == "LengthSolution":
+            body += "\n#print axioms length_variant\n"
+        body += "\nend Erdos514.LengthPublication\n"
+        write(name + ".lean", body.encode(), PACKAGE + "LengthStatement.lean", statement_raw)
+
+    lake = original.replace('srcDir = "../.."', 'srcDir = "."')
+    lake = re.sub(r'\n\[\[lean_lib\]\]\nname = "LengthStatement"\n', "\n", lake)
+    lake = lake.replace('defaultTargets = ["TauL15"]', 'defaultTargets = ["LengthSolution"]')
+    write("lakefile.toml", lake.encode(), PACKAGE + "lakefile.toml", original.encode())
+    for path in ["lean-toolchain", "lake-manifest.json", "lake-cache-config.toml",
+                 "formalization.yaml"]:
+        raw = read_source(rev, PACKAGE + path)
+        write(path, raw, PACKAGE + path, raw)
+    config = json.loads(read_source(rev, PACKAGE + "comparator-length.json"))
+    config.pop("external_kernels", None)
+    config["enable_nanoda"] = True
+    write("comparator.json", (json.dumps(config, indent=2) + "\n").encode(),
+          PACKAGE + "comparator-length.json")
+    license_text = read_source(rev, "LICENSE")
+    write("LICENSE", license_text, "LICENSE", license_text)
+    write(".gitignore", b".lake/\n*.olean\n*.ilean\n")
+    write("README.md", (
+        "# Erdős 514(ii) — contained publication candidate\n\n"
+        f"Source repository: https://github.com/Svyable/erdos-514\n"
+        f"Source commit: {rev}\n\n"
+        "Contains the substantive proof closure and all original attribution in "
+        "the copied source, not merely a reference to an external theorem. "
+        "Legacy modules are mechanically ported; the exported snapshot must "
+        "pass its own checks before registry submission.\n\n"
+        "Build with the pinned toolchain and manifest. For Tau Ceti cache "
+        "mappings use LAKE_CONFIG=$PWD/lake-cache-config.toml; then build "
+        "LengthSolution and LengthChallenge and run lake comparator.\n"
+    ).encode())
+
+    # Inspect the complete candidate source tree (not just compiled targets).
+    for p in dest.rglob("*.lean"):
+        data = p.read_bytes()
+        assert not p.is_symlink() and MODULE.search(data.decode()), p
+        assert len(data.splitlines()) <= 10000, p
+    challenge = dest / "LengthChallenge.lean"
+    assert len(challenge.read_bytes()) <= 100 * 1024
+    assert len(challenge.read_bytes().splitlines()) <= 1000
+    assert IMPORT.findall(challenge.read_text()) == ["public import Mathlib"]
+    assert "LengthChallenge" not in (dest / "LengthSolution.lean").read_text()
+    write("source-provenance.json", (json.dumps(
+        {"source_commit": rev, "files": records}, indent=2, sort_keys=True
+    ) + "\n").encode())
+    print(f"Exported {len(records)} files from {rev} to {dest}")
+
+
+if __name__ == "__main__":
+    main()
