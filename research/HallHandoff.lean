@@ -124,16 +124,11 @@ theorem ray_variation_le_one (θ : ℝ) :
     (g := id) (s := Icc (0 : ℝ) 1) (mapsTo_univ _ _)
   -- `hcomp : eVariationOn ((fun u => u • w) ∘ id) (Icc 0 1) ≤ 1 * eVariationOn id (Icc 0 1)`
   have hid : eVariationOn (id : ℝ → ℝ) (Icc (0 : ℝ) 1) = 1 := by
-    have h := ((monotone_id (α := ℝ)).monotoneOn :
-      MonotoneOn (id : ℝ → ℝ) Set.univ).eVariationOn_eq
+    have h := ((monotone_id (α := ℝ)).monotoneOn Set.univ).eVariationOn_eq
       (show (0 : ℝ) ∈ Set.univ from trivial) (show (1 : ℝ) ∈ Set.univ from trivial)
     -- `h : eVariationOn id (univ ∩ Icc 0 1) = .ofReal (id 1 - id 0)`
     rwa [Set.univ_inter, id_eq, id_eq, sub_zero, ENNReal.ofReal_one] at h
-  calc eVariationOn (fun u : ℝ => u • Complex.exp (θ * Complex.I)) (Icc 0 1)
-      = eVariationOn ((fun u : ℝ => u • Complex.exp (θ * Complex.I)) ∘ id)
-          (Icc 0 1) := by simp
-    _ ≤ (1 : ℝ≥0) * eVariationOn (id : ℝ → ℝ) (Icc 0 1) := hcomp
-    _ = 1 := by rw [hid, mul_one]
+  simpa [hid] using hcomp
 
 /-- The good-angle bound in its `exp (s/2)` form: with `B = exp t` and
 `L = t - s/2`, the Hall lower bound `B * exp (-L)` is exactly
@@ -185,7 +180,7 @@ theorem ascentPath_continuousOn {F : ℂ → ℂ} {θ : ℝ} {z₁ : ℂ}
     have hF : ContinuousAt F (x • Complex.exp (θ * Complex.I)) :=
       hFcont.continuousAt (Metric.isOpen_ball.mem_nhds (ray_mem_ball hx.1 hx1))
     have hray : ContinuousAt (fun u => F (u • Complex.exp (θ * Complex.I))) x :=
-      hF.comp hsmul
+      hF.comp (f := fun u : ℝ => u • Complex.exp (θ * Complex.I)) hsmul
     have heq : (ascentPath F θ z₁) =ᶠ[𝓝 x]
         (fun u => F (u • Complex.exp (θ * Complex.I))) := by
       filter_upwards [Iio_mem_nhds hx1] with u hu
@@ -205,7 +200,7 @@ theorem ascentPath_continuousOn {F : ℂ → ℂ} {θ : ℝ} {z₁ : ℂ}
       rw [ascentPath_one, dist_self]
       exact hε
     · rw [ascentPath_of_lt_one h1]
-      exact hδ' h1 hyδ
+      exact hδ' (show y ∈ Iio (1 : ℝ) from h1) hyδ
 
 /-- The Hall good-angle selection (L13), stated as an explicit
 proposition with the absolute constant `C₈` as a parameter. The claim
@@ -220,7 +215,7 @@ def HallGoodAngles (C₈ : ℝ) : Prop :=
     DifferentiableOn ℂ g (Metric.ball (0 : ℂ) 1) →
     g 0 ≠ 0 → ‖g 0‖ ≤ B →
     C₈ * Real.log (B / ‖g 0‖) / L < Real.pi →
-    (Real.pi : ℝ≥0∞) < Erdos514.HallAngularMeasure.angularVolume
+    ENNReal.ofReal Real.pi < Erdos514.HallAngularMeasure.angularVolume
       {θ ∈ Icc (0 : ℝ) (2 * Real.pi) |
         ∀ r ∈ Ico (0 : ℝ) 1,
           B * Real.exp (-L) ≤ ‖g (r • Complex.exp (θ * Complex.I))‖}
@@ -348,7 +343,7 @@ theorem finite_ascent_of_handoff {f : ℂ → ℂ} {a z : ℂ} {s t : ℝ} (C₈
     (Real.exp_pos t) hLpos hdiff hne0 hle hratio'
   -- Annular-area selection: one good angle has a short ray to `∂D`.
   obtain ⟨C, hC, θ, hθG, z₁, hz₁, hconv, hfin, hlen⟩ :=
-    hsel F D a _ (Real.pi : ℝ≥0∞) (ENNReal.ofReal_pos.mpr Real.pi_pos)
+    hsel F D a _ (ENNReal.ofReal Real.pi) (ENNReal.ofReal_pos.mpr Real.pi_pos)
       hFmaps hF0 hFinj hFdiff hmeas.le
   -- The boundary endpoint has modulus `exp t`.
   have hfin_mod : ‖f z₁‖ = Real.exp t :=
