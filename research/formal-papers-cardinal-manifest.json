@@ -1,0 +1,95 @@
+{
+  "schema": "erdos514-formal-papers-port-v1",
+  "stage": "staged: verified upstream proof source, port not built",
+  "destination": {
+    "repository": "google-deepmind/formal-papers-2026",
+    "work_directory": "other/benson-dominating-number-growth-comparisons",
+    "provisional_module": "Papers.benson_dominating_number_growth_comparisons",
+    "requirement": "replace provisional route if a canonical arXiv ID is assigned; do not publish duplicate entries"
+  },
+  "source": {
+    "repository": "https://github.com/Svyable/erdos-514",
+    "proof_commit": "933ebaeddb436b0de91165406ddf3f0a7464c3312d80d55c8142f0208788ed93",
+    "manuscript_commit": "70be1b1b8cb745c57471e1e78812472a6500c15e5c452d4c5d331a84c33c3b3d",
+    "proof_toolchain": "leanprover/lean4:v4.35.0-rc2",
+    "primary_entry": "CardinalSolution.lean"
+  },
+  "in_scope": [
+    {
+      "source": "Universal comparison cardinality",
+      "theorems": [
+        "Erdos514.CardinalPublication.exact_cardinal_threshold",
+        "Erdos514.CardinalPublication.cardinal_bounds",
+        "Erdos514.DominatingThreshold.stepComparison_one_le",
+        "Erdos514.DominatingThreshold.stepComparison_mono",
+        "Erdos514.DominatingThreshold.universal_of_dominating"
+      ]
+    },
+    {
+      "source": "Simultaneous small-family obstruction",
+      "theorems": [
+        "Erdos514.CardinalPublication.small_menu_and_all_powers"
+      ]
+    },
+    {
+      "source": "Radial-envelope construction (analytic input)",
+      "theorems": [
+        "Erdos514.CardinalPublication.radial_envelope"
+      ]
+    }
+  ],
+  "lean_proof_source": [
+    "CardinalSolution.lean",
+    "DirectProof.lean",
+    "Erdos514.lean",
+    "Erdos514/AdaptiveComparison.lean",
+    "Erdos514/ArcRotation.lean",
+    "Erdos514/Bounds.lean",
+    "Erdos514/CardinalStatement.lean",
+    "Erdos514/CardinalThreshold.lean",
+    "Erdos514/CountableComparison.lean",
+    "Erdos514/Defs.lean",
+    "Erdos514/DirectConstruction.lean",
+    "Erdos514/DominatingThreshold.lean",
+    "Erdos514/FastPath.lean",
+    "Erdos514/Foundations.lean",
+    "Erdos514/ImportedPartI/Defs.lean",
+    "Erdos514/ImportedPartI/Main.lean",
+    "Erdos514/ImportedPartI/Parts/CarlemanGrowth.lean",
+    "Erdos514/ImportedPartI/Parts/CircleCrossing.lean",
+    "Erdos514/ImportedPartI/Parts/NestedChain.lean",
+    "Erdos514/ImportedPartI/Parts/PathThroughNested.lean",
+    "Erdos514/ImportedPartI/Parts/PolyOfGrowth.lean",
+    "Erdos514/ImportedPartI/Parts/RatioBound.lean",
+    "Erdos514/ImportedPartI/Parts/ShiftDifferentiable.lean",
+    "Erdos514/ImportedPartI/Parts/ShiftEq.lean",
+    "Erdos514/ImportedPartI/Parts/ShiftTranscendental.lean",
+    "Erdos514/ImportedPartI/Parts/SuperlevelFar.lean",
+    "Erdos514/ImportedPartI/Parts/TractGrowth.lean",
+    "Erdos514/ImportedPartI/Parts/TractUnbounded.lean",
+    "Erdos514/ImportedPartI/Statement.lean",
+    "Erdos514/LaplaceBounds.lean",
+    "Erdos514/LaplaceKernel.lean",
+    "Erdos514/LaplaceRotation.lean",
+    "Erdos514/Liminf.lean",
+    "Erdos514/LocalizedEnvelope.lean",
+    "Erdos514/PathBarrier.lean",
+    "Erdos514/PrescribedComparison.lean",
+    "Erdos514/RayRotation.lean",
+    "Erdos514/SectorSpikes.lean",
+    "Erdos514/SmallMenu.lean",
+    "Erdos514/SmallRatio.lean",
+    "Erdos514/Transcendence.lean",
+    "Solution.lean"
+  ],
+  "retain_notices": [
+    "LICENSE",
+    "Erdos514/ImportedPartI/NOTICE.md"
+  ],
+  "excluded": [
+    "Challenge files with intentional placeholders",
+    "Erdős 514(ii)",
+    "unrelated Hall and Tau Ceti experiments",
+    "raw manuscript sources"
+  ]
+}
