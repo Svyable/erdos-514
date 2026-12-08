@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+project:
+  name: "Erdős 514(ii): total disk length of a superpolynomial escape path"
+  description: >-
+    For every transcendental entire function f, a single unit-speed escaping
+    path has superpolynomial function growth and total length in the open
+    radius-r disk little-o of every positive power of the circle maximum
+    M_f(r). The total length counts all visits, not merely the first exit.
+    This is a source-based formalization of the classical short-ascent route,
+    using finite holomorphic factorization, Hall angular selection, area-only
+    univalent radial length, sublevel simple connectivity from Tau Ceti, and
+    global arc-length assembly. No historical priority is claimed.
+  authors: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+  responsible_maintainers: ["Sven Hardy Benson"]
+classification:
+  arxiv: ["math.CV", "math.LO"]
+  msc2020: ["30D15", "30D20", "30C35", "68V15"]
+sources:
+  - title: "Erdős Problem #514, second question"
+    id: "https://www.erdosproblems.com/514"
+    type: "web discussion"
+    relationship: "formalizes"
+    contributors:
+      - name: "Paul Erdős"
+        role: "problem proposer"
+      - name: "Thomas Bloom"
+        role: "editor"
+    note: "The source asks for a path-length estimate in terms of the maximum modulus, without prescribing an exact asymptotic rate. This development fixes the full-disk simultaneous little-o formulation."
+  - title: "On the growth of subharmonic functions along paths"
+    authors: ["J. L. Lewis", "J. Rossi", "A. Weitsman"]
+    id: "https://doi.org/10.1007/BF02384375"
+    location: "Arkiv för Matematik 22 (1984), 69–77"
+    type: "article"
+    relationship: "adapts"
+    note: "Classical short-ascent strategy; the formalization specializes to entire functions and uses finite canonical decomposition and a smooth conformal area argument. It does not formalize the full general subharmonic theorem."
+  - title: "A note on an Erdős path problem for transcendental entire functions"
+    authors: ["Paweł Chojecki"]
+    id: "https://www.ulam.ai/research/erdos514.pdf"
+    type: "preprint"
+    relationship: "background"
+    note: "Discusses the first-exit length reading and earlier analytic results; our total-disk length counts repeated visits."
+  - title: "Real and Complex Analysis"
+    authors: ["Walter Rudin"]
+    location: "3rd edition, Theorem 13.11"
+    type: "book"
+    relationship: "background"
+    note: "Plane-domain no-holes characterization of simple connectivity, used through Tau Ceti."
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti/tree/d91980bdc255e6e50506be147ad9bcb88eb9fcc0"
+    relationship: "builds-on"
+    note: "Pinned v4.36.0 release, Apache-2.0. Supplies the filled-hull criterion and compact component separation."
+  - id: "https://github.com/openai/math/blob/fd4aeeb2ee4fc729c18d98444fed42fd0529eeeb/lean/OAI/Analysis/HotSpots/Riemann.lean"
+    relationship: "adapts"
+    note: "Attributed Riemann mapping proof port; original Mathlib and OpenAI/math credits preserved in source."
+  - id: "https://github.com/hongjin-he/erdos-lean/tree/b932841ff3d80f369a5a9308b6b3e88a78dd37ee/ErdosLean/Erdos514"
+    relationship: "builds-on"
+    note: "Attributed part-(i) development used by the existing global radius machinery."
+status:
+  scope: >-
+    One unconditional theorem, with ordinary entire-function and transcendence
+    hypotheses. The same path works for all natural powers n and all positive
+    epsilon and delta. The full chain passed the dedicated Lean and standard-axiom
+    audit at PR74. The selected isolated Lake project uses Lean v4.36.0 and pinned
+    Tau Ceti, not the repository's older root compiler. Independent Comparator
+    replay and registry source-layout preflight must still be confirmed for
+    the final submitted snapshot. No general subharmonic theorem or 514(iii)
+    declaration is part of this registration.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT", "Claude"]
+      framework: "Maintainer-directed AI-assisted Lean development"
+      tool_setup: "Lean 4, Mathlib, Tau Ceti, GitHub CI, proof repair, Comparator and axiom audits"
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "local machine and hosted CI"
+  notes: "AI systems materially contributed to the research, source implementation, debugging and integration; no independent human referee review is claimed."
+fidelity:
+  divergences: >-
+    The second question is open-ended. The selected precise answer is total
+    arclength inside the open disk, including every return, asymptotically
+    little-o of M_f(r)^epsilon for every epsilon>0. Continuous real-parameter
+    escape and exact variation on all nonnegative compact intervals express
+    the unit-speed condition. The result is specialized to transcendental
+    entire functions rather than general subharmonic functions.
+review:
+  status: "Lean and axiom audit passed for the closed chain; exact independent replay and registry preflight pending"
+  reviewers: ["none (independent human referee)"]
+  notes: "Closed chain audit https://github.com/Svyable/erdos-514/actions/runs/47960664087 ; independent length replay https://github.com/Svyable/erdos-514/actions/runs/47998887635 . Registry acceptance not claimed. Update with final immutable verification evidence before submitting."
+alignment:
+  namespace: "Erdos514.LengthPublication"
+  statements:
+    - source: "Erdős 514(ii), total-disk simultaneous little-o length variant"
+      lean: "Erdos514.LengthPublication.length_variant"
+      module: "LengthSolution"
+      status: "adapted"
+      note: "Independently stated length, maximum modulus, path and unit speed definitions; wrapper uses the closed TauL15End proof. Final exact-head Comparator verification pending."
+acknowledgements: "Paul Erdős, Lewis, Rossi, Weitsman, Boas, Hayman, Paweł Chojecki, HongJin HE, Thomas Bloom, Tau Ceti contributors, Mathlib contributors, OpenAI/math, and the Lean community."
