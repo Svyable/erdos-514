@@ -162,74 +162,83 @@ curve theorem and no complement criterion for `IsSimplyConnected`. This is
 the remaining library gap; it is a planar-topology formalization, not a
 mathematical obstruction (the statement is classically true).
 
-## Toolchain + consolidation decision (2026-12-08, burner 1R7)
+## Update (proof/l15-tauceti): L15 via Tau Ceti v4.36.0 — chain closes in an isolated package
 
-Decision: the root package STAYS on Lean v4.35.0-rc2, mathlib-only. The
-514(ii) length variant is consolidated through the isolated experiment
-package `experiments/tauceti-l15/` (PR #74), not through the 4.37
-integration branch. No root toolchain bump, no TauCeti root dependency.
+Routes for L15 were taken in the requested order; route 1 closed it, so
+routes 2 and 3 were not needed.
 
-Evidence, all verified firsthand 2026-12-08:
+**Route 1 (Tau Ceti v4.36.0, commit d91980bd).** The release contains, in
+`TauCeti/Analysis/Contour/*` and `TauCeti/Analysis/Complex/Conformal/*`,
+winding numbers for cycles, null-homologous cycles and the homology form of
+Cauchy's theorem, Jordan-curve material, and
+`TauCeti/Analysis/Complex/Conformal/SimplyConnected.lean` with
 
-- (b) 4.37 REJECTED. The 4.37 migration (PR #44) was archived by the
-  maintainer 2026-12-08: "Archived alternative root-toolchain migration.
-  The active proof lane retains the root pin and uses the isolated Tau Ceti
-  package in #74"; its latest Imported Riemann mapping audit fails. The
-  earlier note in this file records 4.37 breaking three Comparator checks:
-  the three jobs that run `scripts/verify-comparator.sh` (`lake comparator`
-  with the nanoda/con-ron external kernels from the toolchain prefix) —
-  `cardinal-comparator`, `upstream-comparator`, and the `comparator` job in
-  `ci.yml`. Bumping the root to 4.37 would break the submission's own
-  verification. Do not bump.
-- (a) rc2 + experiment package ADOPTED. PR #74's isolated package pins
-  Lean v4.36.0 + TauCeti v4.36.0 in its own lakefile/manifest and reads the
-  root sources in place; the closed-chain audit (run 47960664087) succeeded
-  there, and the package's CI asserts the root toolchain is still rc2
-  (`test "$(cat ../../lean-toolchain)" = "leanprover/lean4:v4.35.0-rc2"`).
-  The root Comparator jobs are untouched by this layout.
-- (c) Porting TauCeti lemmas into the root NOT NEEDED. The L15 argument's
-  actual TauCeti surface is three items only — `TauCeti.filledHull`,
-  `TauCeti.mem_filledHull_iff`, `TauCeti.isSimplyConnected_of_filledHull_subset`
-  (Rudin Thm 13.11) — plus Mathlib; the ~50-line `filledHull_subset` proof
-  in `experiments/tauceti-l15/TauL15.lean` is the whole L15 input. Porting
-  the filled-hull criterion itself (a large planar-topology formalization)
-  into the root would be the slowest option and buys nothing, since the
-  experiment package already carries it with a pinned manifest.
-- TauCeti v4.35.0 DOES contain the filled-hull API (verified firsthand:
-  `isSimplyConnected_of_filledHull_subset`,
-  `hasHolomorphicSquareRoots_of_filledHull_subset`,
-  `frontier_connectedComponentIn_subset_compl`,
-  `riemannMapping_openPartialHomeomorph`), but rebasing the 4.37 integration
-  branch onto rc2 would still require resolving its mathlib@master
-  requirement against the root's pinned mathlib 0653561 and its
-  Lean-final-vs-rc2 drift — an unproven configuration, and the integration
-  branch's own audit already fails. The experiment architecture avoids all
-  of it.
+    TauCeti.isSimplyConnected_of_filledHull_subset
+      (hUo : IsOpen U) (hUc : IsConnected U) (hUf : filledHull U ⊆ U) :
+      IsSimplyConnected U
 
-Stack (all based on main 3222565; merge in order, each green/mergeable first):
+("a plane domain without holes is simply connected", Rudin RCA Thm 13.11 as
+formalised there), where `filledHull U = {x | IsBounded (connectedComponentIn Uᶜ x)}`.
+The same file exists at tag v4.35.0 (Lean v4.35.0), but
+`IsClosed.exists_isOpen_isCompact_closure_disjoint_frontier`, used below, is
+only in v4.36.0. No Tau Ceti tag pins Lean/Mathlib v4.35.0-rc2.
 
-- #72 L14b univalent radial length (root, rc2, purely additive, no toolchain change)
-- #74 isolated TauCeti L15 experiment package (`erdos514_ii` closed there)
-- #75 exact statement fidelity + independent kernel replay gate
-  (LengthStatement/Challenge/Solution, comparator-length.json, experiment formalization.yaml)
-- #81 self-contained publication candidate (export script module-ports the
-  proof closure into a standalone project; preflight workflow builds it and
-  asserts standard axioms + root toolchain still rc2)
+**L15 proof** (`experiments/tauceti-l15/TauL15.lean`, ~80 lines): for a
+component `U` of `S = {‖f‖ < B}` and `x` in a bounded component of `Uᶜ`,
+take `V` open with compact closure, containing that component, with
+`frontier V ⊆ U`. Maximum modulus on `V` (frontier nonempty, compact, inside
+`S`) gives `closure V ⊆ S`. If `x ∉ U`, the component `T` of `x` in `S`
+misses `U`, so lies in the component of `x` in `Uᶜ`, hence in `V`; then
+`closure T ⊆ S` forces `T` closed, so `T` is clopen, nonempty and bounded in
+`ℂ` — impossible. Hence `filledHull U ⊆ U`, and Tau Ceti gives
+`IsSimplyConnected U`.
 
-The 4.37 integration branch (`proof/514ii-tauceti-integration`) is
-SUPERSEDED as a merge target: its root-package `ShortAscentUnconditional`
-duplicates the experiment's `TauL15End.erdos514_ii`, and its TauCeti-based
-`ImportedRiemannMapping` replacement is unnecessary — the experiment uses
-the root's existing Riemann mapping port, fed by the proved
-`sublevelSimplyConnected`. Do not merge it. (KoebeQuarter/ShortRaySelection
-is likewise off the critical path: the assembly consumes only L15 + L14b;
-verified by burner 1R6.)
+**End-to-end** (`experiments/tauceti-l15/TauL15End.lean`):
+`Erdos514.TauL15.erdos514_ii` has exactly the conclusion of
+`ShortAscent.erdos514_ii_of_sublevel` and no hypotheses. The root chain's
+64-module import closure is compiled in the sub-package under Lean v4.36.0
+and Tau Ceti's Mathlib `fc4f59e5`; `sublevelSimplyConnected_root` checks
+that the copied definition is definitionally the root
+`ShortAscent.SublevelSimplyConnected`. Axioms of all three declarations:
+`propext, Classical.choice, Quot.sound`.
 
-Submission shape (per `experiments/tauceti-l15/PALOMAR-PREFLIGHT.md`):
-project path `experiments/tauceti-l15` (or the contained replacement),
-comparator `experiments/tauceti-l15/comparator-length.json`, metadata
-`experiments/tauceti-l15/formalization.yaml`, theorem
-`Erdos514.LengthPublication.length_variant`. The root formalization.yaml /
-comparator.json need NO 514(ii) target — the follow-up is a separate
-project, and the Dec 8 first submission pins its own commit (merging this
-chain does not change it).
+Four version-neutral edits to root files were needed for the root sources to
+compile under v4.36.0 (each intended to compile unchanged under v4.35.0-rc2):
+an explicit binder type in `ImportedRiemannMapping.exists_extremal`, an
+explicit `(0:ℝ) < 1/4` in `UnivalentRadialLength`, `noncomputable` on
+`ImportedPartI.Defs.tract`, and a `first | … | …` in
+`ShortAscentEndpoint` covering both `simp` normal forms.
+
+**Status / caveats.** This is a Lean proof of the 514(ii) length variant as
+stated in this repository (`PathLength.length_variant_of_time_power`'s
+conclusion), in an isolated package on a newer toolchain that depends on
+Tau Ceti; it is not yet a theorem of the root package on v4.35.0-rc2. It
+formalises the Lewis–Rossi–Weitsman (1984) route; no novelty claim. The
+erdosproblems.com question is open-ended in wording, so whether this
+answers "the" problem is a judgement for the owner, not a claim made here.
+Not marked ready; no CI workflow yet for the sub-package.
+
+**Remaining to land it in the root package** (if wanted): either move the
+root to a toolchain Tau Ceti supports, or backport to Mathlib v4.35.0-rc2 the
+Tau Ceti closure behind `isSimplyConnected_of_filledHull_subset` (filled
+hull, cycles/winding numbers, homology Cauchy, square roots ⇒ Koebe ⇒
+simply connected) — a large port, not attempted here.
+
+## Consolidation decision (2026-12-08)
+
+The root package remains on Lean v4.35.0-rc2 and Mathlib, with no root
+Tau Ceti dependency. The L14b theorem is present in the root source;
+PRs #74 and #75 have merged the isolated Lean v4.36.0/Tau Ceti L15 package
+and exact statement replay harness. The earlier proposal to migrate the
+root to Lean 4.37 is superseded: the isolated package avoids breaking the
+root Comparator toolchain and avoids backporting the filled-hull criterion.
+The root and isolated package must retain their separate dependency pins.
+
+The remaining publication work is #81 (contained module-port export) and
+#82 (exact upstream big-O declaration alongside the little-o result).
+The initial contained preflight failed in the ported TauL15 module;
+explicit Mathlib imports were added on both branches. Fresh CI and
+independent replay of the eventual public SHA-1 snapshot remain mandatory.
+A source-chain proof or an earlier replay does not establish acceptance of
+that final exported snapshot. The existing cardinal and upstream replay
+configurations remain separate; neither is evidence for registration of (ii).
