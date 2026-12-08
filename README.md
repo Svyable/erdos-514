@@ -130,3 +130,7 @@ No mathematical priority or registry acceptance is claimed.
 ## Formal Conjectures integration
 
 See [the upstream proof package](research/UpstreamSubmission.md) for exact declaration-name replay and registry submission preparation. The long proofs remain in this repository; a Palomar registry entry has not yet been claimed.
+
+## Separate publication snapshots
+
+The cardinal-only intake and the 514(ii) contained export are separate certification tracks. The three-theorem cardinal configuration excludes the supporting radial envelope as an independent comparison target. Its public SHA-1 snapshot is in [erdos-514-palomar](https://github.com/Svyable/erdos-514-palomar/tree/cardinal-intake); [fresh exact-snapshot replay](https://github.com/Svyable/erdos-514-palomar/actions/runs/48120968181) is required. The 514(ii) isolated proof chain (#74, #75) is merged, but the contained export (#81, #82) still requires its own preflight and independent replay. See [submission packet](research/UpstreamSubmission.md).
