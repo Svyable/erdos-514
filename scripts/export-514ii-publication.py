@@ -105,6 +105,59 @@ def main() -> None:
     statement = statement_raw.decode()
     assert statement.startswith("import Mathlib\n")
     prefix = statement.removesuffix("\n")
+    # Make the standalone statement readable without the proof development.
+    docs = {
+        "def Escape": "/-- A continuous path whose modulus tends to infinity as time tends to infinity. -/",
+        "def UnitSpeed": "/-- Arc-length parametrization on nonnegative time, expressed by exact variation on compact intervals. -/",
+        "noncomputable def CircleMaximum": "/-- Maximum modulus on the circle of radius r (for nonnegative r). -/",
+        "noncomputable def TotalDiskLength": "/-- Full length in the open disk, counting repeated visits, as Lebesgue measure of nonnegative times inside it. -/",
+        "def LengthStatement": "/-- A single arc-length escape path has superpolynomial growth and a simultaneous little-o length bound for every positive exponent. -/",
+    }
+    for declaration, doc in docs.items():
+        assert prefix.count("\n" + declaration) == 1
+        prefix = prefix.replace("\n" + declaration, "\n" + doc + "\n" + declaration)
+
+    # Exact declaration names and definition bodies from Formal Conjectures
+    # PR 8514, head a6dd96d3554a3d28b305f294e700744e52c20030.
+    # The weaker big-O statement follows by specializing delta to 1.
+    upstream = """
+namespace Erdos1115
+
+/-- Exact variation on each nonnegative compact interval equals elapsed time. -/
+def IsArcLengthParam (γ : ℝ → ℂ) : Prop :=
+  ∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)
+
+/-- Lebesgue measure of nonnegative times inside the open disk; counts all visits. -/
+noncomputable def lengthInDisc (γ : ℝ → ℂ) (r : ℝ) : ℝ≥0∞ :=
+  volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r}
+
+end Erdos1115
+
+namespace Erdos514
+
+/-- Continuous escape to infinity. -/
+def IsPathToInfinity (γ : ℝ → ℂ) : Prop :=
+  Continuous γ ∧ Tendsto (fun t ↦ ‖γ t‖) atTop atTop
+
+/-- Maximum modulus on a circle. -/
+noncomputable def maxModulus (f : ℂ → ℂ) (r : ℝ) : ℝ :=
+  ⨆ z : {z : ℂ // ‖z‖ = r}, ‖f z‖
+
+/-- The exact upstream full-disc big-O variant of Erdős 514(ii).
+The same superpolynomial escape path works for every positive exponent. -/
+theorem erdos_514.variants.length_bound :
+    ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+      ∃ γ : ℝ → ℂ, Erdos1115.IsArcLengthParam γ ∧ IsPathToInfinity γ ∧
+        (∀ n : ℕ, Tendsto (fun t ↦ ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ ε > (0 : ℝ), ∃ C > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          Erdos1115.lengthInDisc γ r ≤ ENNReal.ofReal (C * maxModulus f r ^ ε) := """
+    upstream_proof = """by
+  intro f hf ht
+  obtain ⟨γ, hs, he, hg, hb⟩ := LengthPublication.length_variant f hf ht
+  refine ⟨γ, hs, he, hg, ?_⟩
+  intro ε hε
+  exact ⟨1, zero_lt_one, hb ε hε 1 zero_lt_one⟩
+"""
     for name, extra_import, proof in [
         ("LengthChallenge", "", "by\n  sorry"),
         ("LengthSolution", "public import TauL15End\n", "Erdos514.TauL15.erdos514_ii"),
@@ -113,22 +166,52 @@ def main() -> None:
                               extra_import + "\n@[expose] public section\n", 1)
         body += "\n\nnamespace Erdos514.LengthPublication\n\n"
         body += "theorem length_variant : LengthStatement := " + proof + "\n"
-        if name == "LengthSolution":
-            body += "\n#print axioms length_variant\n"
         body += "\nend Erdos514.LengthPublication\n"
+        if name == "LengthChallenge":
+            body += upstream + "by\n  sorry\n"
+        else:
+            # TauL15End already imports the exact public Erdos514 definitions
+            # from Erdos514.Defs. Do not redeclare them in the Solution.
+            # Comparator independently checks their values against Challenge.
+            start = upstream.index("/-- Continuous escape to infinity. -/")
+            end = upstream.index("/-- The exact upstream full-disc big-O variant")
+            body += upstream[:start] + upstream[end:] + upstream_proof
+        if name == "LengthSolution":
+            body += "\n#print axioms Erdos514.LengthPublication.length_variant\n"
+            body += "#print axioms erdos_514.variants.length_bound\n"
+        body += "\nend Erdos514\n"
         write(name + ".lean", body.encode(), PACKAGE + "LengthStatement.lean", statement_raw)
 
     lake = original.replace('srcDir = "../.."', 'srcDir = "."')
     lake = re.sub(r'\n\[\[lean_lib\]\]\nname = "LengthStatement"\n', "\n", lake)
     lake = lake.replace('defaultTargets = ["TauL15"]', 'defaultTargets = ["LengthSolution"]')
     write("lakefile.toml", lake.encode(), PACKAGE + "lakefile.toml", original.encode())
-    for path in ["lean-toolchain", "lake-manifest.json", "lake-cache-config.toml",
-                 "formalization.yaml"]:
+    for path in ["lean-toolchain", "lake-manifest.json", "lake-cache-config.toml"]:
         raw = read_source(rev, PACKAGE + path)
         write(path, raw, PACKAGE + path, raw)
+    raw = read_source(rev, PACKAGE + "formalization.yaml")
+    metadata = raw.decode()
+    metadata = metadata.replace(
+        "One unconditional theorem, with ordinary entire-function and transcendence",
+        "Two compared declarations (one unconditional theorem and its exact upstream big-O consequence), with ordinary entire-function and transcendence")
+    anchor = "\nacknowledgements:"
+    assert metadata.count(anchor) == 1
+    metadata = metadata.replace(anchor, """
+    - source: "Formal Conjectures PR 8514, exact full-disc big-O variant"
+      lean: "Erdos514.erdos_514.variants.length_bound"
+      module: "LengthSolution"
+      status: "adapted"
+      note: "Exact upstream statement at a6dd96d3554a3d28b305f294e700744e52c20030; follows by specializing the little-o bound to delta = 1. Final independent replay pending."
+""" + anchor)
+    write("formalization.yaml", metadata.encode(), PACKAGE + "formalization.yaml", raw)
     config = json.loads(read_source(rev, PACKAGE + "comparator-length.json"))
     config.pop("external_kernels", None)
     config["enable_nanoda"] = True
+    config["theorem_names"].append("Erdos514.erdos_514.variants.length_bound")
+    config["definition_names"].extend([
+        "Erdos1115.IsArcLengthParam", "Erdos1115.lengthInDisc",
+        "Erdos514.IsPathToInfinity", "Erdos514.maxModulus",
+    ])
     write("comparator.json", (json.dumps(config, indent=2) + "\n").encode(),
           PACKAGE + "comparator-length.json")
     license_text = read_source(rev, "LICENSE")
