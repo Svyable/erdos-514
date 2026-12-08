@@ -3,10 +3,14 @@ on:
   pull_request:
     paths:
       - 'scripts/export-514ii-publication.py'
+      - 'experiments/tauceti-l15/formalization.yaml'
       - '.github/workflows/514ii-publication-preflight.yml'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: 514ii-publication-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   contained:
     runs-on: ubuntu-latest
@@ -14,42 +18,75 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
-        with:
-          lake-package-directory: experiments/tauceti-l15
-          build: false
-          test: false
       - name: Export contained candidate and check source surface
         run: |
-          python3 scripts/export-514ii-publication.py --ref HEAD --output "$RUNNER_TEMP/514ii-publication"
+          set -euo pipefail
+          python3 scripts/export-514ii-publication.py --ref HEAD --output "$GITHUB_WORKSPACE/publication-stage/contained"
           python3 scripts/export-514ii-publication.py --ref HEAD --output "$RUNNER_TEMP/514ii-repro"
-          diff -r "$RUNNER_TEMP/514ii-publication" "$RUNNER_TEMP/514ii-repro"
+          diff -r "$GITHUB_WORKSPACE/publication-stage/contained" "$RUNNER_TEMP/514ii-repro"
           rm -rf "$RUNNER_TEMP/514ii-repro"
+      # Fetch Mathlib and its cache directly into the contained project.
+      # Do not set up Lake in the original package and then discard its cache.
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: publication-stage/contained
+          build: false
+          test: false
       - name: Check module port and standard axioms
+        working-directory: publication-stage/contained
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/514ii-publication"
           export LAKE_CONFIG=$PWD/lake-cache-config.toml
           lake cache get --service tauceti --repo TauCetiProject/TauCeti --package TauCeti --mappings-only
           lake build LengthChallenge LengthSolution
-          lake env lean LengthSolution.lean | tee length-axioms.txt
-          python3 - <<'PY'
-          import re, pathlib
-          s = pathlib.Path("length-axioms.txt").read_text()
+          lake env lean LengthSolution.lean | tee "$RUNNER_TEMP/length-axioms.txt"
+          python3 - "$RUNNER_TEMP/length-axioms.txt" <<'PY'
+          import re, pathlib, sys
+          s = pathlib.Path(sys.argv[1]).read_text()
           groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
           assert len(groups) == 1, s
           assert set(x.strip() for x in groups[0].split(",") if x.strip()) <= {"propext", "Classical.choice", "Quot.sound"}, s
           PY
           test "$(cat "$GITHUB_WORKSPACE/lean-toolchain")" = "leanprover/lean4:v4.35.0-rc2"
-      - name: Preserve exact candidate source (no build cache)
-        if: success()
+      - name: Preserve exact Lean-verified candidate source
         run: |
-          cd "$RUNNER_TEMP/514ii-publication"
+          cd "$GITHUB_WORKSPACE/publication-stage/contained"
           tar --exclude='./.lake' -czf "$RUNNER_TEMP/514ii-publication.tar.gz" .
       - uses: actions/upload-artifact@v4
-        if: success()
         with:
           name: 514ii-contained-candidate
           path: ${{ runner.temp }}/514ii-publication.tar.gz
           if-no-files-found: error
+      - name: Enable Comparator sandbox
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Independently replay the contained Challenge and Solution
+        working-directory: publication-stage/contained
+        run: |
+          set -euo pipefail
+          export LAKE_CONFIG=$PWD/lake-cache-config.toml
+          prefix=$(lean --print-prefix)
+          for tool in lake leanexport leanchecker nanoda_bin con-ron; do
+            test -x "$prefix/bin/$tool"
+          done
+          # Derived runner config is not part of the archived submission.
+          python3 - "$prefix" <<'PY'
+          import json, pathlib, sys
+          cfg = json.loads(pathlib.Path("comparator.json").read_text())
+          cfg.pop("enable_nanoda", None)
+          cfg["external_kernels"] = {"nanoda": [sys.argv[1]+"/bin/nanoda_bin"], "con-ron": [sys.argv[1]+"/bin/con-ron"]}
+          pathlib.Path("comparator-ci.json").write_text(json.dumps(cfg, indent=2)+"\n")
+          PY
+          lake comparator --config comparator-ci.json | tee "$RUNNER_TEMP/length-replay.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 514ii-contained-verification-logs
+          path: |
+            ${{ runner.temp }}/length-axioms.txt
+            ${{ runner.temp }}/length-replay.txt
+          if-no-files-found: ignore
