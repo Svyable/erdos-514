@@ -88,3 +88,12 @@ roots = [
 
 [[lean_lib]]
 name = "TauL15End"
+
+[[lean_lib]]
+name = "LengthStatement"
+
+[[lean_lib]]
+name = "LengthChallenge"
+
+[[lean_lib]]
+name = "LengthSolution"
