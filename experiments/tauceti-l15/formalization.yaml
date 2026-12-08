@@ -31,16 +31,22 @@ sources:
   - title: "On the growth of subharmonic functions along paths"
     authors: ["J. L. Lewis", "J. Rossi", "A. Weitsman"]
     id: "https://doi.org/10.1007/BF02384375"
-    location: "Arkiv för Matematik 22 (1984), 69–77"
+    location: "Arkiv för Matematik 22 (1984), 109–119"
     type: "article"
     relationship: "adapts"
     note: "Classical short-ascent strategy; the formalization specializes to entire functions and uses finite canonical decomposition and a smooth conformal area argument. It does not formalize the full general subharmonic theorem."
   - title: "A note on an Erdős path problem for transcendental entire functions"
-    authors: ["Paweł Chojecki"]
     id: "https://www.ulam.ai/research/erdos514.pdf"
     type: "preprint"
     relationship: "background"
-    note: "Discusses the first-exit length reading and earlier analytic results; our total-disk length counts repeated visits."
+    note: "Hosted by Ulam; the linked PDF does not identify a bibliographic author. Discusses the first-exit length reading and earlier analytic results; our total-disk length counts repeated visits."
+  - title: "Length of paths for subharmonic functions"
+    authors: ["J.-M. Wu"]
+    id: "https://doi.org/10.1112/jlms/s2-32.3.497"
+    location: "J. London Math. Soc. (2) 32 (1985), 497–505"
+    type: "article"
+    relationship: "background"
+    note: "Theorem B supplies a classical simultaneous weighted-length estimate. Our Lean development proves a specialized holomorphic short-ascent route rather than importing Wu as an axiom."
   - title: "Real and Complex Analysis"
     authors: ["Walter Rudin"]
     location: "3rd edition, Theorem 13.11"
@@ -101,4 +107,4 @@ alignment:
       module: "LengthSolution"
       status: "adapted"
       note: "Independently stated length, maximum modulus, path and unit speed definitions; wrapper uses the closed TauL15End proof. Final exact-head Comparator verification pending."
-acknowledgements: "Paul Erdős, Lewis, Rossi, Weitsman, Boas, Hayman, Paweł Chojecki, HongJin HE, Thomas Bloom, Tau Ceti contributors, Mathlib contributors, OpenAI/math, and the Lean community."
+acknowledgements: "Paul Erdős, Lewis, Rossi, Weitsman, Boas, Hayman, J.-M. Wu, HongJin HE, Thomas Bloom, Tau Ceti contributors, Mathlib contributors, OpenAI/math, and the Lean community."
