@@ -41,3 +41,7 @@ roots = ["UpstreamChallenge"]
 [[lean_lib]]
 name = "UpstreamSolution"
 roots = ["UpstreamSolution"]
+
+[[lean_lib]]
+name = "CardinalRegistryChallenge"
+roots = ["CardinalRegistryChallenge"]
