@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'Erdos514/GridParity.lean'
+      - 'Erdos514/GridFill.lean'
       - 'research/GridParityAudit.lean'
       - 'research/l15_grid_parity.py'
       - '.github/workflows/grid-parity.yml'
@@ -27,15 +28,15 @@ jobs:
       - name: Build and audit grid filling
         run: |
           set -o pipefail
-          lake build Erdos514.GridParity
+          lake build Erdos514.GridParity Erdos514.GridFill
           lake env lean research/GridParityAudit.lean | tee grid-parity-audit.txt
           python3 - <<'PY'
           import pathlib, re
           s = pathlib.Path('grid-parity-audit.txt').read_text()
           groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
-          assert len(groups) + s.count('does not depend on any axioms') == 6, s
+          assert len(groups) + s.count('does not depend on any axioms') == 10, s
           for group in groups:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
           PY
-          if grep -nE '\bsorry\b|\badmit\b|^axiom ' Erdos514/GridParity.lean; then exit 1; fi
+          if grep -nE '\bsorry\b|\badmit\b|^axiom ' Erdos514/GridParity.lean Erdos514/GridFill.lean; then exit 1; fi
           python3 research/l15_grid_parity.py
