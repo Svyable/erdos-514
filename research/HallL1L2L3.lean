@@ -47,11 +47,18 @@ Contents (see `research/HallFormalizationPlan.md`):
   (`exists_hall_center_budget`) holds too. The factorization itself
   is taken as a hypothesis (research files cannot import each other);
   it is exactly `exists_blaschke_factorization`, so the assembly
-  applies to it directly once both files are in scope. The one
-  identification not proved here is `‖h 0‖ = ‖h' 0‖` between the
-  Blaschke factor and the canonical factor (it would transfer the
-  `0 ≤ deficit` bound to the Blaschke side); see the lemma's doc
-  comment.
+  applies to it directly once both files are in scope. The
+  identification `‖h 0‖ = ‖h' 0‖` between the Blaschke factor and
+  the canonical factor is proved here by the mean-value shortcut
+  (`norm_at_zero_eq_of_circle_norm_eq`): equal boundary moduli give
+  equal circle averages, hence equal values at `0` — no comparison
+  of zero sets is needed. The center budget is also proved directly
+  from the Blaschke factor alone
+  (`log_norm_center_nonneg_of_circle_bound`): `0 ≤ deficit B h 0`
+  from nonnegativity of `log (B / ‖h‖)` on the circle plus the
+  mean-value property at `0`. Together this is the assembled Hall
+  estimate at good radii: factorization + circle norm transfer +
+  center identity + center budget.
 * L3: the Poisson kernel on the unit circle and its polar form, plus
   the Poisson representation for a harmonic function on the closed
   disk (direct application of Mathlib's
@@ -514,6 +521,96 @@ theorem poisson_representation_log_norm {h : ℂ → ℂ} {B : ℝ} {ε : ℝ}
   InnerProductSpace.HarmonicOnNhd.circleAverage_poissonKernel_smul
     (harmonicOnNhd_log_norm_of_holomorphic hε hB hh hne) hw
 
+/-- L3b (closed-disk version): the harmonic candidate
+`H z = log (B / ‖h z‖)` is harmonic on the closed disk for `h`
+holomorphic and zero-free on the closed disk. This is the form the
+Hall assembly needs: the Blaschke factor is analytic on the closed
+disk, not on a larger ball. Same proof as
+`harmonicOnNhd_log_norm_of_holomorphic`, with the closed disk in
+place of the larger ball. -/
+theorem harmonicOnNhd_log_norm_closedBall {h : ℂ → ℂ} {B : ℝ}
+    (hB : 0 < B)
+    (hh : AnalyticOnNhd ℂ h (Metric.closedBall (0 : ℂ) 1))
+    (hne : ∀ z ∈ Metric.closedBall (0 : ℂ) 1, h z ≠ 0) :
+    InnerProductSpace.HarmonicOnNhd (fun z => Real.log (B / ‖h z‖))
+      (Metric.closedBall (0 : ℂ) 1) := by
+  intro z hz
+  have hcont : ContinuousAt h z := (hh z hz).continuousAt
+  have hne' : ∀ᶠ x in 𝓝 z, h x ≠ 0 := hcont.eventually_ne (hne z hz)
+  have heq : (fun z => Real.log (B / ‖h z‖)) =ᶠ[𝓝 z]
+      ((fun _ => Real.log B) - fun z => Real.log ‖h z‖) := by
+    filter_upwards [hne'] with x hx
+    simp only [Pi.sub_apply]
+    rw [Real.log_div (ne_of_gt hB) (norm_ne_zero_iff.mpr hx)]
+  apply (InnerProductSpace.harmonicAt_congr_nhds heq).mpr
+  exact (InnerProductSpace.harmonicAt_const (Real.log B)).sub
+    ((hh z hz).harmonicAt_log_norm (hne z hz))
+
+/-- L4 budget from the Blaschke factor alone: the center value
+`log (B / ‖h 0‖)` is nonnegative whenever `‖h‖ ≤ B` on the unit
+circle. The log-modulus is harmonic, so its value at `0` is its
+circle average, and the circle average of a nonnegative boundary
+function is nonnegative. No canonical factor is needed for the
+budget. -/
+theorem log_norm_center_nonneg_of_circle_bound {h : ℂ → ℂ} {B : ℝ}
+    (hB : 0 < B)
+    (hh : AnalyticOnNhd ℂ h (Metric.closedBall (0 : ℂ) 1))
+    (hne : ∀ z ∈ Metric.closedBall (0 : ℂ) 1, h z ≠ 0)
+    (hbound : ∀ z ∈ Metric.sphere (0 : ℂ) 1, ‖h z‖ ≤ B) :
+    0 ≤ Real.log (B / ‖h 0‖) := by
+  have hH := harmonicOnNhd_log_norm_closedBall hB hh hne
+  have havg : Real.circleAverage (fun z => Real.log (B / ‖h z‖)) 0 1
+      = Real.log (B / ‖h 0‖) := by
+    apply InnerProductSpace.HarmonicOnNhd.circleAverage_eq
+    simpa only [abs_one] using hH
+  rw [← havg]
+  apply Real.circleAverage_nonneg_of_nonneg
+  intro z hz
+  have hz' : z ∈ Metric.sphere (0 : ℂ) 1 := by
+    simpa only [abs_one] using hz
+  exact harmonicCandidate_nonneg (hne z (Metric.sphere_subset_closedBall hz'))
+    (hbound z hz')
+
+/-- Identification of the two zero-free factors at the center: if
+`h` and `h'` are holomorphic and zero-free on the closed disk and
+have the same modulus on the unit circle, then `‖h 0‖ = ‖h' 0‖`.
+Both log-moduli are harmonic, so their values at `0` are their
+circle averages; the circle averages agree because the boundary
+values agree. No comparison of zero sets is needed. -/
+theorem norm_at_zero_eq_of_circle_norm_eq {h h' : ℂ → ℂ} {B : ℝ}
+    (hB : 0 < B)
+    (hh : AnalyticOnNhd ℂ h (Metric.closedBall (0 : ℂ) 1))
+    (hne : ∀ z ∈ Metric.closedBall (0 : ℂ) 1, h z ≠ 0)
+    (hh' : AnalyticOnNhd ℂ h' (Metric.closedBall (0 : ℂ) 1))
+    (hne' : ∀ z ∈ Metric.closedBall (0 : ℂ) 1, h' z ≠ 0)
+    (hcirc : ∀ z ∈ Metric.sphere (0 : ℂ) 1, ‖h z‖ = ‖h' z‖) :
+    ‖h 0‖ = ‖h' 0‖ := by
+  have hH := harmonicOnNhd_log_norm_closedBall hB hh hne
+  have hH' := harmonicOnNhd_log_norm_closedBall hB hh' hne'
+  have havg : Real.circleAverage (fun z => Real.log (B / ‖h z‖)) 0 1
+      = Real.log (B / ‖h 0‖) := by
+    apply InnerProductSpace.HarmonicOnNhd.circleAverage_eq
+    simpa only [abs_one] using hH
+  have havg' : Real.circleAverage (fun z => Real.log (B / ‖h' z‖)) 0 1
+      = Real.log (B / ‖h' 0‖) := by
+    apply InnerProductSpace.HarmonicOnNhd.circleAverage_eq
+    simpa only [abs_one] using hH'
+  have hcongr : Real.circleAverage (fun z => Real.log (B / ‖h z‖)) 0 1
+      = Real.circleAverage (fun z => Real.log (B / ‖h' z‖)) 0 1 := by
+    apply Real.circleAverage_congr_sphere
+    intro z hz
+    have hz' : z ∈ Metric.sphere (0 : ℂ) 1 := by
+      simpa only [abs_one] using hz
+    show Real.log (B / ‖h z‖) = Real.log (B / ‖h' z‖)
+    rw [hcirc z hz']
+  rw [havg, havg'] at hcongr
+  have h0 : (0 : ℂ) ∈ Metric.closedBall (0 : ℂ) 1 := by simp
+  rw [Real.log_div (ne_of_gt hB) (norm_ne_zero_iff.mpr (hne 0 h0)),
+    Real.log_div (ne_of_gt hB) (norm_ne_zero_iff.mpr (hne' 0 h0))] at hcongr
+  have hlog : Real.log ‖h 0‖ = Real.log ‖h' 0‖ := by linarith
+  exact Real.log_injOn_pos (norm_pos_iff.mpr (hne 0 h0))
+    (norm_pos_iff.mpr (hne' 0 h0)) hlog
+
 /-! ## L4 assembly: L1 good radii + L2 factorization + L4 center budget -/
 
 /-- L1 + L2 + L4 assembly (proved): at each L1 good radius `t n`, the
@@ -527,12 +624,16 @@ logarithmic center identity holds for the Blaschke factor, and the
 canonical-side center budget (`exists_hall_center_budget`) holds for
 `gⱼ` as well.
 
-What is NOT claimed here: the identification `‖h 0‖ = ‖h' 0‖` between
-the Blaschke factor `h` and the canonical factor `h'`, which would
-transfer the `0 ≤ deficit B h' 0` bound to the Blaschke side. That
-needs the two zero sets to be identified as the divisor support; the
-canonical-side nonnegativity is recorded here, the Blaschke-side one
-is left open. -/
+This is the assembled Hall estimate at good radii. In addition, the
+identification `‖h 0‖ = ‖h' 0‖` between the Blaschke factor `h` and
+the canonical factor `h'` is proved here by the mean-value shortcut
+(`norm_at_zero_eq_of_circle_norm_eq`): equal boundary moduli give
+equal circle averages, hence equal values at `0` — no comparison of
+zero sets is needed. And the center budget is proved directly from
+the Blaschke factor alone
+(`log_norm_center_nonneg_of_circle_bound`): `0 ≤ deficit B h 0`
+from nonnegativity of `log (B / ‖h‖)` on the circle plus the
+mean-value property at `0`. -/
 theorem hall_assembly_good_radius {g : ℂ → ℂ} {B : ℝ}
     (hg : AnalyticOnNhd ℂ g (Metric.ball (0 : ℂ) 1))
     (hg0 : g 0 ≠ 0)
@@ -562,7 +663,9 @@ theorem hall_assembly_good_radius {g : ℂ → ℂ} {B : ℝ}
           Real.log (B / ‖h 0‖) +
             ∑ a ∈ s, (m a : ℝ) * Real.log (1 / ‖a‖) ∧
         ∃ h' : ℂ → ℂ, ECanonicalDecomp (fun z => g ((t n : ℂ) * z)) h' 1 ∧
-          0 ≤ Erdos514.HallCanonical.deficit B h' 0 := by
+          0 ≤ Erdos514.HallCanonical.deficit B h' 0 ∧
+          ‖h 0‖ = ‖h' 0‖ ∧
+          0 ≤ Erdos514.HallCanonical.deficit B h 0 := by
   obtain ⟨t, hmono, hIoo, hgood, hlim⟩ := exists_good_truncation_radii hg hg0
   refine ⟨t, hmono, hIoo, hlim, ?_⟩
   intro n
@@ -694,7 +797,33 @@ theorem hall_assembly_good_radius {g : ℂ → ℂ} {B : ℝ}
     exact hbound _ hmem
   obtain ⟨h', s', D', hs', hdec', hnonneg', hcenter'⟩ :=
     Erdos514.HallCanonical.exists_hall_center_budget hgj_closed hgj0 hgjb hgj_bound
-  exact ⟨s, m, h, hsupp, hh_an, hh_ne, hfac, hnorm_sphere, hident, h', D', hnonneg'⟩
+  -- The two zero-free factors have the same modulus on the circle:
+  -- the Blaschke factor by norm transfer, the canonical factor by
+  -- `log_norm_boundary_eq`. Hence the same value at `0` (mean-value
+  -- shortcut, no zero comparison).
+  have hcirc : ∀ z ∈ Metric.sphere (0 : ℂ) 1, ‖h z‖ = ‖h' z‖ := by
+    intro z hz
+    have h1 : Real.log ‖h z‖ = Real.log ‖h' z‖ := by
+      have h2 := Erdos514.HallCanonical.log_norm_boundary_eq
+        hgj_closed hgjb D' hz
+      rw [hnorm_sphere z hz, h2]
+    exact Real.log_injOn_pos
+      (norm_pos_iff.mpr (hh_ne z (Metric.sphere_subset_closedBall hz)))
+      (norm_pos_iff.mpr (D'.ne_zero z (Metric.sphere_subset_closedBall hz))) h1
+  have hident_norm : ‖h 0‖ = ‖h' 0‖ :=
+    norm_at_zero_eq_of_circle_norm_eq hB hh_an hh_ne D'.analyticOnNhd
+      (fun z hz => D'.ne_zero z hz) hcirc
+  -- The budget from the Blaschke factor alone (no canonical factor needed).
+  have hbud : 0 ≤ Real.log (B / ‖h 0‖) :=
+    log_norm_center_nonneg_of_circle_bound hB hh_an hh_ne
+      (fun z hz => by rw [hnorm_sphere z hz]; exact hgj_bound z hz)
+  have hbud_deficit : 0 ≤ Erdos514.HallCanonical.deficit B h 0 := by
+    have h0 : (0 : ℂ) ∈ Metric.closedBall (0 : ℂ) 1 := by simp
+    rw [Real.log_div (ne_of_gt hB) (norm_ne_zero_iff.mpr (hh_ne 0 h0))] at hbud
+    show 0 ≤ Real.log B - Real.log ‖h 0‖
+    exact hbud
+  exact ⟨s, m, h, hsupp, hh_an, hh_ne, hfac, hnorm_sphere, hident, h', D', hnonneg',
+    hident_norm, hbud_deficit⟩
 
 end Erdos514.Hall123
 
@@ -704,4 +833,7 @@ end Erdos514.Hall123
 #print axioms Erdos514.Hall123.poisson_representation
 #print axioms Erdos514.Hall123.harmonicOnNhd_log_norm_of_holomorphic
 #print axioms Erdos514.Hall123.poisson_representation_log_norm
+#print axioms Erdos514.Hall123.harmonicOnNhd_log_norm_closedBall
+#print axioms Erdos514.Hall123.log_norm_center_nonneg_of_circle_bound
+#print axioms Erdos514.Hall123.norm_at_zero_eq_of_circle_norm_eq
 #print axioms Erdos514.Hall123.hall_assembly_good_radius
