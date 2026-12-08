@@ -161,3 +161,75 @@ number for general loops, no homology form of Cauchy's theorem, no Jordan
 curve theorem and no complement criterion for `IsSimplyConnected`. This is
 the remaining library gap; it is a planar-topology formalization, not a
 mathematical obstruction (the statement is classically true).
+
+## Toolchain + consolidation decision (2026-12-08, burner 1R7)
+
+Decision: the root package STAYS on Lean v4.35.0-rc2, mathlib-only. The
+514(ii) length variant is consolidated through the isolated experiment
+package `experiments/tauceti-l15/` (PR #74), not through the 4.37
+integration branch. No root toolchain bump, no TauCeti root dependency.
+
+Evidence, all verified firsthand 2026-12-08:
+
+- (b) 4.37 REJECTED. The 4.37 migration (PR #44) was archived by the
+  maintainer 2026-12-08: "Archived alternative root-toolchain migration.
+  The active proof lane retains the root pin and uses the isolated Tau Ceti
+  package in #74"; its latest Imported Riemann mapping audit fails. The
+  earlier note in this file records 4.37 breaking three Comparator checks:
+  the three jobs that run `scripts/verify-comparator.sh` (`lake comparator`
+  with the nanoda/con-ron external kernels from the toolchain prefix) —
+  `cardinal-comparator`, `upstream-comparator`, and the `comparator` job in
+  `ci.yml`. Bumping the root to 4.37 would break the submission's own
+  verification. Do not bump.
+- (a) rc2 + experiment package ADOPTED. PR #74's isolated package pins
+  Lean v4.36.0 + TauCeti v4.36.0 in its own lakefile/manifest and reads the
+  root sources in place; the closed-chain audit (run 47960664087) succeeded
+  there, and the package's CI asserts the root toolchain is still rc2
+  (`test "$(cat ../../lean-toolchain)" = "leanprover/lean4:v4.35.0-rc2"`).
+  The root Comparator jobs are untouched by this layout.
+- (c) Porting TauCeti lemmas into the root NOT NEEDED. The L15 argument's
+  actual TauCeti surface is three items only — `TauCeti.filledHull`,
+  `TauCeti.mem_filledHull_iff`, `TauCeti.isSimplyConnected_of_filledHull_subset`
+  (Rudin Thm 13.11) — plus Mathlib; the ~50-line `filledHull_subset` proof
+  in `experiments/tauceti-l15/TauL15.lean` is the whole L15 input. Porting
+  the filled-hull criterion itself (a large planar-topology formalization)
+  into the root would be the slowest option and buys nothing, since the
+  experiment package already carries it with a pinned manifest.
+- TauCeti v4.35.0 DOES contain the filled-hull API (verified firsthand:
+  `isSimplyConnected_of_filledHull_subset`,
+  `hasHolomorphicSquareRoots_of_filledHull_subset`,
+  `frontier_connectedComponentIn_subset_compl`,
+  `riemannMapping_openPartialHomeomorph`), but rebasing the 4.37 integration
+  branch onto rc2 would still require resolving its mathlib@master
+  requirement against the root's pinned mathlib 0653561 and its
+  Lean-final-vs-rc2 drift — an unproven configuration, and the integration
+  branch's own audit already fails. The experiment architecture avoids all
+  of it.
+
+Stack (all based on main 3222565; merge in order, each green/mergeable first):
+
+- #72 L14b univalent radial length (root, rc2, purely additive, no toolchain change)
+- #74 isolated TauCeti L15 experiment package (`erdos514_ii` closed there)
+- #75 exact statement fidelity + independent kernel replay gate
+  (LengthStatement/Challenge/Solution, comparator-length.json, experiment formalization.yaml)
+- #81 self-contained publication candidate (export script module-ports the
+  proof closure into a standalone project; preflight workflow builds it and
+  asserts standard axioms + root toolchain still rc2)
+
+The 4.37 integration branch (`proof/514ii-tauceti-integration`) is
+SUPERSEDED as a merge target: its root-package `ShortAscentUnconditional`
+duplicates the experiment's `TauL15End.erdos514_ii`, and its TauCeti-based
+`ImportedRiemannMapping` replacement is unnecessary — the experiment uses
+the root's existing Riemann mapping port, fed by the proved
+`sublevelSimplyConnected`. Do not merge it. (KoebeQuarter/ShortRaySelection
+is likewise off the critical path: the assembly consumes only L15 + L14b;
+verified by burner 1R6.)
+
+Submission shape (per `experiments/tauceti-l15/PALOMAR-PREFLIGHT.md`):
+project path `experiments/tauceti-l15` (or the contained replacement),
+comparator `experiments/tauceti-l15/comparator-length.json`, metadata
+`experiments/tauceti-l15/formalization.yaml`, theorem
+`Erdos514.LengthPublication.length_variant`. The root formalization.yaml /
+comparator.json need NO 514(ii) target — the follow-up is a separate
+project, and the Dec 8 first submission pins its own commit (merging this
+chain does not change it).
