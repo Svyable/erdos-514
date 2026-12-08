@@ -27,9 +27,9 @@ theorem hasDerivAt_smoothPotential {K s : ℝ} (hK : 0 < K) (hs : 0 ≤ s) :
   have h1 : 0 < 1+s := by linarith
   have h2 : 0 < 1+s/K := by positivity
   have hA' : HasDerivAt (fun t : ℝ => 1+t) 1 s := by
-    simpa using (hasDerivAt_const s (1 : ℝ)).add (hasDerivAt_id s)
+    exact (hasDerivAt_id s).const_add (1 : ℝ)
   have hB' : HasDerivAt (fun t : ℝ => 1+t/K) (1/K) s := by
-    simpa using (hasDerivAt_const s (1 : ℝ)).add ((hasDerivAt_id s).div_const K)
+    simpa [one_div] using ((hasDerivAt_id s).div_const K).const_add (1 : ℝ)
   have hA : HasDerivAt (fun t : ℝ => Real.log (1+t)) (1+s)⁻¹ s := by
     simpa only [one_div] using hA'.log h1.ne'
   have hB : HasDerivAt (fun t : ℝ => Real.log (1+t/K)) ((1+s/K)⁻¹/K) s := by

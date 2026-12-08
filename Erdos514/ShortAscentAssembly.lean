@@ -1,6 +1,7 @@
 import Erdos514.LegacyCenteredDiskMap
 import Erdos514.HallFiniteDisk
 import Erdos514.PathLength
+import Erdos514.UnivalentRadialLength
 
 /-! # Short-ascent assembly (L14) for Erdős 514(ii)
 
@@ -165,5 +166,91 @@ theorem erdos514_ii_of (hsc : SublevelSimplyConnected) (hlen : UnivalentRadialLe
             ENNReal.ofReal (δ * maxModulus f r ^ ε) :=
   PathLength.length_variant_of_time_power
     (ArcTime.time_power_escape_of_short_ascent (uniformShortAscent_of hsc hlen))
+
+/-- **L14b proved.** Univalent radial length selection, from the normalized
+version `normalized_radial_length` by the affine normalization
+`H = (e - e 0)/‖z - e 0‖`. -/
+theorem univalentRadialLength : UnivalentRadialLength := by
+  intro m hm
+  obtain ⟨C, hC0, hC⟩ := normalized_radial_length hm
+  refine ⟨C, hC0, ?_⟩
+  intro e hes hed z hz G hG
+  have he0 : e 0 ∈ e.target := e.map_source (by rw [hes]; exact mem_ball_self one_pos)
+  have hne : z ≠ e 0 := fun h => hz (h ▸ he0)
+  set d := ‖z - e 0‖ with hddef
+  have hd : 0 < d := norm_pos_iff.mpr (sub_ne_zero.mpr hne)
+  have hdC : (d : ℂ) ≠ 0 := by exact_mod_cast hd.ne'
+  let H : ℂ → ℂ := fun v => (e v - e 0) / (d : ℂ)
+  have hHe : ∀ v, e v = e 0 + (d : ℂ) * H v := fun v => by
+    simp only [H]; field_simp; ring
+  have hH : NormalizedUnivalent H := {
+    diff := (hed.sub_const _).div_const _
+    inj := by
+      intro x hx y hy hxy
+      apply e.injOn (by rw [hes]; exact hx) (by rw [hes]; exact hy)
+      rw [hHe x, hHe y, hxy]
+    zero := by simp [H]
+    omits := by
+      refine ⟨(z - e 0) / (d : ℂ), ?_, ?_⟩
+      · rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hd.le, ← hddef, div_self hd.ne']
+      · rintro ⟨v, hv, hvz⟩
+        apply hz
+        have : e v = z := by
+          rw [hHe v, hvz]; field_simp; ring
+        rw [← this]
+        exact e.map_source (by rw [hes]; exact hv)
+    isOpen := by
+      intro r hr1
+      have hsub : ball (0:ℂ) r ⊆ e.source := by
+        rw [hes]; exact ball_subset_ball hr1.le
+      have ho := e.isOpen_image_of_subset_source isOpen_ball hsub
+      have heq : H '' ball 0 r = (fun y => e 0 + (d : ℂ) * y) ⁻¹' (e '' ball 0 r) := by
+        ext y
+        constructor
+        · rintro ⟨v, hv, rfl⟩
+          exact ⟨v, hv, (hHe v)⟩
+        · rintro ⟨v, hv, hvy⟩
+          refine ⟨v, hv, ?_⟩
+          have h2 : (d : ℂ) * H v = (d : ℂ) * y := by
+            have := hHe v; rw [hvy] at this; linear_combination -this
+          exact mul_left_cancel₀ hdC h2
+      rw [heq]
+      exact ho.preimage (by fun_prop) }
+  obtain ⟨θ, hθG, hθv⟩ := hC H hH G hG
+  refine ⟨θ, hθG, ?_⟩
+  have hfun : conformalRay e (Complex.exp ((θ : ℂ) * Complex.I)) =
+      (fun y => e 0 + (d : ℂ) * y) ∘ rayPath H (Complex.exp ((θ : ℂ) * Complex.I)) := by
+    funext t
+    simp only [conformalRay, rayPath, Function.comp_apply]
+    exact hHe _
+  rw [hfun]
+  have hL : LipschitzWith (‖(d : ℂ)‖₊) (fun y : ℂ => e 0 + (d : ℂ) * y) := by
+    apply LipschitzWith.of_dist_le_mul
+    intro x y
+    rw [dist_eq_norm, dist_eq_norm, show e 0 + (d : ℂ) * x - (e 0 + (d : ℂ) * y) =
+      (d : ℂ) * (x - y) by ring, norm_mul, coe_nnnorm]
+  have hcomp := (hL.lipschitzOnWith (s := univ)).comp_eVariationOn_le
+    (g := rayPath H (Complex.exp ((θ : ℂ) * Complex.I))) (s := Ico 0 1) (mapsTo_univ _ _)
+  refine hcomp.trans ?_
+  have hnn : ((‖(d : ℂ)‖₊ : NNReal) : ℝ≥0∞) = ENNReal.ofReal d := by
+    rw [← ENNReal.ofReal_coe_nnreal, coe_nnnorm, Complex.norm_real, Real.norm_of_nonneg hd.le]
+  rw [hnn, mul_comm C, ENNReal.ofReal_mul hd.le]
+  gcongr
+
+/-- **L14 without L14b.** Uniform short ascent from sublevel simple
+connectivity alone. -/
+theorem uniformShortAscent_of_sublevel (hsc : SublevelSimplyConnected) :
+    ArcTime.UniformShortAscent :=
+  uniformShortAscent_of hsc univalentRadialLength
+
+/-- **Erdős 514(ii) (length variant), conditional only on L15.** -/
+theorem erdos514_ii_of_sublevel (hsc : SublevelSimplyConnected) :
+    ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental ℂ[X] f →
+      ∃ γ : ℝ → ℂ, PathLength.IsArcLengthParam γ ∧ IsPathToInfinity γ ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          PathLength.lengthInDisc γ r ≤
+            ENNReal.ofReal (δ * maxModulus f r ^ ε) :=
+  erdos514_ii_of hsc univalentRadialLength
 
 end Erdos514.ShortAscent
