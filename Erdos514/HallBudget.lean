@@ -80,7 +80,7 @@ theorem strict_modulus_bad_le {X R : Type*} [MeasurableSpace X]
       rw [← ENNReal.ofReal_add hhalf.le hhalf.le]
       congr 1 <;> ring
     exact (not_lt_of_ge ((hlog x r hr he hp).trans
-      ((add_le_add_right hle _).trans_eq hadd))) hlt
+      ((add_le_add_left hle _).trans_eq hadd))) hlt
 
 end Erdos514.HallBudget
 
