@@ -1,0 +1,58 @@
+name: 514(ii) independent length replay
+on:
+  pull_request:
+    paths:
+      - 'Erdos514/**'
+      - 'experiments/tauceti-l15/**'
+      - '.github/workflows/tauceti-length-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4bcaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: experiments/tauceti-l15
+          build: false
+          test: false
+      - name: Enable sandbox
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build exact statement and replay with both external kernels
+        working-directory: experiments/tauceti-l15
+        run: |
+          set -euo pipefail
+          export LAKE_CONFIG=$PWD/lake-cache-config.toml
+          lake cache get --service tauceti --repo TauCetiProject/TauCeti --package TauCeti --mappings-only
+          lake build LengthStatement LengthChallenge LengthSolution
+          lake env lean LengthSolution.lean | tee length-axioms.txt
+          if grep -nE '\bsorry\b|\badmit\b|^axiom ' LengthSolution.lean LengthStatement.lean; then exit 1; fi
+          prefix=$(lean --print-prefix)
+          for tool in lake leanexport leanchecker nanoda_bin con-ron; do
+            test -x "$prefix/bin/$tool"
+          done
+          config=$(mktemp)
+          trap 'rm -f "$config"' EXIT
+          python3 - comparator-length.json "$config" "$prefix" <<'PY'
+          import json, pathlib, sys, re
+          src, dst, prefix = sys.argv[1:]
+          audit = pathlib.Path('length-axioms.txt').read_text()
+          groups = re.findall(r'depends on axioms: \[(.*?)\]', audit, flags=re.S)
+          assert len(groups) == 1, audit
+          assert set(x.strip() for x in groups[0].split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, audit
+          cfg = json.loads(pathlib.Path(src).read_text())
+          cfg.pop("enable_nanoda", None)
+          cfg["external_kernels"] = {"nanoda": [f"{prefix}/bin/nanoda_bin"],
+                                     "con-ron": [f"{prefix}/bin/con-ron"]}
+          pathlib.Path(dst).write_text(json.dumps(cfg, indent=2) + "\n")
+          PY
+          lake comparator --config "$config"
+          test "$(cat ../../lean-toolchain)" = "leanprover/lean4:v4.35.0-rc2"
