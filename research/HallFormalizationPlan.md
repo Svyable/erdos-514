@@ -91,6 +91,40 @@ finite product by hand). **Missing.** Removable-singularity packaging
 for a finite product; multiplicity bookkeeping (`Finset` vs `Multiset`
 of zeros).
 
+**Update (2026-12-07, PR #42).** L2 is proved: `exists_blaschke_factorization`
+in `research/HallBlaschkeFactorization.lean` (axiom-clean, no `sorry`).
+No custom removable-singularity packaging was needed after all —
+Mathlib's extended canonical decomposition (`ECanonicalDecomp`) closes
+the gap directly, with the divisor as the multiplicity bookkeeping.
+Two corrections to the statement above: a boundary-nonvanishing
+hypothesis is required (a zero on the circle cannot be captured by an
+interior Blaschke product; discharged by the L1 good radii), and the
+zero-free factor is analytic on the closed disk, not on a prescribed
+larger ball. Norm transfer on the circle (`‖h z‖ = ‖g z‖`) is
+`norm_eq_on_circle_of_blaschke_factorization` in
+`research/HallL1L2L3.lean`. The L1+L2+L4 assembly at good radii is
+`hall_assembly_good_radius` in the same file: factorization +
+circle norm transfer + logarithmic center identity for the Blaschke
+factor + canonical-side center budget (`exists_hall_center_budget`).
+
+**Update (2026-12-07, Hall identification + estimate).** The
+identification `‖h 0‖ = ‖h' 0‖` between the Blaschke factor and the
+canonical factor is now PROVED — and not by comparing zero sets.
+`norm_at_zero_eq_of_circle_norm_eq` in
+`research/HallL1L2L3.lean` uses the mean-value shortcut: the two
+zero-free factors have the same modulus on the unit circle, so their
+harmonic log-moduli have the same circle average, hence the same
+value at `0` (`HarmonicOnNhd.circleAverage_eq` +
+`circleAverage_congr_sphere`). The divisor-support route is
+abandoned. Even better, the center budget needs no canonical factor
+at all: `log_norm_center_nonneg_of_circle_bound` proves
+`0 ≤ log (B / ‖h 0‖)` — hence `0 ≤ deficit B h 0` — directly from
+`h` alone, since `log (B / ‖h‖)` is nonnegative on the circle and
+its center value is its circle average. The assembly
+`hall_assembly_good_radius` now carries both new conjuncts, i.e. the
+assembled Hall estimate at good radii: factorization + circle norm
+transfer + center identity + center budget on the Blaschke side.
+
 ## L3 — Poisson representation for the harmonic term
 
 **Statement.** With `hⱼ` from L2, `H z := Real.log (B / ‖hⱼ z‖)` is
@@ -242,6 +276,14 @@ angular length `≥ 2π - C₈*v₀/L > 0` (resp. `> π`).
 the rest of 514(ii) should consume; state it with `v₀ = log (B/‖g 0‖)`
 unfolded so callers never touch the deficit directly.
 
+**Update (2026-12-07, Hall handoff).** L13 is stated as an explicit
+proposition in `research/HallHandoff.lean` (`HallGoodAngles C₈`):
+if `C₈ * v₀ / L < π` then the good angles have angular measure `> π`.
+The center budget feeding `v₀` is proved
+(`log_norm_center_nonneg_of_circle_bound` in
+`research/HallL1L2L3.lean`); the angular estimates L6–L12 that would
+prove L13 remain open.
+
 ## L14 — Application to short ascent (514(ii) stage bound)
 
 **Statement.** Let `f` entire transcendental, `D` a component of
@@ -262,6 +304,33 @@ lemmas for annular area (import, do not reprove).
 **Difficulty.** Hard (depends on Riemann-map API). **Missing.**
 Riemann mapping + Koebe in usable form; if absent, isolate as an
 explicit hypothesis interface (`∃ F, …`) so L0–L13 stay unconditional.
+
+**Update (2026-12-07, Hall handoff).** The handoff is now stated
+explicitly in `research/HallHandoff.lean`, and the assembly
+`finite_ascent_of_handoff` is PROVED conditional on the open
+interfaces: from a good angle (L13) and the annular-area selection,
+the conformal ray closed by its boundary endpoint is a
+`FiniteAscent f a s t` with `variationClock ≤ C * (‖a‖ + ‖z‖)` —
+exactly the `UniformShortAscent` recurrence input. The open
+interfaces, each a `Prop` definition (no sorry, no axiom): the
+annular-area selection `ShortRaySelection` (needs Koebe quarter +
+§2–3 energy estimates); the boundary-modulus `SublevelBoundaryModulus`;
+the first-exit distance comparison `FirstExitDist`; the conformal map
+itself `RiemannMapExistence`. Mathlib status verified at v4.35.0-rc2:
+Riemann mapping exists only in the forward direction
+(`exists_mapsTo_unitBall_injOn_deriv_ne_zero`, `U → ball`,
+injective, `deriv ≠ 0`) — the inverse bijection onto `D` is NOT in
+Mathlib; Koebe quarter is NOT in Mathlib at all (no `Koebe`
+identifier anywhere in the library) — the minimal new lemma is
+stated as `KoebeQuarter`. Proved in the same file: the ascent-path
+construction (`ascentPath`, endpoint/lower-bound properties), the
+good-angle lower-bound transfer, and the disk-ray Lipschitz/variation
+facts (`ray_lipschitz`, `ray_variation_le_one`, via Mathlib's
+`LipschitzOnWith.comp_eVariationOn_le` + `MonotoneOn.eVariationOn_eq`).
+Sharpest remaining gap on the shortest path to a full 514 proof: the
+annular-area selection `ShortRaySelection` (Koebe + §2–3 energy
+estimates), after the L6–L12 angular estimates that prove
+`HallGoodAngles`.
 
 ## L15 — Sublevel topology (independent feeder for L14)
 
