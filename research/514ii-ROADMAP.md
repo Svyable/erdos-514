@@ -161,3 +161,65 @@ number for general loops, no homology form of Cauchy's theorem, no Jordan
 curve theorem and no complement criterion for `IsSimplyConnected`. This is
 the remaining library gap; it is a planar-topology formalization, not a
 mathematical obstruction (the statement is classically true).
+
+## Update (proof/l15-tauceti): L15 via Tau Ceti v4.36.0 — chain closes in an isolated package
+
+Routes for L15 were taken in the requested order; route 1 closed it, so
+routes 2 and 3 were not needed.
+
+**Route 1 (Tau Ceti v4.36.0, commit d91980bd).** The release contains, in
+`TauCeti/Analysis/Contour/*` and `TauCeti/Analysis/Complex/Conformal/*`,
+winding numbers for cycles, null-homologous cycles and the homology form of
+Cauchy's theorem, Jordan-curve material, and
+`TauCeti/Analysis/Complex/Conformal/SimplyConnected.lean` with
+
+    TauCeti.isSimplyConnected_of_filledHull_subset
+      (hUo : IsOpen U) (hUc : IsConnected U) (hUf : filledHull U ⊆ U) :
+      IsSimplyConnected U
+
+("a plane domain without holes is simply connected", Rudin RCA Thm 13.11 as
+formalised there), where `filledHull U = {x | IsBounded (connectedComponentIn Uᶜ x)}`.
+The same file exists at tag v4.35.0 (Lean v4.35.0), but
+`IsClosed.exists_isOpen_isCompact_closure_disjoint_frontier`, used below, is
+only in v4.36.0. No Tau Ceti tag pins Lean/Mathlib v4.35.0-rc2.
+
+**L15 proof** (`experiments/tauceti-l15/TauL15.lean`, ~80 lines): for a
+component `U` of `S = {‖f‖ < B}` and `x` in a bounded component of `Uᶜ`,
+take `V` open with compact closure, containing that component, with
+`frontier V ⊆ U`. Maximum modulus on `V` (frontier nonempty, compact, inside
+`S`) gives `closure V ⊆ S`. If `x ∉ U`, the component `T` of `x` in `S`
+misses `U`, so lies in the component of `x` in `Uᶜ`, hence in `V`; then
+`closure T ⊆ S` forces `T` closed, so `T` is clopen, nonempty and bounded in
+`ℂ` — impossible. Hence `filledHull U ⊆ U`, and Tau Ceti gives
+`IsSimplyConnected U`.
+
+**End-to-end** (`experiments/tauceti-l15/TauL15End.lean`):
+`Erdos514.TauL15.erdos514_ii` has exactly the conclusion of
+`ShortAscent.erdos514_ii_of_sublevel` and no hypotheses. The root chain's
+64-module import closure is compiled in the sub-package under Lean v4.36.0
+and Tau Ceti's Mathlib `fc4f59e5`; `sublevelSimplyConnected_root` checks
+that the copied definition is definitionally the root
+`ShortAscent.SublevelSimplyConnected`. Axioms of all three declarations:
+`propext, Classical.choice, Quot.sound`.
+
+Four version-neutral edits to root files were needed for the root sources to
+compile under v4.36.0 (each intended to compile unchanged under v4.35.0-rc2):
+an explicit binder type in `ImportedRiemannMapping.exists_extremal`, an
+explicit `(0:ℝ) < 1/4` in `UnivalentRadialLength`, `noncomputable` on
+`ImportedPartI.Defs.tract`, and a `first | … | …` in
+`ShortAscentEndpoint` covering both `simp` normal forms.
+
+**Status / caveats.** This is a Lean proof of the 514(ii) length variant as
+stated in this repository (`PathLength.length_variant_of_time_power`'s
+conclusion), in an isolated package on a newer toolchain that depends on
+Tau Ceti; it is not yet a theorem of the root package on v4.35.0-rc2. It
+formalises the Lewis–Rossi–Weitsman (1984) route; no novelty claim. The
+erdosproblems.com question is open-ended in wording, so whether this
+answers "the" problem is a judgement for the owner, not a claim made here.
+Not marked ready; no CI workflow yet for the sub-package.
+
+**Remaining to land it in the root package** (if wanted): either move the
+root to a toolchain Tau Ceti supports, or backport to Mathlib v4.35.0-rc2 the
+Tau Ceti closure behind `isSimplyConnected_of_filledHull_subset` (filled
+hull, cycles/winding numbers, homology Cauchy, square roots ⇒ Koebe ⇒
+simply connected) — a large port, not attempted here.

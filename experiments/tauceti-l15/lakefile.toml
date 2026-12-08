@@ -1,0 +1,90 @@
+name = "Erdos514TauL15"
+defaultTargets = ["TauL15"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "TauL15"
+
+# The root package's 514(ii) chain, compiled here with this package's toolchain
+# (its source files are read in place; build outputs stay in this package's .lake).
+[[lean_lib]]
+name = "Erdos514"
+srcDir = "../.."
+# the import closure of Erdos514.ShortAscentAssembly
+roots = [
+  "DirectProof",
+  "Erdos514",
+  "Erdos514.AdaptiveComparison",
+  "Erdos514.ArcTime",
+  "Erdos514.ArcTimeRadius",
+  "Erdos514.ArcTimeReparam",
+  "Erdos514.ArcTimeStages",
+  "Erdos514.Bounds",
+  "Erdos514.ConformalCircleAnchor",
+  "Erdos514.ConformalPolarEnergy",
+  "Erdos514.CountableComparison",
+  "Erdos514.Defs",
+  "Erdos514.DirectConstruction",
+  "Erdos514.DominatingThreshold",
+  "Erdos514.FastPath",
+  "Erdos514.Foundations",
+  "Erdos514.HallAngularMeasure",
+  "Erdos514.HallBudget",
+  "Erdos514.HallCanonical",
+  "Erdos514.HallConvolution",
+  "Erdos514.HallDeficit",
+  "Erdos514.HallFiniteDisk",
+  "Erdos514.HallGoodRadii",
+  "Erdos514.HallGreenReal",
+  "Erdos514.HallInnerGreen",
+  "Erdos514.HallMaximal",
+  "Erdos514.HallPeriodicLift",
+  "Erdos514.HallPoissonMaximal",
+  "Erdos514.HallRealKernel",
+  "Erdos514.HallSingularScale",
+  "Erdos514.HallTruncation",
+  "Erdos514.HallZeroBudget",
+  "Erdos514.ImportedPartI.Defs",
+  "Erdos514.ImportedPartI.Main",
+  "Erdos514.ImportedPartI.Parts.CarlemanGrowth",
+  "Erdos514.ImportedPartI.Parts.CircleCrossing",
+  "Erdos514.ImportedPartI.Parts.NestedChain",
+  "Erdos514.ImportedPartI.Parts.PathThroughNested",
+  "Erdos514.ImportedPartI.Parts.PolyOfGrowth",
+  "Erdos514.ImportedPartI.Parts.RatioBound",
+  "Erdos514.ImportedPartI.Parts.ShiftDifferentiable",
+  "Erdos514.ImportedPartI.Parts.ShiftEq",
+  "Erdos514.ImportedPartI.Parts.ShiftTranscendental",
+  "Erdos514.ImportedPartI.Parts.SuperlevelFar",
+  "Erdos514.ImportedPartI.Parts.TractGrowth",
+  "Erdos514.ImportedPartI.Parts.TractUnbounded",
+  "Erdos514.ImportedPartI.Statement",
+  "Erdos514.ImportedRiemannMapping",
+  "Erdos514.LegacyCenteredDiskMap",
+  "Erdos514.Liminf",
+  "Erdos514.LocalToGlobalAscent",
+  "Erdos514.LocalizedEnvelope",
+  "Erdos514.PathBarrier",
+  "Erdos514.PathLength",
+  "Erdos514.PrescribedComparison",
+  "Erdos514.RadialVariation",
+  "Erdos514.ShortAscentArea",
+  "Erdos514.ShortAscentAssembly",
+  "Erdos514.ShortAscentEndpoint",
+  "Erdos514.SmallRatio",
+  "Erdos514.SmoothRadialEnergy",
+  "Erdos514.Transcendence",
+  "Erdos514.UnivalentRadialLength",
+  "Solution",
+]
+
+[[lean_lib]]
+name = "TauL15End"

@@ -405,7 +405,7 @@ theorem exists_good_circle (hH : NormalizedUnivalent H) {K : ℝ} (hK : 2 ≤ K)
   have htot : (∫⁻ r in Icc (1 / 4 : ℝ) (1 / 2), I r) ≤
       ENNReal.ofReal (2 * Real.pi * Real.log K) := by
     refine le_trans (lintegral_mono_set ?_) ((energy_polar_swap hH K).le.trans (energy_le hH hK))
-    intro r hr; exact lt_of_lt_of_le (by norm_num) hr.1
+    intro r hr; exact (show (0 : ℝ) < 1 / 4 by norm_num).trans_le hr.1
   have hint := setLIntegral_mono' (μ := volume) measurableSet_Icc hlow
   rw [setLIntegral_const, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, Real.volume_Icc] at hint
   have h2 : ENNReal.ofReal (8 * Real.pi ^ 2 * Real.log K + 4) * ENNReal.ofReal (1 / 2 - 1 / 4)
