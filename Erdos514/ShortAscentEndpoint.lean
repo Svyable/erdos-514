@@ -54,7 +54,9 @@ theorem close_finite_arc {p : ℝ → ℂ}
       have hloc : Icc (0:ℝ) 1 =ᶠ[𝓝 t] Ico 0 1 := by
         filter_upwards [Iio_mem_nhds ht'.2] with x hx
         simp only [mem_Icc,mem_Ico,mem_Iio] at *
-        exact propext ⟨fun h => ⟨h.1,hx⟩,fun h => ⟨h.1,h.2.le⟩⟩
+        first
+          | exact propext ⟨fun h => ⟨h.1,hx⟩,fun h => ⟨h.1,h.2.le⟩⟩
+          | exact ⟨fun h => ⟨h.1,hx⟩,fun h => ⟨h.1,h.2.le⟩⟩
       exact ((hct.congr heq (heq ht')).congr_set hloc.symm)
   refine ⟨q,heq,hcont,?_,by rw [hq1]; exact hw⟩
   rw [← eVariationOn.eVariationOn_Ico_eq_Icc_of_continuousWithinAt hleft]

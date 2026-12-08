@@ -45,4 +45,34 @@ theorem injective_area_budget {f : ℂ → ℂ} {f' : ℂ → ℂ →L[ℝ] ℂ}
     (volume : Measure ℂ) hs hd hi g]
   exact lintegral_mono_set hst
 
+/-- Any set on which a measurable energy exceeds a positive finite
+threshold has measure bounded by total energy divided by the threshold. -/
+theorem exceptional_measure_le {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) {E : X → ℝ≥0∞} (hE : AEMeasurable E μ)
+    {A : Set X} {c B : ℝ≥0∞} (hc : c ≠ 0) (hct : c ≠ ⊤)
+    (hbudget : (∫⁻ x, E x ∂μ) ≤ B) (hbad : ∀ x ∈ A, c ≤ E x) :
+    μ A ≤ B / c := by
+  calc
+    μ A ≤ μ {x | c ≤ E x} := measure_mono hbad
+    _ ≤ (∫⁻ x, E x ∂μ) / c := meas_ge_le_lintegral_div hE hc hct
+    _ ≤ B / c := by gcongr
+
+/-- Two energy budgets suffice to select an angle satisfying both
+strict energy bounds and belonging to the prescribed good-ray set. -/
+theorem exists_direction_of_two_budgets {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) (G : Set X) {E₁ E₂ : X → ℝ≥0∞}
+    (hE₁ : AEMeasurable E₁ μ) (hE₂ : AEMeasurable E₂ μ)
+    {c₁ c₂ B₁ B₂ : ℝ≥0∞}
+    (hc₁ : c₁ ≠ 0) (hct₁ : c₁ ≠ ⊤) (hc₂ : c₂ ≠ 0) (hct₂ : c₂ ≠ ⊤)
+    (hb₁ : (∫⁻ x, E₁ x ∂μ) ≤ B₁) (hb₂ : (∫⁻ x, E₂ x ∂μ) ≤ B₂)
+    (hsmall : B₁/c₁ + B₂/c₂ < μ G) :
+    ∃ x ∈ G, E₁ x < c₁ ∧ E₂ x < c₂ := by
+  have h₁ : μ {x | c₁ ≤ E₁ x} ≤ B₁/c₁ :=
+    exceptional_measure_le μ hE₁ hc₁ hct₁ hb₁ (fun _ hx => hx)
+  have h₂ : μ {x | c₂ ≤ E₂ x} ≤ B₂/c₂ :=
+    exceptional_measure_le μ hE₂ hc₂ hct₂ hb₂ (fun _ hx => hx)
+  obtain ⟨x, hx, hx₁, hx₂⟩ := exists_good_direction μ G
+    {x | c₁ ≤ E₁ x} {x | c₂ ≤ E₂ x} ((add_le_add h₁ h₂).trans_lt hsmall)
+  exact ⟨x, hx, lt_of_not_ge hx₁, lt_of_not_ge hx₂⟩
+
 end Erdos514.ShortAscent
