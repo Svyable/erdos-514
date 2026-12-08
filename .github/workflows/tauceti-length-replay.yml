@@ -53,6 +53,11 @@ jobs:
           assert original.count('srcDir = "../.."') == 1
           lakefile.write_text(original.replace('srcDir = "../.."', 'srcDir = "."'))
           PY
+          # Reuse the package cache prepared by lean-action above. Only the
+          # pinned dependencies move; the staged project modules still build fresh.
+          test -f .lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean
+          mkdir "$stage/.lake"
+          mv -- .lake/packages "$stage/.lake/packages"
           cd "$stage"
           export LAKE_CONFIG=$PWD/lake-cache-config.toml
           lake cache get --service tauceti --repo TauCetiProject/TauCeti --package TauCeti --mappings-only
