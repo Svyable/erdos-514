@@ -169,7 +169,7 @@ continuous ray; at `1` the left limit is the endpoint `z₁` (the
 `hconv` hypothesis) and the path is constantly `z₁` at and beyond `1`. -/
 theorem ascentPath_continuousOn {F : ℂ → ℂ} {θ : ℝ} {z₁ : ℂ}
     (hFcont : ContinuousOn F (Metric.ball (0 : ℂ) 1))
-    (hconv : Tendsto (fun u => F (u • Complex.exp (θ * Complex.I)))
+    (hconv : Tendsto (fun u : ℝ => F (u • Complex.exp (θ * Complex.I)))
       (nhdsWithin 1 (Iio 1)) (𝓝 z₁)) :
     ContinuousOn (ascentPath F θ z₁) (Icc 0 1) := by
   intro x hx
@@ -253,7 +253,7 @@ def ShortRaySelection : Prop :=
     DifferentiableOn ℂ F (Metric.ball (0 : ℂ) 1) →
     m ≤ Erdos514.HallAngularMeasure.angularVolume G →
     ∃ C : ℝ, 0 ≤ C ∧ ∃ θ ∈ G, ∃ z₁ ∈ frontier D,
-      Tendsto (fun u => F (u • Complex.exp (θ * Complex.I)))
+      Tendsto (fun u : ℝ => F (u • Complex.exp (θ * Complex.I)))
         (nhdsWithin 1 (Iio 1)) (𝓝 z₁) ∧
       BoundedVariationOn (ascentPath F θ z₁) (Icc 0 1) ∧
       Erdos514.ArcTime.variationClock (ascentPath F θ z₁) 1 ≤
