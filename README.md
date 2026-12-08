@@ -1,6 +1,6 @@
 # Erdős Problem 514(iii)
 
-Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The unconditional adaptive positive theorem is independently verified and merged. The countable-family obstruction is Lean/axiom-verified and merged. The unconditional cardinal classification and small-menu strengthening are merged. The independent replay of the unconditional envelope and cardinal equality passed in [PR #12](https://github.com/Svyable/erdos-514/actions/runs/47647820285).
+Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The unconditional adaptive positive theorem is independently verified and merged. The countable-family obstruction is Lean/axiom-verified and merged. The unconditional cardinal classification and small-menu strengthening are also Lean/axiom-verified and merged in PR #11, with independent cardinal replay passed (see Cardinal classification below).
 
 ## Results and verification status
 
@@ -107,10 +107,14 @@ Evidence: commit [069a4e3](https://github.com/Svyable/erdos-514/commit/069a4e3a8
 [16-declaration Laplace and six-declaration SmallMenu axiom audit](https://github.com/Svyable/erdos-514/actions/runs/47646822835),
 and [cardinal minimum audit](https://github.com/Svyable/erdos-514/actions/runs/47646822808)
 passed. Only propext, Classical.choice, Quot.sound were reported.
-PR #11 was merged. The first independent replay failed at statement matching.
-PR #12 corrected the mismatch, and [the independent cardinal replay](https://github.com/Svyable/erdos-514/actions/runs/47647820285)
-then passed for the unconditional envelope and cardinal equality. This is not a
-Palomar registration or independent human review.
+PR #11 was merged. The [first independent cardinal replay](https://github.com/Svyable/erdos-514/actions/runs/47646822864)
+failed at exported statement matching, after successful compilation.
+The revised challenge and solution use shared proof-free proposition
+definitions and list each definition as a Comparator target. The
+[revised independent cardinal replay](https://github.com/Svyable/erdos-514/actions/runs/47647820285)
+passed, and the replay remains green on current `main`
+([run 47707232354](https://github.com/Svyable/erdos-514/actions/runs/47707232354)
+at `0dd0fb7`).
 
 Reproduce the cardinal results, in addition to the original checks:
 
@@ -126,3 +130,7 @@ No mathematical priority or registry acceptance is claimed.
 ## Formal Conjectures integration
 
 See [the upstream proof package](research/UpstreamSubmission.md) for exact declaration-name replay and registry submission preparation. The long proofs remain in this repository; a Palomar registry entry has not yet been claimed.
+
+## Separate publication snapshots
+
+The cardinal-only intake and the 514(ii) contained export are separate certification tracks. The three-theorem cardinal configuration excludes the supporting radial envelope as an independent comparison target. Its public SHA-1 snapshot is in [erdos-514-palomar](https://github.com/Svyable/erdos-514-palomar/tree/cardinal-intake); [fresh exact-snapshot replay](https://github.com/Svyable/erdos-514-palomar/actions/runs/48120968181) is required. The 514(ii) isolated proof chain (#74, #75) is merged, but the contained export (#81, #82) still requires its own preflight and independent replay. See [submission packet](research/UpstreamSubmission.md).
