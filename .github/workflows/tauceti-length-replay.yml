@@ -30,6 +30,30 @@ jobs:
         working-directory: experiments/tauceti-l15
         run: |
           set -euo pipefail
+          # Comparator sandboxes the project. Sources referenced via ../.. are
+          # visible to a normal Lake build but unavailable inside that sandbox.
+          stage=$(mktemp -d "$RUNNER_TEMP/erdos514-length.XXXXXX")
+          trap 'rm -rf "$stage"' EXIT
+          cp -- *.lean lean-toolchain lakefile.toml lake-manifest.json \
+            lake-cache-config.toml comparator-length.json "$stage/"
+          python3 - "$GITHUB_WORKSPACE" "$stage" <<'PY'
+          import pathlib, shutil, sys, tomllib
+          repo, stage = map(pathlib.Path, sys.argv[1:])
+          lakefile = stage / "lakefile.toml"
+          original = lakefile.read_text()
+          sources = [lib for lib in tomllib.loads(original)["lean_lib"] if lib.get("srcDir") == "../.."]
+          assert len(sources) == 1 and sources[0]["name"] == "Erdos514"
+          for mod in sources[0]["roots"]:
+              rel = pathlib.Path(*mod.split(".")).with_suffix(".lean")
+              dest = stage / rel
+              assert not dest.exists(), rel
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(repo / rel, dest)
+              assert dest.read_bytes() == (repo / rel).read_bytes(), rel
+          assert original.count('srcDir = "../.."') == 1
+          lakefile.write_text(original.replace('srcDir = "../.."', 'srcDir = "."'))
+          PY
+          cd "$stage"
           export LAKE_CONFIG=$PWD/lake-cache-config.toml
           lake cache get --service tauceti --repo TauCetiProject/TauCeti --package TauCeti --mappings-only
           lake build LengthStatement LengthChallenge LengthSolution
@@ -39,8 +63,7 @@ jobs:
           for tool in lake leanexport leanchecker nanoda_bin con-ron; do
             test -x "$prefix/bin/$tool"
           done
-          config=$(mktemp)
-          trap 'rm -f "$config"' EXIT
+          config=$stage/comparator-ci.json
           python3 - comparator-length.json "$config" "$prefix" <<'PY'
           import json, pathlib, sys, re
           src, dst, prefix = sys.argv[1:]
@@ -55,4 +78,4 @@ jobs:
           pathlib.Path(dst).write_text(json.dumps(cfg, indent=2) + "\n")
           PY
           lake comparator --config "$config"
-          test "$(cat ../../lean-toolchain)" = "leanprover/lean4:v4.35.0-rc2"
+          test "$(cat "$GITHUB_WORKSPACE/lean-toolchain")" = "leanprover/lean4:v4.35.0-rc2"
