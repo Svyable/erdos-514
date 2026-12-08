@@ -223,3 +223,22 @@ root to a toolchain Tau Ceti supports, or backport to Mathlib v4.35.0-rc2 the
 Tau Ceti closure behind `isSimplyConnected_of_filledHull_subset` (filled
 hull, cycles/winding numbers, homology Cauchy, square roots ⇒ Koebe ⇒
 simply connected) — a large port, not attempted here.
+
+## Consolidation decision (2026-12-08)
+
+The root package remains on Lean v4.35.0-rc2 and Mathlib, with no root
+Tau Ceti dependency. The L14b theorem is present in the root source;
+PRs #74 and #75 have merged the isolated Lean v4.36.0/Tau Ceti L15 package
+and exact statement replay harness. The earlier proposal to migrate the
+root to Lean 4.37 is superseded: the isolated package avoids breaking the
+root Comparator toolchain and avoids backporting the filled-hull criterion.
+The root and isolated package must retain their separate dependency pins.
+
+The remaining publication work is #81 (contained module-port export) and
+#82 (exact upstream big-O declaration alongside the little-o result).
+The initial contained preflight failed in the ported TauL15 module;
+explicit Mathlib imports were added on both branches. Fresh CI and
+independent replay of the eventual public SHA-1 snapshot remain mandatory.
+A source-chain proof or an earlier replay does not establish acceptance of
+that final exported snapshot. The existing cardinal and upstream replay
+configurations remain separate; neither is evidence for registration of (ii).
