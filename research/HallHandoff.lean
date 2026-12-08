@@ -200,7 +200,7 @@ theorem ascentPath_continuousOn {F : ℂ → ℂ} {θ : ℝ} {z₁ : ℂ}
       rw [ascentPath_one, dist_self]
       exact hε
     · rw [ascentPath_of_lt_one h1]
-      exact hδ' (a := y) (show y ∈ Iio (1 : ℝ) from h1) hyδ
+      exact hδ' (x := y) (show y ∈ Iio (1 : ℝ) from h1) hyδ
 
 /-- The Hall good-angle selection (L13), stated as an explicit
 proposition with the absolute constant `C₈` as a parameter. The claim
