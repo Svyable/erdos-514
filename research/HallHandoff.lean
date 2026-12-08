@@ -111,7 +111,8 @@ theorem ray_lipschitz (θ : ℝ) :
       (y • Complex.exp (θ * Complex.I)) = dist x y := by
     rw [dist_eq_norm, ← sub_smul, norm_smul, Complex.norm_exp_ofReal_mul_I,
       mul_one, Real.norm_eq_abs, Real.dist_eq]
-  rw [hnorm, one_mul]
+  rw [hnorm]
+  simp
 
 /-- The disk ray has variation at most `1` on `[0,1]`: it is the image
 of the identity under a 1-Lipschitz map, and the identity has variation
@@ -120,7 +121,7 @@ theorem ray_variation_le_one (θ : ℝ) :
     eVariationOn (fun u : ℝ => u • Complex.exp (θ * Complex.I))
       (Icc 0 1) ≤ 1 := by
   have hcomp := (lipschitzOnWith_univ.mpr (ray_lipschitz θ)).comp_eVariationOn_le
-    (s := Icc (0 : ℝ) 1) (mapsTo_univ _ _)
+    (g := id) (s := Icc (0 : ℝ) 1) (mapsTo_univ _ _)
   -- `hcomp : eVariationOn ((fun u => u • w) ∘ id) (Icc 0 1) ≤ 1 * eVariationOn id (Icc 0 1)`
   have hid : eVariationOn (id : ℝ → ℝ) (Icc (0 : ℝ) 1) = 1 := by
     have h := ((monotone_id (α := ℝ)).monotoneOn :
@@ -145,7 +146,7 @@ theorem good_bound_eq {s t : ℝ} :
 
 /-- The center deficit for `g = f ∘ F` at the short-ascent parameters:
 `log (exp t / ‖g 0‖) = t - s`. -/
-theorem log_deficit_eq {f F : ℂ → ℂ} {a s t : ℝ}
+theorem log_deficit_eq {f F : ℂ → ℂ} {a : ℂ} {s t : ℝ}
     (hF0 : F 0 = a) (hfa : ‖f a‖ = Real.exp s) :
     Real.log (Real.exp t / ‖(f ∘ F) 0‖) = t - s := by
   rw [Function.comp_apply, hF0, hfa,
@@ -163,7 +164,7 @@ theorem ascentPath_lower_of_good {f F : ℂ → ℂ} {θ s t : ℝ} {z₁ : ℂ}
     ∀ u ∈ Icc (0 : ℝ) 1, Real.exp (s / 2) ≤ ‖f (ascentPath F θ z₁ u)‖ := by
   intro u hu
   rcases eq_or_lt_of_le hu.2 with h1 | h1
-  · rw [← h1, ascentPath_one, hfin]
+  · rw [h1, ascentPath_one, hfin]
     exact Real.exp_le_exp.mpr (by linarith : s / 2 ≤ t)
   · rw [ascentPath_of_lt_one h1]
     exact hgood u ⟨hu.1, h1⟩
@@ -182,8 +183,7 @@ theorem ascentPath_continuousOn {F : ℂ → ℂ} {θ : ℝ} {z₁ : ℂ}
     have hsmul : ContinuousAt (fun u : ℝ => u • Complex.exp (θ * Complex.I)) x :=
       (continuous_id.smul continuous_const).continuousAt
     have hF : ContinuousAt F (x • Complex.exp (θ * Complex.I)) :=
-      hFcont.continuousAt (ray_mem_ball hx.1 hx1)
-        (Metric.isOpen_ball.mem_nhds (ray_mem_ball hx.1 hx1))
+      hFcont.continuousAt (Metric.isOpen_ball.mem_nhds (ray_mem_ball hx.1 hx1))
     have hray : ContinuousAt (fun u => F (u • Complex.exp (θ * Complex.I))) x :=
       hF.comp hsmul
     have heq : (ascentPath F θ z₁) =ᶠ[𝓝 x]
@@ -205,7 +205,7 @@ theorem ascentPath_continuousOn {F : ℂ → ℂ} {θ : ℝ} {z₁ : ℂ}
       rw [ascentPath_one, dist_self]
       exact hε
     · rw [ascentPath_of_lt_one h1]
-      exact hδ' y h1 hyδ
+      exact hδ' h1 hyδ
 
 /-- The Hall good-angle selection (L13), stated as an explicit
 proposition with the absolute constant `C₈` as a parameter. The claim
@@ -220,7 +220,7 @@ def HallGoodAngles (C₈ : ℝ) : Prop :=
     DifferentiableOn ℂ g (Metric.ball (0 : ℂ) 1) →
     g 0 ≠ 0 → ‖g 0‖ ≤ B →
     C₈ * Real.log (B / ‖g 0‖) / L < Real.pi →
-    Real.pi < Erdos514.HallAngularMeasure.angularVolume
+    (Real.pi : ℝ≥0∞) < Erdos514.HallAngularMeasure.angularVolume
       {θ ∈ Icc (0 : ℝ) (2 * Real.pi) |
         ∀ r ∈ Ico (0 : ℝ) 1,
           B * Real.exp (-L) ≤ ‖g (r • Complex.exp (θ * Complex.I))‖}
@@ -232,7 +232,7 @@ the minimal new lemma the annular-area selection needs; everything
 else in §1 is one-variable calculus. -/
 def KoebeQuarter : Prop :=
   ∀ (H : ℂ → ℂ) (v : ℂ), DifferentiableOn ℂ H (Metric.ball (0 : ℂ) 1) →
-    Function.InjectiveOn H (Metric.ball (0 : ℂ) 1) →
+    Set.InjOn H (Metric.ball (0 : ℂ) 1) →
     H 0 = 0 → (∀ z ∈ Metric.ball (0 : ℂ) 1, H z ≠ v) → ‖v‖ = 1 →
     ∀ z ∈ Metric.ball (0 : ℂ) 1,
       ‖deriv H z‖ ≤ 4 * ‖H z - v‖ / (1 - ‖z‖ ^ 2)
@@ -249,11 +249,11 @@ available as `Erdos514.ShortAscent.injective_area_budget`, and the
 abstract direction-survival step as
 `Erdos514.ShortAscent.exists_good_direction`). -/
 def ShortRaySelection : Prop :=
-  ∀ (F : ℂ → ℂ) (D : Set ℂ) (a : ℂ) (G : Set ℝ) (m : ℝ),
+  ∀ (F : ℂ → ℂ) (D : Set ℂ) (a : ℂ) (G : Set ℝ) (m : ℝ≥0∞),
     0 < m →
     F '' Metric.ball (0 : ℂ) 1 = D →
     F 0 = a →
-    Function.InjectiveOn F (Metric.ball (0 : ℂ) 1) →
+    Set.InjOn F (Metric.ball (0 : ℂ) 1) →
     DifferentiableOn ℂ F (Metric.ball (0 : ℂ) 1) →
     m ≤ Erdos514.HallAngularMeasure.angularVolume G →
     ∃ C : ℝ, 0 ≤ C ∧ ∃ θ ∈ G, ∃ z₁ ∈ frontier D,
@@ -295,7 +295,7 @@ def RiemannMapExistence : Prop :=
     a ∈ D →
     ∃ F : ℂ → ℂ, F 0 = a ∧
       F '' Metric.ball (0 : ℂ) 1 = D ∧
-      Function.InjectiveOn F (Metric.ball (0 : ℂ) 1) ∧
+      Set.InjOn F (Metric.ball (0 : ℂ) 1) ∧
       DifferentiableOn ℂ F (Metric.ball (0 : ℂ) 1) ∧
       ∀ z ∈ Metric.ball (0 : ℂ) 1, deriv F z ≠ 0
 
@@ -319,7 +319,7 @@ theorem finite_ascent_of_handoff {f : ℂ → ℂ} {a z : ℂ} {s t : ℝ} (C₈
       IsConnected E → E = D)
     (hF0 : F 0 = a)
     (hFmaps : F '' Metric.ball (0 : ℂ) 1 = D)
-    (hFinj : Function.InjectiveOn F (Metric.ball (0 : ℂ) 1))
+    (hFinj : Set.InjOn F (Metric.ball (0 : ℂ) 1))
     (hFdiff : DifferentiableOn ℂ F (Metric.ball (0 : ℂ) 1))
     (hgood : HallGoodAngles C₈)
     (hratio : C₈ * (t - s) / (t - s / 2) < Real.pi)
@@ -332,8 +332,9 @@ theorem finite_ascent_of_handoff {f : ℂ → ℂ} {a z : ℂ} {s t : ℝ} (C₈
   -- Good angles for `g = f ∘ F` have measure `> π`.
   have hLpos : 0 < t - s / 2 := by linarith
   have hdiff : DifferentiableOn ℂ (f ∘ F) (Metric.ball (0 : ℂ) 1) :=
-    hFdiff.comp hf.differentiableOn
+    DifferentiableOn.comp hf.differentiableOn hFdiff (mapsTo_univ F _)
   have hne0 : (f ∘ F) 0 ≠ 0 := by
+    apply norm_ne_zero_iff.mp
     rw [Function.comp_apply, hF0, hfa]
     exact (Real.exp_pos s).ne'
   have hle : ‖(f ∘ F) 0‖ ≤ Real.exp t := by
@@ -341,13 +342,14 @@ theorem finite_ascent_of_handoff {f : ℂ → ℂ} {a z : ℂ} {s t : ℝ} (C₈
     exact Real.exp_le_exp.mpr hst.le
   have hratio' : C₈ * Real.log (Real.exp t / ‖(f ∘ F) 0‖) / (t - s / 2) <
       Real.pi := by
-    rw [log_deficit_eq hF0 hfa]
+    rw [log_deficit_eq (t := t) hF0 hfa]
     exact hratio
   have hmeas := hgood' (f ∘ F) (Real.exp t) (t - s / 2)
     (Real.exp_pos t) hLpos hdiff hne0 hle hratio'
   -- Annular-area selection: one good angle has a short ray to `∂D`.
   obtain ⟨C, hC, θ, hθG, z₁, hz₁, hconv, hfin, hlen⟩ :=
-    hsel F D a _ Real.pi Real.pi_pos hFmaps hF0 hFinj hFdiff hmeas.le
+    hsel F D a _ (Real.pi : ℝ≥0∞) (ENNReal.ofReal_pos.mpr Real.pi_pos)
+      hFmaps hF0 hFinj hFdiff hmeas.le
   -- The boundary endpoint has modulus `exp t`.
   have hfin_mod : ‖f z₁‖ = Real.exp t :=
     hbound f (Real.exp t) hf (Real.exp_pos t) D hDopen hDsub hDmax z₁ hz₁
