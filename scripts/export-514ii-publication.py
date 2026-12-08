@@ -90,7 +90,13 @@ def main() -> None:
         write(path, module_port(raw.decode()).encode(), path, raw)
     for path in ["TauL15.lean", "TauL15End.lean", "Audit.lean"]:
         raw = read_source(rev, PACKAGE + path)
-        write(path, module_port(raw.decode()).encode(), PACKAGE + path, raw)
+        ported = module_port(raw.decode())
+        if path == "TauL15.lean":
+            # Tau Ceti's legacy imports exposed transitive Mathlib declarations.
+            # Under the module system these need an explicit public import:
+            # continuity, connectedness instances and maximum-modulus lemmas.
+            ported = ported.replace("module\n", "module\n\npublic import Mathlib\n", 1)
+        write(path, ported.encode(), PACKAGE + path, raw)
 
     # The registry forbids project-local transitive Challenge imports.
     # Duplicate the independent definition block in the two compared modules,
