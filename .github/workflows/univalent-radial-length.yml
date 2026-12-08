@@ -21,12 +21,12 @@ jobs:
         run: |
           set -o pipefail
           lake build Erdos514.UnivalentRadialLength Erdos514.ShortAscentAssembly
-          lake env lean research/ShortAscentAssemblyAudit.lean | tee univalent-radial-length-audit.txt
+          lake env lean research/UnivalentRadialLengthAudit.lean | tee univalent-radial-length-audit.txt
           python3 - <<'PY'
           import pathlib, re
           s = pathlib.Path('univalent-radial-length-audit.txt').read_text()
           groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
-          assert len(groups) == 9, s
+          assert len(groups) == 4, s
           for group in groups:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
           PY
