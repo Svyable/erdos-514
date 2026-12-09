@@ -1,0 +1,45 @@
+name: Upper density one radial obstruction audit
+on:
+  pull_request:
+    paths:
+      - 'Erdos514/**'
+      - 'research/RadialDensityAudit.lean'
+      - '.github/workflows/radial-density.yml'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+  push:
+    branches: [main]
+    paths:
+      - 'Erdos514/**'
+      - 'research/RadialDensityAudit.lean'
+      - '.github/workflows/radial-density.yml'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - 'lake-manifest.json'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Build upper density one radial obstruction and audit dependencies
+        run: |
+          set -euo pipefail
+          lake build Erdos514.RadialDensity
+          lake env lean research/RadialDensityAudit.lean | tee audit.txt
+          python3 - <<'PY'
+          import re, pathlib
+          s = pathlib.Path('audit.txt').read_text()
+          groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
+          assert len(groups) == 3, s
+          for group in groups:
+              assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, group
+          PY
