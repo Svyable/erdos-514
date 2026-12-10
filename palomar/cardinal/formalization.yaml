@@ -1,0 +1,137 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "The dominating number and universal growth comparisons for entire functions"
+  description: >-
+    The least cardinality of a fixed family of divergent real comparison
+    functions from which a member and continuous escaping path can be chosen
+    for each transcendental entire function, with the quotient of the modulus
+    by that comparison of the maximum modulus tending to infinity, is exactly
+    the dominating number of the continuum. It is strictly larger than aleph_0
+    and at most the continuum. Every smaller family has a single entire
+    transcendental counterexample with arbitrarily late small quotients on
+    every escaping path for every member, simultaneously with all positive
+    power comparisons. A discrete radial envelope is proved by localized
+    Laplace integrals. This cardinal classification extends the fixed-comparison
+    question in Erdos Problem 514(iii); no historical priority is asserted.
+  authors: ["Sven Hardy Benson"]
+  license: "Apache-2.0"
+  responsible_maintainers: ["Sven Hardy Benson"]
+
+classification:
+  arxiv: ["math.CV", "math.LO"]
+  msc2020: ["30D15", "30D20", "03E17"]
+
+sources:
+  - title: "The dominating number and universal growth comparisons for entire functions"
+    authors: ["Sven Hardy Benson"]
+    type: "paper"
+    location: "https://github.com/Svyable/erdos-514/blob/70be1b1b8cb745c57471e1e78812472a6500c15e5c452d4c5d331a84c33c3b3d/paper/dominating-number-menu.tex"
+    relationship: "formalizes"
+    note: "Unrefereed manuscript dated December 7, 2026; Theorems 1 and 2 and the discrete radial-envelope ingredient. The manuscript is not yet a registry-citing publication."
+  - title: "Erdos Problem #514"
+    id: "https://www.erdosproblems.com/514"
+    type: "web discussion"
+    relationship: "background"
+    note: "The cardinal classification is an extension, not an original question attributed to Erdos."
+  - title: "On the growth of integral functions on asymptotic paths"
+    authors: ["W. K. Hayman"]
+    type: "paper"
+    location: "J. Indian Math. Soc. (N.S.) 24 (1960), 251–264"
+    relationship: "background"
+    note: "Classical radial-envelope antecedent and fixed-comparison obstruction; no novelty claim for these."
+  - title: "Research problems in function theory"
+    authors: ["W. K. Hayman", "E. F. Lingham"]
+    id: "arXiv:1809.07200"
+    type: "book"
+    relationship: "background"
+    note: "Problem 2.6 records the classical path theorem attributed to Boas and Hayman's results."
+  - title: "Combinatorial cardinal characteristics of the continuum"
+    authors: ["Andreas Blass"]
+    id: "https://doi.org/10.1007/978-1-4020-5764-9_7"
+    type: "paper"
+    relationship: "background"
+  - title: "Revised note on the fixed-comparison reading of Erdos 514"
+    authors: ["Yuta Oriike"]
+    type: "web discussion"
+    location: "https://github.com/yuta0x89/ErdosProblems/blob/main/notes/514/erdos_514_third_question_forum_note_revised.tex"
+    relationship: "background"
+    note: "Historical attribution of the classical fixed-comparison obstruction to Hayman."
+
+related_formalizations:
+  - id: "https://github.com/hongjin-he/erdos-lean/tree/b932841ff3d80f369a5a9308b6b3e88a78dd37ee/ErdosLean/Erdos514"
+    relationship: "builds-on"
+    note: "Attributed imported part-(i) Lean proof used in the adaptive comparison theorem. No author endorsement asserted."
+  - id: "https://github.com/google-deepmind/formal-conjectures/pull/8514"
+    relationship: "adapts"
+    note: "Problem definitions, Apache-2.0, Formal Conjectures authors."
+
+status:
+  scope: >-
+    Exactly the five declarations in comparator-cardinal.json: discrete radial
+    envelope, cardinal equality, simultaneous small-menu obstruction,
+    cardinal bounds, and simultaneous small-menu plus all positive powers.
+    Excludes the separate length question 514(ii), the full classical Hayman
+    theorem, and subsequent intermittent threshold results. The original
+    proof snapshot 933ebaeddb436b0de91165406ddf3f0a7464c3312d80d55c8142f0208788ed93
+    passed Lean and NanoDa/con-ron replay. The intake challenge has been
+    flattened to Mathlib-only imports; this revised challenge requires fresh
+    replay before any verification claim about the intake revision.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude", "ChatGPT"]
+      tool_setup: "AI-assisted research, Lean development, CI diagnostics, and proof-kernel replay under maintainer direction."
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "local and hosted CI"
+  notes: "AI assistance materially contributed to the mathematical proofs and formalization."
+
+fidelity:
+  divergences: >-
+    Entire means complex differentiability on the plane; transcendence is
+    algebraic transcendence over C[X]. Paths are continuous with norm
+    tending to infinity as the real parameter tends to positive infinity.
+    The obstruction is expressed by frequent strict inequalities below
+    every positive threshold, equivalent to ordinary liminf zero given
+    eventual nonnegativity. The discrete envelope asserts eventual
+    domination at integer radii. The cardinal minima use infima of feasible
+    cardinalities; separate attained-minimum proofs are audited. Positive
+    nondecreasing step functions in the informal upper-bound construction
+    are not asserted as a separate compared declaration.
+
+review:
+  status: "Author-side formal verification at the pinned proof snapshot; independent human review and Palomar registration pending"
+  notes: "Successful original replay: https://github.com/Svyable/erdos-514/actions/runs/47951397538 ; attained-minimum audit: https://github.com/Svyable/erdos-514/actions/runs/47951398145 . Both NanoDa and con-ron accepted the solution; the standalone intake challenge is a new revision awaiting replay. No priority or independent human endorsement claimed."
+
+alignment:
+  namespace: "Erdos514.CardinalPublication"
+  statements:
+    - source: "Manuscript proof step 1.3, discrete radial envelope"
+      lean: "Erdos514.CardinalPublication.radial_envelope"
+      module: "CardinalSolution"
+      status: "proved"
+    - source: "Manuscript Theorem 1, exact cardinal equality"
+      lean: "Erdos514.CardinalPublication.exact_cardinal_threshold"
+      module: "CardinalSolution"
+      status: "proved"
+    - source: "Manuscript Theorem 2, small-family obstruction"
+      lean: "Erdos514.CardinalPublication.small_menu_exact_liminf"
+      module: "CardinalSolution"
+      status: "proved"
+    - source: "Manuscript Theorem 1, cardinal bounds"
+      lean: "Erdos514.CardinalPublication.cardinal_bounds"
+      module: "CardinalSolution"
+      status: "proved"
+    - source: "Manuscript Theorem 2, all positive powers"
+      lean: "Erdos514.CardinalPublication.small_menu_and_all_powers"
+      module: "CardinalSolution"
+      status: "proved"
+
+acknowledgements: "Boas, W. K. Hayman, Yuta Oriike, HongJin HE, Andreas Blass, the Formal Conjectures authors, and Mathlib."
