@@ -34,8 +34,9 @@ theorem radial_length_lower {γ : ℝ → ℂ} (hp : IsArcLengthParam γ) (r : �
           rw [← dist_eq_norm, dist_comm]
           linarith
     exact ⟨ht.1, by linarith [ht.2]⟩
-  rw [← sub_zero (r - ‖γ 0‖), ← Real.volume_Ico]
-  exact measure_mono hs
+  calc
+    _ = volume (Ico (0:ℝ) (r - ‖γ 0‖)) := by rw [Real.volume_Ico, sub_zero]
+    _ ≤ _ := measure_mono hs
 
 /-- The entire set of visit times lies below an arbitrarily small
 multiple of each positive power of the maximum modulus. This is
@@ -59,7 +60,7 @@ theorem all_visits_subpower {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     hMp.eventually_ge_atTop (1 / δ)] with r hr hMr hlarge hsmall
   have hfac : 1 ≤ δ * maxModulus f r ^ (ε / 2) := by
     have hh := (div_le_iff₀ hδ).1 hsmall
-    linarith only [hh, mul_comm (maxModulus f r ^ (ε/2)) δ]
+    simpa only [mul_comm] using hh
   have hscale : maxModulus f r ^ (ε / 2) ≤ δ * maxModulus f r ^ ε := by
     calc
       _ = 1 * maxModulus f r ^ (ε / 2) := (one_mul _).symm
@@ -67,7 +68,7 @@ theorem all_visits_subpower {f : ℂ → ℂ} (hf : Differentiable ℂ f)
         mul_le_mul_of_nonneg_right hfac (Real.rpow_nonneg (by linarith) _)
       _ = _ := by
         rw [mul_assoc, ← Real.rpow_add (by linarith : 0 < maxModulus f r)]
-        congr 2 <;> ring
+        rw [show ε / 2 + ε / 2 = ε by ring]
   intro t ht
   refine ⟨ht.1, ?_⟩
   apply le_trans _ hscale
@@ -111,6 +112,7 @@ theorem weightedLength_of_time_power {f : ℂ → ℂ} {γ : ℝ → ℂ}
         _ ≤ t ^ ((n : ℝ) * ε) := Real.rpow_le_rpow_of_exponent_le ht1 hnε
         _ = (t ^ n) ^ ε := by rw [Real.rpow_mul htp.le, Real.rpow_natCast]
         _ ≤ _ := Real.rpow_le_rpow (by positivity) (htn.trans (le_max_right _ _)) hε.le
+    change ENNReal.ofReal (1 / (max 1 ‖f (γ t)‖) ^ ε) ≤ _
     apply ENNReal.ofReal_le_ofReal
     rw [Real.rpow_neg htp.le, ← one_div]
     exact div_le_div_of_nonneg_left zero_le_one
