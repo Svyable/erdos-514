@@ -70,6 +70,7 @@ roots = [
   "Erdos514.ImportedRiemannMapping",
   "Erdos514.LegacyCenteredDiskMap",
   "Erdos514.Liminf",
+  "Erdos514.LengthBridges",
   "Erdos514.LocalToGlobalAscent",
   "Erdos514.LocalizedEnvelope",
   "Erdos514.PathBarrier",
@@ -97,3 +98,6 @@ name = "LengthChallenge"
 
 [[lean_lib]]
 name = "LengthSolution"
+
+[[lean_lib]]
+name = "LengthBridgeEnd"
