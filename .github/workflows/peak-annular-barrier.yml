@@ -1,0 +1,54 @@
+name: Annular peak separator
+on:
+  pull_request:
+    paths:
+      - research/PeakAnnularBarrier.lean
+      - research/PeakPathObstruction.lean
+      - Erdos514/Defs.lean
+      - lean-toolchain
+      - lake-manifest.json
+      - .github/workflows/peak-annular-barrier.yml
+  push:
+    branches: [main, research/annular-peak-separator]
+    paths:
+      - research/PeakAnnularBarrier.lean
+      - research/PeakPathObstruction.lean
+      - Erdos514/Defs.lean
+      - lean-toolchain
+      - lake-manifest.json
+      - .github/workflows/peak-annular-barrier.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  annular-peak-separator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Verify exact annular and connected-set conclusions
+        run: |
+          set -euo pipefail
+          lake build Erdos514.Defs
+          mkdir -p .lake/build/lib/lean/research
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/PeakPathObstruction.olean research/PeakPathObstruction.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/PeakAnnularBarrier.olean research/PeakAnnularBarrier.lean | tee peak-annular-audit.txt
+          python3 - <<'PY'
+          import pathlib, re
+          audit = pathlib.Path("peak-annular-audit.txt").read_text()
+          rows = re.findall(r"'(Peak514\.[^']+)' depends on axioms: \[(.*?)\]", audit)
+          assert len(rows) == 2, audit
+          assert {n for n, _ in rows} == {
+              "Peak514.annular_peak_barrier", "Peak514.bounded_preconnected_fraction"
+          }, audit
+          standard = {"propext", "Classical.choice", "Quot.sound"}
+          for name, axioms in rows:
+              assert {a.strip() for a in axioms.split(",") if a.strip()} <= standard, (name, axioms)
+          for path in ["research/PeakAnnularBarrier.lean", "research/PeakPathObstruction.lean"]:
+              assert not re.search(r"\b(sorry|admit|native_decide|axiom)\b", pathlib.Path(path).read_text()), path
+          PY
