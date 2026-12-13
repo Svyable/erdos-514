@@ -197,11 +197,11 @@ lemma radius_bad (B : ℝ) (s : Bool) :
   cases s with
   | false =>
     refine ⟨Real.pi/2 + n*(2*Real.pi), by nlinarith, by positivity, ?_⟩
-    simp only [Bool.false_eq_true, if_false, Complex.ofReal_neg, Complex.sin_neg, neg_inj]
+    simp only [Bool.false_eq_true, ite_false, Complex.ofReal_neg, Complex.sin_neg, neg_inj]
     rw [← Complex.ofReal_sin, Real.sin_add_nat_mul_two_pi, Real.sin_pi_div_two, Complex.ofReal_one]
   | true =>
     refine ⟨Real.pi/2 + Real.pi + n*(2*Real.pi), by nlinarith, by positivity, ?_⟩
-    simp only [if_true, ← Complex.ofReal_sin, Real.sin_add_nat_mul_two_pi,
+    simp only [ite_true, ← Complex.ofReal_sin, Real.sin_add_nat_mul_two_pi,
       Real.sin_add_pi, Real.sin_pi_div_two, Complex.ofReal_neg, Complex.ofReal_one]
 
 lemma peak_q (γ : ℝ → ℂ) (hc : Continuous γ)
