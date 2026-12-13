@@ -1,0 +1,54 @@
+name: Sharp annular peak width
+on:
+  pull_request:
+    paths:
+      - research/SharpPeakWidth.lean
+      - research/PeakPathObstruction.lean
+      - Erdos514/Defs.lean
+      - lean-toolchain
+      - lake-manifest.json
+      - .github/workflows/sharp-peak-width.yml
+  push:
+    branches: [main, research/sharp-annular-peak-width]
+    paths:
+      - research/SharpPeakWidth.lean
+      - research/PeakPathObstruction.lean
+      - Erdos514/Defs.lean
+      - lean-toolchain
+      - lake-manifest.json
+      - .github/workflows/sharp-peak-width.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sharp-annular-peak-width:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Verify exact width converse
+        run: |
+          set -euo pipefail
+          lake build Erdos514.Defs
+          mkdir -p .lake/build/lib/lean/research
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/PeakPathObstruction.olean research/PeakPathObstruction.lean
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/research/SharpPeakWidth.olean research/SharpPeakWidth.lean | tee sharp-width-audit.txt
+          python3 - <<'PY'
+          import pathlib, re
+          audit = pathlib.Path("sharp-width-audit.txt").read_text()
+          rows = re.findall(r"'(Peak514\.[^']+)' depends on axioms: \[(.*?)\]", audit)
+          assert len(rows) == 1, audit
+          assert {n for n, _ in rows} == {
+              "Peak514.no_shorter_uniform_annulus"
+          }, audit
+          standard = {"propext", "Classical.choice", "Quot.sound"}
+          for name, axioms in rows:
+              assert {a.strip() for a in axioms.split(",") if a.strip()} <= standard, (name, axioms)
+          for path in ["research/SharpPeakWidth.lean", "research/PeakPathObstruction.lean"]:
+              assert not re.search(r"\b(sorry|admit|native_decide|axiom)\b", pathlib.Path(path).read_text()), path
+          PY
