@@ -1,0 +1,32 @@
+name: Envelope window lemmas audit
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  envelope-windows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Check elementary window and weak-witness lemmas, audit axioms
+        run: |
+          set -o pipefail
+          lake env lean research/EnvelopeWindows.lean | tee envelope-windows-audit.txt
+          python3 - <<'PY'
+          import pathlib, re
+          s = pathlib.Path('envelope-windows-audit.txt').read_text()
+          groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
+          assert len(groups) == 4, s
+          for group in groups:
+              assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
+          PY
+          if grep -nE '\bsorry\b|\badmit\b|^axiom ' research/EnvelopeWindows.lean; then exit 1; fi
