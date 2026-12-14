@@ -1,9 +1,5 @@
-module
-
-public import TauL15End
-public import Erdos514.LengthBridges
-
-@[expose] public section
+import TauL15End
+import Erdos514.LengthBridges
 
 open Filter Set Polynomial
 open scoped ENNReal Topology
