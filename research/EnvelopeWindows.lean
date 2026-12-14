@@ -117,9 +117,73 @@ theorem weak_envelope_witness (H : ℝ → ℝ)
   refine ⟨x, hx2, ?_⟩
   simpa using hx1
 
+/-- The positive-ray series `∑_{k ≥ 1} a_k r^k` (indexed from `0` as `k+1`). -/
+noncomputable def series (R : ℕ → ℝ) (r : ℝ) : ℝ :=
+  ∑' k : ℕ, coef R (k + 1) * r ^ (k + 1)
+
+private theorem summable_half_succ : Summable fun k : ℕ => (1 / 2 : ℝ) ^ (k + 1) := by
+  simpa [pow_succ] using (summable_geometric_two.mul_right (1 / 2 : ℝ))
+
+private theorem tsum_half_succ : ∑' k : ℕ, (1 / 2 : ℝ) ^ (k + 1) = 1 := by
+  have h : ∀ k : ℕ, (1 / 2 : ℝ) ^ (k + 1) = (1 / 2) * (1 / 2 : ℝ) ^ k := fun k => by ring
+  simp_rw [h]
+  rw [tsum_mul_left]
+  have : ∑' k : ℕ, (1 / 2 : ℝ) ^ k = 2 := by simpa using tsum_geometric_two
+  rw [this]; norm_num
+
+/-- Summability on the window `1 ≤ r ≤ R_n`. -/
+theorem summable_coef_window {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {n : ℕ} (hn : 1 ≤ n)
+    {r : ℝ} (hr1 : 1 ≤ r) (hrR : r ≤ R n) :
+    Summable fun k : ℕ => coef R (k + 1) * r ^ (k + 1) :=
+  Summable.of_nonneg_of_le
+    (fun k => mul_nonneg (coef_pos hR _).le (by positivity : (0 : ℝ) ≤ r ^ (k + 1)))
+    (fun k => coef_mul_pow_le_window hR hn hr1 hrR (k + 1))
+    (summable_half_succ.mul_right _)
+
+/-- `M_f(r) ≤ r^n` on the window `1 ≤ r ≤ R_n` (the summed form of Lemma 2). -/
+theorem series_le_window {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {n : ℕ} (hn : 1 ≤ n)
+    {r : ℝ} (hr1 : 1 ≤ r) (hrR : r ≤ R n) : series R r ≤ r ^ n := by
+  unfold series
+  calc ∑' k : ℕ, coef R (k + 1) * r ^ (k + 1)
+      ≤ ∑' k : ℕ, (1 / 2 : ℝ) ^ (k + 1) * r ^ n :=
+        (summable_coef_window hR hn hr1 hrR).tsum_le_tsum
+          (fun k => coef_mul_pow_le_window hR hn hr1 hrR (k + 1))
+          (summable_half_succ.mul_right _)
+    _ = r ^ n := by rw [tsum_mul_right, tsum_half_succ, one_mul]
+
+/-- Summability for every `r ≥ 1` (Gaussian domination). -/
+theorem summable_coef_gaussian {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {r : ℝ} (hr : 1 ≤ r) :
+    Summable fun k : ℕ => coef R (k + 1) * r ^ (k + 1) :=
+  Summable.of_nonneg_of_le
+    (fun k => mul_nonneg (coef_pos hR _).le (by positivity : (0 : ℝ) ≤ r ^ (k + 1)))
+    (fun k => coef_mul_pow_le_gaussian (R := R) (k + 1) hr)
+    (summable_half_succ.mul_right _)
+
+/-- `M_f(r) ≤ exp((log r)^2/4)` for all `r ≥ 1`, i.e. `log M_f(r) ≤ (log r)^2/4`. -/
+theorem series_le_gaussian {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {r : ℝ} (hr : 1 ≤ r) :
+    series R r ≤ Real.exp (Real.log r ^ 2 / 4) := by
+  unfold series
+  calc ∑' k : ℕ, coef R (k + 1) * r ^ (k + 1)
+      ≤ ∑' k : ℕ, (1 / 2 : ℝ) ^ (k + 1) * Real.exp (Real.log r ^ 2 / 4) :=
+        (summable_coef_gaussian hR hr).tsum_le_tsum
+          (fun k => coef_mul_pow_le_gaussian (R := R) (k + 1) hr)
+          (summable_half_succ.mul_right _)
+    _ = _ := by rw [tsum_mul_right, tsum_half_succ, one_mul]
+
+theorem series_pos {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {r : ℝ} (hr : 1 ≤ r) : 0 < series R r := by
+  unfold series
+  exact (summable_coef_gaussian hR hr).tsum_pos
+    (fun k => mul_nonneg (coef_pos hR _).le (by positivity : (0 : ℝ) ≤ r ^ (k + 1))) 0
+    (mul_pos (coef_pos hR _) (by positivity))
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
 #print axioms Erdos514.EnvelopeWindows.coef_mul_pow_le_gaussian
 #print axioms Erdos514.EnvelopeWindows.coef_mul_pow_le_window
 #print axioms Erdos514.EnvelopeWindows.weak_envelope_witness
+#print axioms Erdos514.EnvelopeWindows.summable_coef_window
+#print axioms Erdos514.EnvelopeWindows.series_le_window
+#print axioms Erdos514.EnvelopeWindows.summable_coef_gaussian
+#print axioms Erdos514.EnvelopeWindows.series_le_gaussian
+#print axioms Erdos514.EnvelopeWindows.series_pos
