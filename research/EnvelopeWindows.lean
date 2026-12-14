@@ -1,7 +1,8 @@
 import Mathlib
 
 /-! Elementary pieces of "Lemma 2" (arbitrarily long polynomial-growth windows) and of the
-weak-envelope witness extraction in `research/UniversalLengthEnvelopes.md`. -/
+weak-envelope witness extraction in `research/UniversalLengthEnvelopes.md`, plus the
+complex entire function `f(z) = ∑_{k ≥ 1} a_k z^k` built from the same coefficients. -/
 
 open Filter Topology
 
@@ -176,6 +177,96 @@ theorem series_pos {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {r : ℝ} (hr : 1 ≤
     (fun k => mul_nonneg (coef_pos hR _).le (by positivity : (0 : ℝ) ≤ r ^ (k + 1))) 0
     (mul_pos (coef_pos hR _) (by positivity))
 
+/-- The complex power series `f(z) = ∑_{k ≥ 1} a_k z^k` (indexed from `0` as `k+1`). -/
+noncomputable def entire (R : ℕ → ℝ) (z : ℂ) : ℂ :=
+  ∑' k : ℕ, (coef R (k + 1) : ℂ) * z ^ (k + 1)
+
+theorem norm_coef_mul_pow {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (k : ℕ) (z : ℂ) :
+    ‖(coef R k : ℂ) * z ^ k‖ = coef R k * ‖z‖ ^ k := by
+  rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg (coef_pos hR k).le]
+
+/-- (a) The complex series converges absolutely at every `z : ℂ`. -/
+theorem summable_norm_entire {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (z : ℂ) :
+    Summable fun k : ℕ => ‖(coef R (k + 1) : ℂ) * z ^ (k + 1)‖ := by
+  refine Summable.of_nonneg_of_le (fun k => norm_nonneg _) (fun k => ?_)
+    (summable_coef_gaussian hR (le_max_left 1 ‖z‖))
+  rw [norm_coef_mul_pow hR]
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg z) (le_max_right _ _) _)
+    (coef_pos hR _).le
+
+theorem summable_entire {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (z : ℂ) :
+    Summable fun k : ℕ => (coef R (k + 1) : ℂ) * z ^ (k + 1) :=
+  (summable_norm_entire hR z).of_norm
+
+/-- (b) `|f(z)| ≤ M(|z|)` where `M(r) = ∑ a_k r^k`, valid for every `z` (no `|z| ≥ 1` needed). -/
+theorem norm_entire_le {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (z : ℂ) :
+    ‖entire R z‖ ≤ series R ‖z‖ := by
+  unfold entire series
+  refine (norm_tsum_le_tsum_norm (summable_norm_entire hR z)).trans (le_of_eq ?_)
+  exact tsum_congr fun k => norm_coef_mul_pow hR (k + 1) z
+
+/-- (b) On the positive real axis `f(r) = M(r)` (for every real `r`). -/
+theorem entire_ofReal (R : ℕ → ℝ) (r : ℝ) : entire R (r : ℂ) = (series R r : ℂ) := by
+  unfold entire series
+  rw [Complex.ofReal_tsum]
+  exact tsum_congr fun k => by push_cast; ring
+
+/-- (b) The maximum modulus of `f` on the circle `|z| = r` (`r ≥ 0`) is attained at `z = r`
+and equals `series R r`. -/
+theorem norm_entire_ofReal {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {r : ℝ} (hr : 0 ≤ r) :
+    ‖entire R (r : ℂ)‖ = series R r := by
+  rw [entire_ofReal, Complex.norm_real, Real.norm_of_nonneg]
+  unfold series
+  exact tsum_nonneg fun k => mul_nonneg (coef_pos hR _).le (pow_nonneg hr _)
+
+theorem isGreatest_norm_entire_sphere {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {r : ℝ} (hr : 0 ≤ r) :
+    IsGreatest ((fun z => ‖entire R z‖) '' Metric.sphere (0 : ℂ) r) (series R r) := by
+  refine ⟨⟨(r : ℂ), by simp [abs_of_nonneg hr], norm_entire_ofReal hR hr⟩, ?_⟩
+  rintro _ ⟨z, hz, rfl⟩
+  have : ‖z‖ = r := by simpa using hz
+  simpa [this] using norm_entire_le hR z
+
+/-- Scalar coefficients `c 0 = 0`, `c k = a_k` for `k ≥ 1`. -/
+noncomputable def scalarCoef (R : ℕ → ℝ) (n : ℕ) : ℂ :=
+  if n = 0 then 0 else (coef R n : ℂ)
+
+/-- The formal power series of `f`. -/
+noncomputable def powerSeries (R : ℕ → ℝ) : FormalMultilinearSeries ℂ ℂ ℂ :=
+  FormalMultilinearSeries.ofScalars ℂ (scalarCoef R)
+
+theorem powerSeries_radius {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) : (powerSeries R).radius = ⊤ := by
+  refine (powerSeries R).radius_eq_top_of_summable_norm fun r => ?_
+  have hs := summable_norm_entire hR ((r : ℝ) : ℂ)
+  rw [← summable_nat_add_iff 1]
+  refine hs.congr fun k => ?_
+  simp only [powerSeries, FormalMultilinearSeries.ofScalars_norm, scalarCoef,
+    Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false]
+  rw [norm_coef_mul_pow hR]
+  simp only [Complex.norm_real, Real.norm_of_nonneg (coef_pos hR _).le,
+    Complex.norm_of_nonneg r.coe_nonneg]
+
+theorem entire_eq_sum {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) : entire R = (powerSeries R).sum := by
+  funext z
+  change _ = FormalMultilinearSeries.ofScalarsSum (scalarCoef R) z
+  rw [FormalMultilinearSeries.ofScalars_sum_eq, tsum_eq_zero_add']
+  · simp [scalarCoef, entire]
+  · simpa [scalarCoef] using summable_entire hR z
+
+/-- (c) `f` has the power series expansion `powerSeries R` on the whole plane. -/
+theorem hasFPowerSeriesOnBall_entire {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) :
+    HasFPowerSeriesOnBall (entire R) (powerSeries R) 0 ⊤ := by
+  have h := (powerSeries R).hasFPowerSeriesOnBall (by rw [powerSeries_radius hR]; exact ENNReal.zero_lt_top)
+  rw [powerSeries_radius hR, ← entire_eq_sum hR] at h
+  exact h
+
+/-- (c) `f` is entire. -/
+theorem analyticOnNhd_entire {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) :
+    AnalyticOnNhd ℂ (entire R) Set.univ :=
+  fun _ _ => (hasFPowerSeriesOnBall_entire hR).analyticAt_of_mem (by simp)
+
+theorem differentiable_entire {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) : Differentiable ℂ (entire R) :=
+  fun z => (analyticOnNhd_entire hR z (Set.mem_univ z)).differentiableAt
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -187,3 +278,15 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.summable_coef_gaussian
 #print axioms Erdos514.EnvelopeWindows.series_le_gaussian
 #print axioms Erdos514.EnvelopeWindows.series_pos
+#print axioms Erdos514.EnvelopeWindows.norm_coef_mul_pow
+#print axioms Erdos514.EnvelopeWindows.summable_norm_entire
+#print axioms Erdos514.EnvelopeWindows.summable_entire
+#print axioms Erdos514.EnvelopeWindows.norm_entire_le
+#print axioms Erdos514.EnvelopeWindows.entire_ofReal
+#print axioms Erdos514.EnvelopeWindows.norm_entire_ofReal
+#print axioms Erdos514.EnvelopeWindows.isGreatest_norm_entire_sphere
+#print axioms Erdos514.EnvelopeWindows.powerSeries_radius
+#print axioms Erdos514.EnvelopeWindows.entire_eq_sum
+#print axioms Erdos514.EnvelopeWindows.hasFPowerSeriesOnBall_entire
+#print axioms Erdos514.EnvelopeWindows.analyticOnNhd_entire
+#print axioms Erdos514.EnvelopeWindows.differentiable_entire
