@@ -267,6 +267,116 @@ theorem analyticOnNhd_entire {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) :
 theorem differentiable_entire {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) : Differentiable ℂ (entire R) :=
   fun z => (analyticOnNhd_entire hR z (Set.mem_univ z)).differentiableAt
 
+
+/-! ### Superpolynomial growth, transcendence, and invertibility of `M_f(r) = series R r` -/
+
+/-- Each term is dominated by `max 1 |r|`-Gaussian terms, so the real series converges at every
+real `r`. -/
+theorem summable_series {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (r : ℝ) :
+    Summable fun k : ℕ => coef R (k + 1) * r ^ (k + 1) := by
+  refine Summable.of_norm_bounded (summable_coef_gaussian hR (le_max_left 1 |r|)) fun _k => ?_
+  rw [norm_mul, norm_pow, Real.norm_of_nonneg (coef_pos hR _).le, Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg r) (le_max_right _ _) _)
+    (coef_pos hR _).le
+
+/-- Single-term lower bound: `a_{n+1} r^{n+1} ≤ M_f(r)` for `r ≥ 0`. -/
+theorem coef_mul_pow_le_series {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (n : ℕ) {r : ℝ} (hr : 0 ≤ r) :
+    coef R (n + 1) * r ^ (n + 1) ≤ series R r :=
+  (summable_series hR r).le_tsum n fun _ _ => mul_nonneg (coef_pos hR _).le (pow_nonneg hr _)
+
+/-- Superpolynomial growth on the positive ray: `M_f(r) / r^n → ∞` for every `n`. -/
+theorem tendsto_series_div_pow_atTop {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (n : ℕ) :
+    Tendsto (fun r => series R r / r ^ n) atTop atTop := by
+  have hlin : Tendsto (fun r : ℝ => r * coef R (n + 1)) atTop atTop :=
+    tendsto_id.atTop_mul_const (coef_pos hR (n + 1))
+  refine tendsto_atTop_mono' atTop ?_ hlin
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
+  rw [le_div_iff₀ (pow_pos hr n)]
+  calc r * coef R (n + 1) * r ^ n = coef R (n + 1) * r ^ (n + 1) := by ring
+    _ ≤ series R r := coef_mul_pow_le_series hR n hr.le
+
+/-- `M_f(r) → ∞` as `r → ∞`. -/
+theorem tendsto_series_atTop {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) :
+    Tendsto (series R) atTop atTop := by
+  simpa using tendsto_series_div_pow_atTop hR 0
+
+/-- `f` is not a polynomial: there is no `p : ℂ[X]` with `f z = p.eval z` for all `z : ℂ`. -/
+theorem not_exists_polynomial_eq_entire {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) :
+    ¬ ∃ p : Polynomial ℂ, ∀ z, entire R z = p.eval z := by
+  rintro ⟨p, hp⟩
+  set d := p.natDegree
+  set C := ∑ i ∈ Finset.range (d + 1), ‖p.coeff i‖
+  have hbound : ∀ r : ℝ, 1 ≤ r → series R r / r ^ d ≤ C := by
+    intro r hr
+    have hr0 : 0 < r := by linarith
+    rw [div_le_iff₀ (pow_pos hr0 d)]
+    rw [← norm_entire_ofReal hR hr0.le, hp, Polynomial.eval_eq_sum_range]
+    refine (norm_sum_le _ _).trans ?_
+    rw [Finset.sum_mul]
+    refine Finset.sum_le_sum fun i hi => ?_
+    rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0.le]
+    exact mul_le_mul_of_nonneg_left
+      (pow_le_pow_right₀ hr (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))) (norm_nonneg _)
+  obtain ⟨r, hr, hr1⟩ :=
+    (((tendsto_series_div_pow_atTop hR d).eventually_gt_atTop C).and
+      (eventually_ge_atTop (1 : ℝ))).exists
+  exact absurd (hbound r hr1) (not_le.2 hr)
+
+theorem series_zero (R : ℕ → ℝ) : series R 0 = 0 := by
+  simp [series]
+
+/-- `M_f` is continuous on all of `ℝ` (it is the real part of `f` on the real axis). -/
+theorem continuous_series {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) : Continuous (series R) := by
+  have h : series R = fun r : ℝ => (entire R (r : ℂ)).re := by
+    funext r; rw [entire_ofReal, Complex.ofReal_re]
+  rw [h]
+  exact Complex.continuous_re.comp ((differentiable_entire hR).continuous.comp
+    Complex.continuous_ofReal)
+
+/-- `M_f` is strictly increasing on `[0, ∞)`. -/
+theorem strictMonoOn_series {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) :
+    StrictMonoOn (series R) (Set.Ici 0) := by
+  intro a ha b _ hab
+  have ha : (0 : ℝ) ≤ a := ha
+  have hb : 0 < b := lt_of_le_of_lt ha hab
+  refine Summable.tsum_lt_tsum (i := 0) (fun _ => ?_) ?_ (summable_series hR a)
+    (summable_series hR b)
+  · exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ha hab.le _) (coef_pos hR _).le
+  · simpa using mul_lt_mul_of_pos_left hab (coef_pos hR 1)
+
+theorem series_pos_of_pos {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {r : ℝ} (hr : 0 < r) :
+    0 < series R r := by
+  simpa [series_zero] using
+    strictMonoOn_series hR (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 hr.le) hr
+
+/-- `M_f` maps `(0, ∞)` bijectively onto `(0, ∞)`. -/
+theorem bijOn_series {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) :
+    Set.BijOn (series R) (Set.Ioi 0) (Set.Ioi 0) := by
+  refine ⟨fun r hr => series_pos_of_pos hR hr,
+    (strictMonoOn_series hR).injOn.mono Set.Ioi_subset_Ici_self, fun y hy => ?_⟩
+  have hy : (0 : ℝ) < y := hy
+  obtain ⟨b, hb⟩ := ((tendsto_series_atTop hR).eventually_ge_atTop y).and
+    (eventually_ge_atTop (0 : ℝ)) |>.exists
+  obtain ⟨x, hx, hxy⟩ := intermediate_value_Icc hb.2 (continuous_series hR).continuousOn
+    ⟨by rw [series_zero]; exact hy.le, hb.1⟩
+  refine ⟨x, lt_of_le_of_ne hx.1 ?_, hxy⟩
+  rintro rfl
+  rw [series_zero] at hxy
+  exact hy.ne hxy
+
+/-- The inverse `s = M_f⁻¹` on positive reals, packaged as an order isomorphism of `(0, ∞)`. -/
+noncomputable def seriesOrderIso {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) :
+    Set.Ioi (0 : ℝ) ≃o Set.Ioi (0 : ℝ) :=
+  StrictMono.orderIsoOfSurjective ((bijOn_series hR).mapsTo.restrict _ _ _)
+    (fun a b hab => (strictMonoOn_series hR) (Set.mem_Ici.2 (le_of_lt a.2))
+      (Set.mem_Ici.2 (le_of_lt b.2)) hab)
+    (fun y => by
+      obtain ⟨x, hx, hxy⟩ := (bijOn_series hR).surjOn y.2
+      exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩)
+
+@[simp] theorem seriesOrderIso_apply {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (r : Set.Ioi (0 : ℝ)) :
+    (seriesOrderIso hR r : ℝ) = series R r := rfl
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -290,3 +400,15 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.hasFPowerSeriesOnBall_entire
 #print axioms Erdos514.EnvelopeWindows.analyticOnNhd_entire
 #print axioms Erdos514.EnvelopeWindows.differentiable_entire
+#print axioms Erdos514.EnvelopeWindows.summable_series
+#print axioms Erdos514.EnvelopeWindows.coef_mul_pow_le_series
+#print axioms Erdos514.EnvelopeWindows.tendsto_series_div_pow_atTop
+#print axioms Erdos514.EnvelopeWindows.tendsto_series_atTop
+#print axioms Erdos514.EnvelopeWindows.not_exists_polynomial_eq_entire
+#print axioms Erdos514.EnvelopeWindows.series_zero
+#print axioms Erdos514.EnvelopeWindows.continuous_series
+#print axioms Erdos514.EnvelopeWindows.strictMonoOn_series
+#print axioms Erdos514.EnvelopeWindows.series_pos_of_pos
+#print axioms Erdos514.EnvelopeWindows.bijOn_series
+#print axioms Erdos514.EnvelopeWindows.seriesOrderIso
+#print axioms Erdos514.EnvelopeWindows.seriesOrderIso_apply
