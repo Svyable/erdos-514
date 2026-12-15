@@ -1,8 +1,16 @@
 module
 
 public import Erdos514.GrowthThreshold
+public import Erdos514.GrowthJumps
 
 #print axioms Erdos514.GrowthThreshold.weak_of_unbounded_on_path
 #print axioms Erdos514.GrowthThreshold.eventual_zero_of_bounded_thresholds
 #print axioms Erdos514.GrowthThreshold.weak_sizes_eq
 #print axioms Erdos514.GrowthThreshold.exact_weak_threshold
+
+#print axioms Erdos514.GrowthThreshold.boundingNumber_isLeast
+#print axioms Erdos514.GrowthThreshold.weakNumber_isLeast
+#print axioms Erdos514.GrowthThreshold.boundingNumber_le_dominatingNumber
+#print axioms Erdos514.GrowthThreshold.aleph0_lt_boundingNumber
+#print axioms Erdos514.GrowthJumps.eventual_step_implies_bound
+#print axioms Erdos514.GrowthJumps.frequently_exceed_adaptive

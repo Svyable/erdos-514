@@ -390,7 +390,7 @@ lemma exists_extremal {U : Set ℂ} (ho : IsOpen U) (hc : IsPreconnected U) (a :
     ∃ f ∈ normalizedMaps a, 0 < ‖deriv (extend f) a‖ ∧
       ∀ h ∈ normalizedMaps a, ‖deriv (extend h) a‖ ≤ ‖deriv (extend f) a‖ := by
   obtain ⟨f,hf,hmax⟩ := (normalizedMaps_isCompact ho hc a).exists_isMaxOn ⟨g,hg⟩
-    ((deriv_continuousOn ho a).mono (fun _ hh => hh.1)).norm
+    ((deriv_continuousOn ho a).mono (fun _ (hh : _ ∈ normalizedMaps a) => hh.1)).norm
   exact ⟨f,hf,(norm_pos_iff.mpr hgd).trans_le (hmax hg),hmax⟩
 
 

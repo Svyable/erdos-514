@@ -43,5 +43,9 @@ name = "UpstreamSolution"
 roots = ["UpstreamSolution"]
 
 [[lean_lib]]
+name = "ThresholdSpectrumChallenge"
+roots = ["ThresholdSpectrumChallenge"]
+
+[[lean_lib]]
 name = "CardinalRegistryChallenge"
 roots = ["CardinalRegistryChallenge"]

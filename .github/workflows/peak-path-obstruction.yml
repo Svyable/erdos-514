@@ -1,0 +1,40 @@
+name: Finite-order peak-path obstruction
+on:
+  pull_request:
+    paths:
+      - research/PeakPathObstruction.lean
+      - .github/workflows/peak-path-obstruction.yml
+  push:
+    branches: [research/finite-order-peak-path-wall]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  peak-path-obstruction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Build exact statement and check transitive axioms
+        run: |
+          set -euo pipefail
+          lake build Erdos514.Defs
+          lake env lean -DwarningAsError=true research/PeakPathObstruction.lean | tee peak-path-audit.txt
+          python3 - <<'PY'
+          import pathlib, re
+          txt = pathlib.Path("peak-path-audit.txt").read_text()
+          records = re.findall(r"'(Peak514\.[^']+)' depends on axioms: \[(.*?)\]", txt, re.S)
+          assert {name for name, _ in records} == {
+            "Peak514.entire_f", "Peak514.peak_path_obstruction", "Peak514.finite_order_four"
+          }, txt
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for name, axioms in records:
+              assert {a.strip() for a in axioms.split(",") if a.strip()} <= allowed, (name, axioms)
+          code = pathlib.Path("research/PeakPathObstruction.lean").read_text()
+          assert not re.search(r"\b(sorry|admit|native_decide|axiom)\b", code), code
+          PY

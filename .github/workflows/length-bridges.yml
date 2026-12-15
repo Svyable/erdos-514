@@ -1,0 +1,32 @@
+name: Length clock bridges audit
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  length-clock-bridges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Check last visits, weighted escape and length envelope bridges
+        run: |
+          set -o pipefail
+          lake build Erdos514.LengthBridges
+          lake env lean research/LengthBridgesAudit.lean | tee length-bridges-audit.txt
+          python3 - <<'PY'
+          import pathlib, re
+          s = pathlib.Path('length-bridges-audit.txt').read_text()
+          groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
+          assert len(groups) == 5, s
+          for group in groups:
+              assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
+          PY

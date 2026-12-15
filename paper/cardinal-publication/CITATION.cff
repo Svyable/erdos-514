@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you cite this research manuscript or its formal proof, please use the version-specific references in ATTRIBUTION.md."
+title: "The dominating number and universal growth comparisons for entire functions"
+type: software
+authors:
+  - family-names: Benson
+    given-names: Sven Hardy
+date-released: 2026-12-07
+repository-code: "https://github.com/Svyable/erdos-514/tree/933ebaeddb436b0de91165406ddf3f0a7464c3312d80d55c8142f0208788ed93"
+url: "https://github.com/Svyable/erdos-514/blob/70be1b1b8cb745c57471e1e78812472a6500c15e5c452d4c5d331a84c33c3b3d/paper/dominating-number-menu.tex"
+license: Apache-2.0
+abstract: "The least cardinality of a universal family of divergent comparisons for transcendental entire functions is the dominating number of the continuum. This citation records the attributed research candidate and formal verification, not a priority determination, refereed publication, or archival DOI."
+keywords:
+  - entire functions
+  - maximum modulus
+  - dominating number
+  - Lean
+  - cardinal characteristics

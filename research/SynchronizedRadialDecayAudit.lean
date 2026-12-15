@@ -1,0 +1,9 @@
+module
+
+public import Erdos514.SynchronizedRadialDecay
+
+#print axioms Erdos514.SynchronizedRadialDecay.finset_mk_lt_d
+#print axioms Erdos514.SynchronizedRadialDecay.finite_submenu_escape
+#print axioms Erdos514.SynchronizedRadialDecay.spike_decay_uniform_on_good_annuli
+#print axioms Erdos514.SynchronizedRadialDecay.synchronized_prescribed_decay
+#print axioms Erdos514.SynchronizedRadialDecay.crosses_good_annuli

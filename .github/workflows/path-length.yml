@@ -30,3 +30,16 @@ jobs:
           for group in groups:
               assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
           PY
+      - name: Check first-hit versus total-visits arithmetic regression
+        run: |
+          set -o pipefail
+          lake env lean research/LengthConventionWitness.lean | tee length-convention-audit.txt
+          python3 - <<'PY'
+          import pathlib, re
+          s = pathlib.Path('length-convention-audit.txt').read_text()
+          assert 'sorry' not in s, s
+          groups = re.findall(r'depends on axioms: \[(.*?)\]', s, flags=re.S)
+          assert len(groups) + s.count('does not depend on any axioms') == 3, s
+          for group in groups:
+              assert set(x.strip() for x in group.split(',') if x.strip()) <= {'propext', 'Classical.choice', 'Quot.sound'}, group
+          PY

@@ -1,0 +1,10 @@
+module
+
+public import Erdos514.RelativeThreshold
+
+#print axioms Erdos514.RelativeThreshold.menu_of_cover
+#print axioms Erdos514.RelativeThreshold.cover_of_menu
+#print axioms Erdos514.RelativeThreshold.relUniversal_le_relDominating
+#print axioms Erdos514.RelativeThreshold.relUniversal_eq_relDominating
+#print axioms Erdos514.RelativeThreshold.single_comparison_finite_order
+#print axioms Erdos514.RelativeThreshold.relUniversal_finiteOrder_le_one
