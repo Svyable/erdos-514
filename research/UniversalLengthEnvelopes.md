@@ -51,6 +51,8 @@ For any H as above the following are equivalent:
                            ≥ (1/2) exp(n) →∞.
 The same sequence works for every path (the initial cutoff can depend on the path). This proves the stronger failure of any O bound, even for first-hit length, on a function WITH a straight superpolynomial escape ray and with log M_f(r)≤(log r)²/4. The obstruction is radial, not a detour obstruction.
 
+Lean status (2026-12-15, draft PR #104): `research/EnvelopeWindows.lean` checks the radial part of this converse. `theoremA_radial_divergence` builds x_n and R_n=x_n^(1/n) from a weak H positive on (0,∞), takes s=M_f^{-1} for the resulting f, and proves (s(x_n)-c)/H(x_n)→∞ for every constant c. Lemma 1, the path-length lower bound, is not formalized, and neither is the step from it to path length. Theorem A remains partial in Lean.
+
 The conclusion also holds for a fixed-start path and the first-hit length convention: the upper bound follows from full-disc length, and the lower proof already uses first-hit length.
 
 ## Theorem B: exact dominating-number threshold for weak menus

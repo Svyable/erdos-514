@@ -434,6 +434,106 @@ theorem exp_two_mul_le_seriesOrderIso_symm {R : ℕ → ℝ} (hR : ∀ j, 0 < R 
     _ ≤ (x : ℝ) ^ (1 / (n : ℝ)) :=
         Real.rpow_le_rpow (Real.exp_pos _).le hxe (by positivity)
 
+/-- Arithmetic core of the converse in Theorem A (`research/UniversalLengthEnvelopes.md`):
+if `x ≥ exp(2n²)`, `0 < h < x^(1/(2n))`, `s ≥ x^(1/n)` and `2c ≤ s`, then
+`(s - c)/h ≥ exp(n)/2`. Here `s = M_f⁻¹(x)`, `h = H(x)` and `c = |γ(0)|`. -/
+theorem half_exp_le_ratio {s c h x : ℝ} {n : ℕ} (hn : 1 ≤ n)
+    (hxe : Real.exp (2 * (n : ℝ) ^ 2) ≤ x) (hh : 0 < h)
+    (hhx : h < x ^ (1 / (2 * (n : ℝ)))) (hs : x ^ (1 / (n : ℝ)) ≤ s) (hc : 2 * c ≤ s) :
+    Real.exp (n : ℝ) / 2 ≤ (s - c) / h := by
+  have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hx0 : 0 < x := lt_of_lt_of_le (Real.exp_pos _) hxe
+  set t : ℝ := x ^ (1 / (2 * (n : ℝ))) with ht
+  have ht0 : 0 < t := Real.rpow_pos_of_pos hx0 _
+  have hsq : x ^ (1 / (n : ℝ)) = t ^ 2 := by
+    rw [← Real.rpow_natCast, ht, ← Real.rpow_mul hx0.le]
+    congr 1
+    push_cast
+    field_simp
+  have hte : Real.exp (n : ℝ) ≤ t := by
+    calc Real.exp (n : ℝ) = Real.exp (2 * (n : ℝ) ^ 2) ^ (1 / (2 * (n : ℝ))) := by
+          rw [← Real.exp_mul]; congr 1; field_simp
+      _ ≤ t := Real.rpow_le_rpow (Real.exp_pos _).le hxe (by positivity)
+  have hts : t ^ 2 ≤ s := hsq ▸ hs
+  have hsc : t ^ 2 / 2 ≤ s - c := by linarith
+  rw [le_div_iff₀ hh]
+  calc Real.exp (n : ℝ) / 2 * h ≤ t / 2 * t :=
+        mul_le_mul (by linarith) hhx.le hh.le (by linarith)
+    _ = t ^ 2 / 2 := by ring
+    _ ≤ s - c := hsc
+
+/-- Witness points `x_n` for a weak envelope (Theorem A); `x_0 = 1` is a dummy value. -/
+noncomputable def weakPoint (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) (n : ℕ) : ℝ :=
+  if h : 1 ≤ n then Classical.choose (weak_envelope_witness H hweak n h) else 1
+
+theorem weakPoint_spec (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    {n : ℕ} (hn : 1 ≤ n) :
+    Real.exp (2 * (n : ℝ) ^ 2) ≤ weakPoint H hweak n ∧
+      H (weakPoint H hweak n) < weakPoint H hweak n ^ (1 / (2 * (n : ℝ))) := by
+  unfold weakPoint
+  simp only [hn, ↓reduceDIte]
+  exact Classical.choose_spec (weak_envelope_witness H hweak n hn)
+
+theorem weakPoint_pos (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) (n : ℕ) :
+    0 < weakPoint H hweak n := by
+  by_cases hn : 1 ≤ n
+  · exact lt_of_lt_of_le (Real.exp_pos _) (weakPoint_spec H hweak hn).1
+  · unfold weakPoint
+    simp only [hn, ↓reduceDIte]
+    exact one_pos
+
+/-- Window radii `R_n = x_n^(1/n)` used to build `f` in Theorem A. -/
+noncomputable def weakRadius (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) (n : ℕ) : ℝ :=
+  weakPoint H hweak n ^ (1 / (n : ℝ))
+
+theorem weakRadius_pos (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) (n : ℕ) :
+    0 < weakRadius H hweak n :=
+  Real.rpow_pos_of_pos (weakPoint_pos H hweak n) _
+
+theorem weakRadius_pow (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    {n : ℕ} (hn : 1 ≤ n) :
+    weakRadius H hweak n ^ n = weakPoint H hweak n := by
+  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  unfold weakRadius
+  rw [← Real.rpow_natCast, ← Real.rpow_mul (weakPoint_pos H hweak n).le,
+    one_div_mul_cancel hn0, Real.rpow_one]
+
+/-- Radial divergence in the converse of Theorem A. For a weak envelope `H` that is positive
+on `(0, ∞)`, build `f` from the window radii `R_n = x_n^(1/n)` and let `s = M_f⁻¹`. Then for
+every constant `c` (later `c = |γ(0)|`), `(s(x_n) - c)/H(x_n) → ∞`. Combined with the
+unformalized radial Lemma 1 (`Lγ(s) ≥ s - |γ(0)|`) this is the stated failure of any
+`O(H(M_f))` length bound along the sequence `s_n`; Lemma 1 itself is not Lean-checked here. -/
+theorem theoremA_radial_divergence (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hHpos : ∀ x : ℝ, 0 < x → 0 < H x) (c : ℝ) :
+    Tendsto (fun n : ℕ =>
+      ((((seriesOrderIso (weakRadius_pos H hweak)).symm
+          ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ) - c)
+        / H (weakPoint H hweak n)) atTop atTop := by
+  have hexp : Tendsto (fun n : ℕ => Real.exp (n : ℝ) / 2) atTop atTop :=
+    Tendsto.atTop_div_const (by norm_num)
+      (Real.tendsto_exp_atTop.comp tendsto_natCast_atTop_atTop)
+  refine tendsto_atTop_mono' atTop ?_ hexp
+  have h2 : Tendsto (fun n : ℕ => Real.exp (2 * (n : ℝ))) atTop atTop :=
+    Real.tendsto_exp_atTop.comp
+      (Tendsto.const_mul_atTop (by norm_num : (0 : ℝ) < 2) tendsto_natCast_atTop_atTop)
+  filter_upwards [eventually_ge_atTop 1, h2.eventually_ge_atTop (2 * c)] with n hn hc
+  obtain ⟨hxe, hHx⟩ := weakPoint_spec H hweak hn
+  have hxR : ((⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ) ≤
+      weakRadius H hweak n ^ n := (weakRadius_pow H hweak hn).ge
+  have hx1 : 1 ≤ weakPoint H hweak n := le_trans (Real.one_le_exp (by positivity)) hxe
+  have hs := rpow_inv_le_seriesOrderIso_symm (weakRadius_pos H hweak) hn
+    ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ hx1 hxR
+  have hs2 := exp_two_mul_le_seriesOrderIso_symm (weakRadius_pos H hweak) hn
+    ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ hxR hxe
+  exact half_exp_le_ratio hn hxe (hHpos _ (weakPoint_pos H hweak n)) hHx hs (le_trans hc hs2)
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -473,3 +573,9 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.rpow_inv_le_seriesOrderIso_symm
 #print axioms Erdos514.EnvelopeWindows.exp_two_sqrt_log_le_seriesOrderIso_symm
 #print axioms Erdos514.EnvelopeWindows.exp_two_mul_le_seriesOrderIso_symm
+#print axioms Erdos514.EnvelopeWindows.half_exp_le_ratio
+#print axioms Erdos514.EnvelopeWindows.weakPoint_spec
+#print axioms Erdos514.EnvelopeWindows.weakPoint_pos
+#print axioms Erdos514.EnvelopeWindows.weakRadius_pos
+#print axioms Erdos514.EnvelopeWindows.weakRadius_pow
+#print axioms Erdos514.EnvelopeWindows.theoremA_radial_divergence
