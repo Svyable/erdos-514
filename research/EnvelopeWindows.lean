@@ -377,6 +377,63 @@ noncomputable def seriesOrderIso {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) :
 @[simp] theorem seriesOrderIso_apply {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (r : Set.Ioi (0 : ℝ)) :
     (seriesOrderIso hR r : ℝ) = series R r := rfl
 
+/-- Inverse-function lower bound from an upper bound on `M_f`: if `M_f(r) ≤ x` with `r > 0`,
+then `r ≤ s(x)` where `s = M_f⁻¹`. -/
+theorem le_seriesOrderIso_symm {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (x : Set.Ioi (0 : ℝ))
+    {r : ℝ} (hr : 0 < r) (hrx : series R r ≤ x) :
+    r ≤ ((seriesOrderIso hR).symm x : ℝ) := by
+  have h : (⟨r, hr⟩ : Set.Ioi (0 : ℝ)) ≤ (seriesOrderIso hR).symm x :=
+    (OrderIso.le_symm_apply _).2 (by
+      change (seriesOrderIso hR ⟨r, hr⟩ : ℝ) ≤ x
+      simpa using hrx)
+  exact h
+
+/-- The window bound for the inverse (`research/UniversalLengthEnvelopes.md`, Lemma 2):
+for `1 ≤ n` and `1 ≤ x ≤ R_n^n`, `s(x) ≥ x^(1/n)`. -/
+theorem rpow_inv_le_seriesOrderIso_symm {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {n : ℕ} (hn : 1 ≤ n)
+    (x : Set.Ioi (0 : ℝ)) (hx1 : 1 ≤ (x : ℝ)) (hxR : (x : ℝ) ≤ R n ^ n) :
+    (x : ℝ) ^ (1 / (n : ℝ)) ≤ ((seriesOrderIso hR).symm x : ℝ) := by
+  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  have hx0 : (0 : ℝ) ≤ x := le_of_lt x.2
+  set r : ℝ := (x : ℝ) ^ (1 / (n : ℝ)) with hr_def
+  have hr1 : 1 ≤ r := Real.one_le_rpow hx1 (by positivity)
+  have hrn : r ^ n = x := by
+    rw [hr_def, ← Real.rpow_natCast, ← Real.rpow_mul hx0, one_div_mul_cancel hn0, Real.rpow_one]
+  have hrR : r ≤ R n := by
+    have : r ^ n ≤ R n ^ n := hrn ▸ hxR
+    exact le_of_pow_le_pow_left₀ (by omega) (hR n).le this
+  refine le_seriesOrderIso_symm hR x (by linarith) ?_
+  calc series R r ≤ r ^ n := series_le_window hR hn hr1 hrR
+    _ = x := hrn
+
+/-- The Gaussian bound for the inverse: for every `x ≥ 1`, `s(x) ≥ exp(2 √(log x))`. -/
+theorem exp_two_sqrt_log_le_seriesOrderIso_symm {R : ℕ → ℝ} (hR : ∀ j, 0 < R j)
+    (x : Set.Ioi (0 : ℝ)) (hx1 : 1 ≤ (x : ℝ)) :
+    Real.exp (2 * Real.sqrt (Real.log x)) ≤ ((seriesOrderIso hR).symm x : ℝ) := by
+  have hlog : 0 ≤ Real.log x := Real.log_nonneg hx1
+  refine le_seriesOrderIso_symm hR x (Real.exp_pos _) ?_
+  calc series R (Real.exp (2 * Real.sqrt (Real.log x)))
+      ≤ Real.exp (Real.log (Real.exp (2 * Real.sqrt (Real.log x))) ^ 2 / 4) :=
+        series_le_gaussian hR (Real.one_le_exp (by positivity))
+    _ = x := by
+        rw [Real.log_exp, mul_pow, Real.sq_sqrt hlog]
+        rw [show (2 : ℝ) ^ 2 * Real.log x / 4 = Real.log x by ring]
+        exact Real.exp_log x.2
+
+/-- The step used in the proof of Theorem A: if additionally `x ≥ exp(2n²)`, then
+`s(x) ≥ exp(2n)`. -/
+theorem exp_two_mul_le_seriesOrderIso_symm {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {n : ℕ}
+    (hn : 1 ≤ n) (x : Set.Ioi (0 : ℝ)) (hxR : (x : ℝ) ≤ R n ^ n)
+    (hxe : Real.exp (2 * (n : ℝ) ^ 2) ≤ x) :
+    Real.exp (2 * (n : ℝ)) ≤ ((seriesOrderIso hR).symm x : ℝ) := by
+  have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hx1 : 1 ≤ (x : ℝ) := le_trans (Real.one_le_exp (by positivity)) hxe
+  refine le_trans ?_ (rpow_inv_le_seriesOrderIso_symm hR hn x hx1 hxR)
+  calc Real.exp (2 * (n : ℝ)) = Real.exp (2 * (n : ℝ) ^ 2) ^ (1 / (n : ℝ)) := by
+        rw [← Real.exp_mul]; congr 1; field_simp
+    _ ≤ (x : ℝ) ^ (1 / (n : ℝ)) :=
+        Real.rpow_le_rpow (Real.exp_pos _).le hxe (by positivity)
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -412,3 +469,7 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.bijOn_series
 #print axioms Erdos514.EnvelopeWindows.seriesOrderIso
 #print axioms Erdos514.EnvelopeWindows.seriesOrderIso_apply
+#print axioms Erdos514.EnvelopeWindows.le_seriesOrderIso_symm
+#print axioms Erdos514.EnvelopeWindows.rpow_inv_le_seriesOrderIso_symm
+#print axioms Erdos514.EnvelopeWindows.exp_two_sqrt_log_le_seriesOrderIso_symm
+#print axioms Erdos514.EnvelopeWindows.exp_two_mul_le_seriesOrderIso_symm
