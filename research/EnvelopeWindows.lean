@@ -507,8 +507,8 @@ theorem weakRadius_pow (H : ℝ → ℝ)
 /-- Radial divergence in the converse of Theorem A. For a weak envelope `H` that is positive
 on `(0, ∞)`, build `f` from the window radii `R_n = x_n^(1/n)` and let `s = M_f⁻¹`. Then for
 every constant `c` (later `c = |γ(0)|`), `(s(x_n) - c)/H(x_n) → ∞`. Combined with the
-unformalized radial Lemma 1 (`Lγ(s) ≥ s - |γ(0)|`) this is the stated failure of any
-`O(H(M_f))` length bound along the sequence `s_n`; Lemma 1 itself is not Lean-checked here. -/
+radial Lemma 1 (`Lγ(s) ≥ s - |γ(0)|`, `radial_length_lower_bound` below) this gives the
+stated failure of any `O(H(M_f))` length bound along `s_n` (`theoremA_not_length_bound`). -/
 theorem theoremA_radial_divergence (H : ℝ → ℝ)
     (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
     (hHpos : ∀ x : ℝ, 0 < x → 0 < H x) (c : ℝ) :
@@ -533,6 +533,102 @@ theorem theoremA_radial_divergence (H : ℝ → ℝ)
   have hs2 := exp_two_mul_le_seriesOrderIso_symm (weakRadius_pos H hweak) hn
     ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ hxR hxe
   exact half_exp_le_ratio hn hxe (hHpos _ (weakPoint_pos H hweak n)) hHx hs (le_trans hc hs2)
+
+/-- Arc-length parametrization on `[0, ∞)` (the convention of `Erdos514.PathLength`) gives the
+endpoint bound `dist (γ a) (γ b) ≤ b - a` for `0 ≤ a ≤ b`. -/
+theorem dist_le_of_arcLength {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : dist (γ a) (γ b) ≤ b - a := by
+  have hh := eVariationOn.edist_le γ (Set.left_mem_Icc.mpr hab) (Set.right_mem_Icc.mpr hab)
+  rw [hγ a b ha hab, edist_dist] at hh
+  have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top hh
+  simpa [ENNReal.toReal_ofReal, dist_nonneg, sub_nonneg.mpr hab] using h
+
+/-- Lemma 1, first-hit form (`research/UniversalLengthEnvelopes.md`): along an arc-length path,
+any time `t ≥ 0` with `|γ(t)| ≥ r` satisfies `t ≥ r - |γ(0)|`. -/
+theorem sub_norm_le_of_le_norm {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    {r t : ℝ} (ht : 0 ≤ t) (hr : r ≤ ‖γ t‖) : r - ‖γ 0‖ ≤ t := by
+  have hd := dist_le_of_arcLength hγ le_rfl ht
+  have htri : ‖γ t‖ ≤ ‖γ 0‖ + dist (γ 0) (γ t) := by
+    rw [dist_comm, dist_eq_norm]
+    calc ‖γ t‖ = ‖γ 0 + (γ t - γ 0)‖ := by congr 1; ring
+      _ ≤ ‖γ 0‖ + ‖γ t - γ 0‖ := norm_add_le _ _
+  linarith
+
+/-- Lemma 1, full-disc form: the measure of `{t ≥ 0 : |γ(t)| < r}` (returns included) is at
+least `r - |γ(0)|` for every arc-length path `γ` and every real `r`. -/
+theorem radial_length_lower_bound {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    (r : ℝ) :
+    ENNReal.ofReal (r - ‖γ 0‖) ≤ MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} := by
+  have h0 : ENNReal.ofReal (r - ‖γ 0‖) = MeasureTheory.volume (Set.Ico (0 : ℝ) (r - ‖γ 0‖)) := by
+    rw [Real.volume_Ico, sub_zero]
+  rw [h0]
+  refine MeasureTheory.measure_mono fun t ht => ⟨ht.1, ?_⟩
+  by_contra h
+  have := sub_norm_le_of_le_norm hγ ht.1 (not_lt.1 h)
+  exact absurd ht.2 (not_lt.2 this)
+
+/-- `M_f(s(x)) = x`: the inverse really inverts the positive-ray maximum modulus. -/
+theorem series_seriesOrderIso_symm {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (x : Set.Ioi (0 : ℝ)) :
+    series R ((seriesOrderIso hR).symm x : ℝ) = x := by
+  rw [← seriesOrderIso_apply hR, OrderIso.apply_symm_apply]
+
+/-- Converse of Theorem A, path-length form. For a weak envelope `H` positive on `(0, ∞)`, build
+`f` from the window radii `R_n = x_n^(1/n)` and put `s_n = M_f⁻¹(x_n)`. Then for every
+arc-length path `γ` on `[0, ∞)` and every real constant `C`, eventually in `n`
+`C · H(M_f(s_n)) < |{t ≥ 0 : |γ(t)| < s_n}|`. So no bound `Lγ(r) = O(H(M_f(r)))` holds along
+`r = s_n`, for any path. `M_f(s_n)` is written `series R s_n`, the circle maximum by
+`isGreatest_norm_entire_sphere`. -/
+theorem theoremA_not_length_bound (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hHpos : ∀ x : ℝ, 0 < x → 0 < H x) {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b →
+      eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    (C : ℝ) :
+    ∀ᶠ n : ℕ in atTop,
+      ENNReal.ofReal (C * H (series (weakRadius H hweak)
+          (((seriesOrderIso (weakRadius_pos H hweak)).symm
+            ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ))) <
+        MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ <
+          (((seriesOrderIso (weakRadius_pos H hweak)).symm
+            ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ)} := by
+  filter_upwards [(theoremA_radial_divergence H hweak hHpos ‖γ 0‖).eventually_gt_atTop
+    (max C 0)] with n hn
+  set s : ℝ := (((seriesOrderIso (weakRadius_pos H hweak)).symm
+    ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ)
+  rw [series_seriesOrderIso_symm]
+  have hH := hHpos _ (weakPoint_pos H hweak n)
+  rw [lt_div_iff₀ hH] at hn
+  have hpos : 0 < s - ‖γ 0‖ :=
+    lt_of_le_of_lt (mul_nonneg (le_max_right _ _) hH.le) hn
+  have hlt : C * H (weakPoint H hweak n) < s - ‖γ 0‖ :=
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_max_left _ _) hH.le) hn
+  exact lt_of_lt_of_le ((ENNReal.ofReal_lt_ofReal_iff hpos).2 hlt)
+    (radial_length_lower_bound hγ s)
+
+/-- First-hit form of the same failure: eventually in `n`, every time `t ≥ 0` at which `γ`
+reaches `|γ(t)| ≥ s_n` satisfies `t > C · H(M_f(s_n))`. -/
+theorem theoremA_not_firstHit_bound (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hHpos : ∀ x : ℝ, 0 < x → 0 < H x) {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b →
+      eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    (C : ℝ) :
+    ∀ᶠ n : ℕ in atTop, ∀ t : ℝ, 0 ≤ t →
+      (((seriesOrderIso (weakRadius_pos H hweak)).symm
+          ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ) ≤ ‖γ t‖ →
+      C * H (series (weakRadius H hweak)
+          (((seriesOrderIso (weakRadius_pos H hweak)).symm
+            ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ)) < t := by
+  filter_upwards [(theoremA_radial_divergence H hweak hHpos ‖γ 0‖).eventually_gt_atTop
+    (max C 0)] with n hn t ht hst
+  rw [series_seriesOrderIso_symm]
+  have hH := hHpos _ (weakPoint_pos H hweak n)
+  rw [lt_div_iff₀ hH] at hn
+  have hlt := lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_max_left _ _) hH.le) hn
+  exact lt_of_lt_of_le hlt (sub_norm_le_of_le_norm hγ ht hst)
 
 end Erdos514.EnvelopeWindows
 
@@ -579,3 +675,10 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.weakRadius_pos
 #print axioms Erdos514.EnvelopeWindows.weakRadius_pow
 #print axioms Erdos514.EnvelopeWindows.theoremA_radial_divergence
+
+/-! Axiom audit for the six Lemma 1 / path-length declarations above (`dist_le_of_arcLength`,
+`sub_norm_le_of_le_norm`, `radial_length_lower_bound`, `series_seriesOrderIso_symm`,
+`theoremA_not_length_bound`, `theoremA_not_firstHit_bound`): run locally with `#print axioms`,
+each gives [propext, Classical.choice, Quot.sound]. Their `#print axioms` lines are not in this
+file yet because `envelope-windows.yml` asserts exactly 43 audit groups and the push token
+cannot edit workflow files. CI still elaborates them and runs the placeholder and axiom-declaration grep. -/
