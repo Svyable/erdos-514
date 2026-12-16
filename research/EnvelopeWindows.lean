@@ -630,6 +630,108 @@ theorem theoremA_not_firstHit_bound (H : ℝ → ℝ)
   have hlt := lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_max_left _ _) hH.le) hn
   exact lt_of_lt_of_le hlt (sub_norm_le_of_le_norm hγ ht hst)
 
+/-- Theorem A, (3) ⇔ (4) in eventual form. For `H` eventually positive, `H x ≥ c x^α` eventually
+for some `c, α > 0` iff `log H(x) / log x ≥ β` eventually for some `β > 0`. -/
+theorem theoremA_three_iff_eventually_log_ratio {H : ℝ → ℝ}
+    (hHpos : ∀ᶠ x : ℝ in atTop, 0 < H x) :
+    (∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) ↔
+      ∃ β : ℝ, 0 < β ∧ ∀ᶠ x : ℝ in atTop, β ≤ Real.log (H x) / Real.log x := by
+  constructor
+  · rintro ⟨c, α, hc, hα, h⟩
+    refine ⟨α / 2, by positivity, ?_⟩
+    have hlim : Tendsto (fun x : ℝ => Real.log c / Real.log x) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop Real.tendsto_log_atTop
+    have hev : ∀ᶠ x : ℝ in atTop, -(α / 2) < Real.log c / Real.log x :=
+      hlim.eventually (lt_mem_nhds (by linarith))
+    filter_upwards [h, hev, eventually_gt_atTop (1 : ℝ)] with x hx hx2 hx1
+    have hx0 : 0 < x := by linarith
+    have hlx : 0 < Real.log x := Real.log_pos hx1
+    have hxa : 0 < x ^ α := Real.rpow_pos_of_pos hx0 _
+    have hcx : 0 < c * x ^ α := mul_pos hc hxa
+    have hlog : Real.log c + α * Real.log x ≤ Real.log (H x) := by
+      rw [← Real.log_rpow hx0, ← Real.log_mul hc.ne' hxa.ne']
+      exact Real.log_le_log hcx hx
+    rw [le_div_iff₀ hlx]
+    rw [lt_div_iff₀ hlx] at hx2
+    nlinarith
+  · rintro ⟨β, hβ, h⟩
+    refine ⟨1, β, one_pos, hβ, ?_⟩
+    filter_upwards [h, hHpos, eventually_gt_atTop (1 : ℝ)] with x hx hHx hx1
+    have hx0 : 0 < x := by linarith
+    have hlx : 0 < Real.log x := Real.log_pos hx1
+    rw [le_div_iff₀ hlx] at hx
+    rw [one_mul, ← Real.exp_log hHx, ← Real.exp_log (Real.rpow_pos_of_pos hx0 β),
+      Real.log_rpow hx0]
+    exact Real.exp_le_exp.2 (by linarith)
+
+/-- Theorem A, (3) ⇔ (4), with condition (4) stated as a genuine `liminf` in `EReal` (a complete
+lattice, so no junk values): for `H` eventually positive, `H x ≥ c x^α` eventually for some
+`c, α > 0` iff `liminf_{x → ∞} log H(x) / log x > 0`. -/
+theorem theoremA_three_iff_four {H : ℝ → ℝ} (hHpos : ∀ᶠ x : ℝ in atTop, 0 < H x) :
+    (∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) ↔
+      0 < liminf (fun x : ℝ => ((Real.log (H x) / Real.log x : ℝ) : EReal)) atTop := by
+  rw [theoremA_three_iff_eventually_log_ratio hHpos]
+  constructor
+  · rintro ⟨β, hβ, h⟩
+    calc (0 : EReal) < (β : EReal) := by exact_mod_cast hβ
+      _ ≤ _ := le_liminf_of_le (by isBoundedDefault)
+          (h.mono fun x hx => by exact_mod_cast hx)
+  · intro h
+    obtain ⟨β, h0β, hβl⟩ := EReal.lt_iff_exists_real_btwn.1 h
+    refine ⟨β, by exact_mod_cast h0β, ?_⟩
+    filter_upwards [eventually_lt_of_lt_liminf hβl] with x hx
+    exact (EReal.coe_lt_coe_iff.1 hx).le
+
+/-- Weakness (failure of (3)) is exactly `liminf_{x → ∞} log H(x) / log x ≤ 0`, as stated in
+`research/UniversalLengthEnvelopes.md`. -/
+theorem weak_iff_liminf_nonpos {H : ℝ → ℝ} (hHpos : ∀ᶠ x : ℝ in atTop, 0 < H x) :
+    (¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) ↔
+      liminf (fun x : ℝ => ((Real.log (H x) / Real.log x : ℝ) : EReal)) atTop ≤ 0 := by
+  rw [theoremA_three_iff_four hHpos, not_lt]
+
+/-- Packaged converse of Theorem A, ¬(4) ⇒ failure of (1) on one explicit function, collecting the
+pieces proved above. If `H` is positive on `(0, ∞)` and `liminf log H(x) / log x ≤ 0`, there are
+positive radii `R` such that `f = entire R` is entire and not a polynomial, `M_f = series R` is
+the circle maximum with `log M_f(r) ≤ (log r)²/4`, and radii `s_n → ∞` with: for every arc-length
+path `γ` on `[0, ∞)` and every real `C`, eventually `C · H(M_f(s_n)) < |{t ≥ 0 : |γ(t)| < s_n}|`
+and every `t ≥ 0` with `|γ(t)| ≥ s_n` has `t > C · H(M_f(s_n))`. -/
+theorem theoremA_converse_of_liminf_nonpos (H : ℝ → ℝ) (hHpos : ∀ x : ℝ, 0 < x → 0 < H x)
+    (h4 : liminf (fun x : ℝ => ((Real.log (H x) / Real.log x : ℝ) : EReal)) atTop ≤ 0) :
+    ∃ R : ℕ → ℝ, (∀ j, 0 < R j) ∧
+      Differentiable ℂ (entire R) ∧
+      (¬ ∃ p : Polynomial ℂ, ∀ z, entire R z = p.eval z) ∧
+      (∀ r : ℝ, 0 ≤ r →
+        IsGreatest ((fun z => ‖entire R z‖) '' Metric.sphere (0 : ℂ) r) (series R r)) ∧
+      (∀ r : ℝ, 1 ≤ r → series R r ≤ Real.exp (Real.log r ^ 2 / 4)) ∧
+      ∃ s : ℕ → ℝ, (∀ n, 0 < s n) ∧ Tendsto s atTop atTop ∧
+        ∀ γ : ℝ → ℂ, (∀ a b : ℝ, 0 ≤ a → a ≤ b →
+            eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) →
+          ∀ C : ℝ, ∀ᶠ n : ℕ in atTop,
+            ENNReal.ofReal (C * H (series R (s n))) <
+                MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < s n} ∧
+              ∀ t : ℝ, 0 ≤ t → s n ≤ ‖γ t‖ → C * H (series R (s n)) < t := by
+  have hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x :=
+    (weak_iff_liminf_nonpos ((eventually_gt_atTop 0).mono hHpos)).2 h4
+  have hR := weakRadius_pos H hweak
+  refine ⟨weakRadius H hweak, hR, differentiable_entire hR,
+    not_exists_polynomial_eq_entire hR, fun r hr => isGreatest_norm_entire_sphere hR hr,
+    fun r hr => series_le_gaussian hR hr,
+    fun n => (((seriesOrderIso (weakRadius_pos H hweak)).symm
+      ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ),
+    fun n => ((seriesOrderIso (weakRadius_pos H hweak)).symm
+      ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩).2, ?_, ?_⟩
+  · have hexp : Tendsto (fun n : ℕ => Real.exp (2 * (n : ℝ))) atTop atTop :=
+      Real.tendsto_exp_atTop.comp
+        (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos)
+    refine tendsto_atTop_mono' atTop ?_ hexp
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    exact exp_two_mul_le_seriesOrderIso_symm (weakRadius_pos H hweak) hn _
+      (weakRadius_pow H hweak hn).ge (weakPoint_spec H hweak hn).1
+  · intro γ hγ C
+    filter_upwards [theoremA_not_length_bound H hweak hHpos hγ C,
+      theoremA_not_firstHit_bound H hweak hHpos hγ C] with n h1 h2
+    exact ⟨h1, h2⟩
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -682,3 +784,8 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.series_seriesOrderIso_symm
 #print axioms Erdos514.EnvelopeWindows.theoremA_not_length_bound
 #print axioms Erdos514.EnvelopeWindows.theoremA_not_firstHit_bound
+
+#print axioms Erdos514.EnvelopeWindows.theoremA_three_iff_eventually_log_ratio
+#print axioms Erdos514.EnvelopeWindows.theoremA_three_iff_four
+#print axioms Erdos514.EnvelopeWindows.weak_iff_liminf_nonpos
+#print axioms Erdos514.EnvelopeWindows.theoremA_converse_of_liminf_nonpos
