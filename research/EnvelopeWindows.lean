@@ -732,6 +732,125 @@ theorem theoremA_converse_of_liminf_nonpos (H : ℝ → ℝ) (hHpos : ∀ x : �
       theoremA_not_firstHit_bound H hweak hHpos hγ C] with n h1 h2
     exact ⟨h1, h2⟩
 
+/-! ### Theorem A, (3) ⇒ (2) ⇒ (1), relative to the weighted escape path
+
+The classical weighted escape path (Lewis–Rossi–Weitsman 1984, Theorem 1) is not available in this
+Mathlib-only file: in this repository it is the conclusion of
+`Erdos514.ShortAscent.erdos514_ii_of_sublevel` (root, conditional on roadmap L15) and of
+`Erdos514.TauL15.erdos514_ii` (Lean v4.36 package `experiments/tauceti-l15`). Below it enters as
+the explicit hypothesis `hW`, stated with the same definitions unfolded (arc length on `[0, ∞)`,
+`Continuous γ ∧ |γ| → ∞`, superpolynomial growth, and `lengthInDisc γ r ≤ δ · M_f(r)^ε`
+eventually for every `ε, δ > 0`), so that `hW` has exactly the type of those conclusions. -/
+
+-- As in the root (`Erdos514.PathLength`): `Transcendental ℂ[X] f` uses `Polynomial.algebraPi`.
+attribute [local instance] Polynomial.algebraPi
+
+/-- Maximum modulus principle on a closed disk, for the circle maximum
+`⨆ z : {z // |z| = r}, |f z|` (port of `Erdos514.PathLength.norm_le_maxModulus_disk`). -/
+theorem norm_le_circleMax_disk {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    {z : ℂ} {r : ℝ} (hr : 0 < r) (hz : ‖z‖ ≤ r) :
+    ‖f z‖ ≤ ⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖ := by
+  let U : Set ℂ := Metric.ball (0 : ℂ) r
+  have hb : Bornology.IsBounded U := Metric.isBounded_ball
+  have hne : U.Nonempty := Metric.nonempty_ball.mpr hr
+  have hd : DiffContOnCl ℂ f U := hf.diffContOnCl
+  obtain ⟨w, hw, hmax⟩ := Complex.exists_mem_frontier_isMaxOn_norm hb hne hd
+  have hwr : ‖w‖ = r := by
+    simpa [U, frontier_ball (0 : ℂ) hr.ne', Metric.mem_sphere, dist_zero_right] using hw
+  have hzcl : z ∈ closure U := by
+    rw [show U = Metric.ball (0 : ℂ) r from rfl, closure_ball (0 : ℂ) hr.ne']
+    simpa [Metric.mem_closedBall, dist_zero_right] using hz
+  have hbound : BddAbove (Set.range (fun v : {v : ℂ // ‖v‖ = r} => ‖f v‖)) := by
+    refine ⟨‖f w‖, ?_⟩
+    rintro _ ⟨v, rfl⟩
+    apply hmax
+    rw [show U = Metric.ball (0 : ℂ) r from rfl, closure_ball (0 : ℂ) hr.ne']
+    simp [Metric.mem_closedBall, dist_zero_right, v.property]
+  exact (hmax hzcl).trans (le_ciSup hbound ⟨w, hwr⟩)
+
+/-- If `|f| → ∞` along some path, the circle maximum `M_f(r)` tends to infinity (port of
+`Erdos514.PathLength.maxModulus_tendsto_of_escape`). -/
+theorem tendsto_circleMax_of_escape {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    {γ : ℝ → ℂ} (hg : Tendsto (fun t => ‖f (γ t)‖) atTop atTop) :
+    Tendsto (fun r : ℝ => ⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖) atTop atTop := by
+  refine tendsto_atTop.2 fun b => ?_
+  obtain ⟨t, ht⟩ := (hg.eventually_ge_atTop b).exists
+  filter_upwards [eventually_ge_atTop (max 1 ‖γ t‖)] with r hr
+  have hr0 : 0 < r := zero_lt_one.trans_le ((le_max_left _ _).trans hr)
+  exact ht.trans (norm_le_circleMax_disk hf hr0 ((le_max_right _ _).trans hr))
+
+/-- The analytic core of (3) ⇒ (2): if `M → ∞`, `H x ≥ c x^α` eventually, and
+`L(r) ≤ δ M(r)^ε` eventually for every `ε, δ > 0`, then `L(r) = o(H(M(r)))`, i.e.
+`L(r) ≤ δ H(M(r))` eventually for every `δ > 0`. -/
+theorem littleO_of_power_bounds {M H : ℝ → ℝ} {L : ℝ → ENNReal}
+    (hM : Tendsto M atTop atTop)
+    (h3 : ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hL : ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop, L r ≤ ENNReal.ofReal (δ * M r ^ ε)) :
+    ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop, L r ≤ ENNReal.ofReal (δ * H (M r)) := by
+  obtain ⟨c, α, hc, hα, hH⟩ := h3
+  intro δ hδ
+  filter_upwards [hL α hα (δ * c) (mul_pos hδ hc), hM.eventually hH] with r hr hHr
+  refine hr.trans (ENNReal.ofReal_le_ofReal ?_)
+  calc δ * c * M r ^ α = δ * (c * M r ^ α) := by ring
+    _ ≤ δ * H (M r) := mul_le_mul_of_nonneg_left hHr hδ.le
+
+/-- **Theorem A, (3) ⇒ (2), relative to the weighted escape path.** Let `hW` be the classical
+weighted escape path for every transcendental entire `f` (the exact conclusion of
+`Erdos514.ShortAscent.erdos514_ii_of_sublevel` / `Erdos514.TauL15.erdos514_ii`, definitions
+unfolded). If `H x ≥ c x^α` eventually for some `c, α > 0`, then `H` is little-o universal on
+superpolynomial escape paths: every transcendental entire `f` has an arc-length superpolynomial
+escape path with `|{t ≥ 0 : |γ(t)| < r}| ≤ δ · H(M_f(r))` eventually, for every `δ > 0`,
+where `M_f(r) = ⨆_{|z| = r} |f z|`. -/
+theorem theoremA_three_imp_two_of_weightedPath (H : ℝ → ℝ)
+    (h3 : ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hW : ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+      ∃ γ : ℝ → ℂ,
+        (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+        (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+            ENNReal.ofReal (δ * (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖) ^ ε)) :
+    ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+      ∃ γ : ℝ → ℂ,
+        (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+        (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+            ENNReal.ofReal (δ * H (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖)) := by
+  intro f hf ht
+  obtain ⟨γ, harc, hesc, hpoly, hlen⟩ := hW f hf ht
+  have hval : Tendsto (fun t => ‖f (γ t)‖) atTop atTop := by
+    simpa only [pow_zero, div_one] using hpoly 0
+  exact ⟨γ, harc, hesc, hpoly,
+    littleO_of_power_bounds (tendsto_circleMax_of_escape hf hval) h3 hlen⟩
+
+/-- **Theorem A, (3) ⇒ (1), relative to the weighted escape path.** Under the same hypotheses,
+`H` is universal for full-disc path length: `|{t ≥ 0 : |γ(t)| < r}| = O(H(M_f(r)))`, with an
+explicit constant (`C = 1`, from the little-o bound with `δ = 1`). -/
+theorem theoremA_three_imp_one_of_weightedPath (H : ℝ → ℝ)
+    (h3 : ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hW : ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+      ∃ γ : ℝ → ℂ,
+        (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+        (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+            ENNReal.ofReal (δ * (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖) ^ ε)) :
+    ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+      ∃ γ : ℝ → ℂ,
+        (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+        (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∃ C : ℝ, ∀ᶠ r : ℝ in atTop,
+          MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+            ENNReal.ofReal (C * H (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖)) := by
+  intro f hf ht
+  obtain ⟨γ, harc, hesc, hpoly, hlen⟩ := theoremA_three_imp_two_of_weightedPath H h3 hW f hf ht
+  exact ⟨γ, harc, hesc, hpoly, 1, hlen 1 one_pos⟩
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -789,3 +908,10 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.theoremA_three_iff_four
 #print axioms Erdos514.EnvelopeWindows.weak_iff_liminf_nonpos
 #print axioms Erdos514.EnvelopeWindows.theoremA_converse_of_liminf_nonpos
+
+-- Pending workflow edit: the five declarations of the (3) ⇒ (2) ⇒ (1) section
+-- (`norm_le_circleMax_disk`, `tendsto_circleMax_of_escape`, `littleO_of_power_bounds`,
+-- `theoremA_three_imp_two_of_weightedPath`, `theoremA_three_imp_one_of_weightedPath`) were
+-- axiom-audited locally (propext, Classical.choice, Quot.sound only). Their `#print axioms` lines
+-- are not here yet because `envelope-windows.yml` asserts 53 groups and the push token lacks
+-- `workflow` scope; add the five lines and change the count from 53 to 58 together.
