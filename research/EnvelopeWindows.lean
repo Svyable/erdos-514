@@ -676,9 +676,9 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.weakRadius_pow
 #print axioms Erdos514.EnvelopeWindows.theoremA_radial_divergence
 
-/-! Axiom audit for the six Lemma 1 / path-length declarations above (`dist_le_of_arcLength`,
-`sub_norm_le_of_le_norm`, `radial_length_lower_bound`, `series_seriesOrderIso_symm`,
-`theoremA_not_length_bound`, `theoremA_not_firstHit_bound`): run locally with `#print axioms`,
-each gives [propext, Classical.choice, Quot.sound]. Their `#print axioms` lines are not in this
-file yet because `envelope-windows.yml` asserts exactly 43 audit groups and the push token
-cannot edit workflow files. CI still elaborates them and runs the placeholder and axiom-declaration grep. -/
+#print axioms Erdos514.EnvelopeWindows.dist_le_of_arcLength
+#print axioms Erdos514.EnvelopeWindows.sub_norm_le_of_le_norm
+#print axioms Erdos514.EnvelopeWindows.radial_length_lower_bound
+#print axioms Erdos514.EnvelopeWindows.series_seriesOrderIso_symm
+#print axioms Erdos514.EnvelopeWindows.theoremA_not_length_bound
+#print axioms Erdos514.EnvelopeWindows.theoremA_not_firstHit_bound
