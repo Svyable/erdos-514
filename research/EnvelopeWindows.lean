@@ -909,9 +909,8 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.weak_iff_liminf_nonpos
 #print axioms Erdos514.EnvelopeWindows.theoremA_converse_of_liminf_nonpos
 
--- Pending workflow edit: the five declarations of the (3) ⇒ (2) ⇒ (1) section
--- (`norm_le_circleMax_disk`, `tendsto_circleMax_of_escape`, `littleO_of_power_bounds`,
--- `theoremA_three_imp_two_of_weightedPath`, `theoremA_three_imp_one_of_weightedPath`) were
--- axiom-audited locally (propext, Classical.choice, Quot.sound only). Their `#print axioms` lines
--- are not here yet because `envelope-windows.yml` asserts 53 groups and the push token lacks
--- `workflow` scope; add the five lines and change the count from 53 to 58 together.
+#print axioms Erdos514.EnvelopeWindows.norm_le_circleMax_disk
+#print axioms Erdos514.EnvelopeWindows.tendsto_circleMax_of_escape
+#print axioms Erdos514.EnvelopeWindows.littleO_of_power_bounds
+#print axioms Erdos514.EnvelopeWindows.theoremA_three_imp_two_of_weightedPath
+#print axioms Erdos514.EnvelopeWindows.theoremA_three_imp_one_of_weightedPath
