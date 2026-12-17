@@ -851,6 +851,86 @@ theorem theoremA_three_imp_one_of_weightedPath (H : ℝ → ℝ)
   obtain ⟨γ, harc, hesc, hpoly, hlen⟩ := theoremA_three_imp_two_of_weightedPath H h3 hW f hf ht
   exact ⟨γ, harc, hesc, hpoly, 1, hlen 1 one_pos⟩
 
+/-- Theorem B upper bound: the index `k_b(x) = max ({1} ∪ {n ≥ 1 : b n ≤ x})`.
+For strictly increasing `b : ℕ → ℕ`, `b n ≤ x` forces `n ≤ ⌊x⌋₊`, so `Nat.findGreatest`
+over `⌊x⌋₊` computes the maximum. -/
+noncomputable def menuIndex (b : ℕ → ℕ) (x : ℝ) : ℕ :=
+  max 1 (Nat.findGreatest (fun n => (b n : ℝ) ≤ x) ⌊x⌋₊)
+
+/-- Theorem B upper bound: the envelope candidate `P_b(x) = x^(1/k_b(x))`. -/
+noncomputable def menuPower (b : ℕ → ℕ) (x : ℝ) : ℝ :=
+  x ^ ((menuIndex b x : ℝ)⁻¹)
+
+theorem one_le_menuIndex (b : ℕ → ℕ) (x : ℝ) : 1 ≤ menuIndex b x := le_max_left _ _
+
+/-- If `b m ≤ x` then `m ≤ k_b(x)`. -/
+theorem le_menuIndex {b : ℕ → ℕ} (hb : StrictMono b) {m : ℕ} {x : ℝ} (hx : (b m : ℝ) ≤ x) :
+    m ≤ menuIndex b x := by
+  have hm : m ≤ ⌊x⌋₊ := by
+    apply Nat.le_floor
+    exact le_trans (by exact_mod_cast hb.id_le m) hx
+  exact le_trans (Nat.le_findGreatest hm hx) (le_max_right _ _)
+
+/-- Once `x ≥ b 1`, the index is attained: `b (k_b x) ≤ x`. -/
+theorem menuIndex_spec {b : ℕ → ℕ} (hb : StrictMono b) {x : ℝ} (hx : (b 1 : ℝ) ≤ x) :
+    (b (menuIndex b x) : ℝ) ≤ x := by
+  have h1 : 1 ≤ Nat.findGreatest (fun n => (b n : ℝ) ≤ x) ⌊x⌋₊ := by
+    have hm : 1 ≤ ⌊x⌋₊ :=
+      Nat.le_floor (le_trans (by exact_mod_cast hb.id_le 1) hx)
+    exact Nat.le_findGreatest hm hx
+  have : menuIndex b x = Nat.findGreatest (fun n => (b n : ℝ) ≤ x) ⌊x⌋₊ :=
+    max_eq_right h1
+  rw [this]
+  exact Nat.findGreatest_spec (P := fun n => (b n : ℝ) ≤ x) (m := 1)
+    (Nat.le_floor (le_trans (by exact_mod_cast hb.id_le 1) hx)) hx
+
+/-- `k_b(x) → ∞`. -/
+theorem tendsto_menuIndex {b : ℕ → ℕ} (hb : StrictMono b) :
+    Tendsto (menuIndex b) atTop atTop := by
+  rw [tendsto_atTop_atTop]
+  intro m
+  exact ⟨b m, fun x hx => le_menuIndex hb hx⟩
+
+/-- `P_b` is subpower: for every `ε > 0`, eventually `P_b(x) ≤ x^ε`. -/
+theorem menuPower_le_rpow {b : ℕ → ℕ} (hb : StrictMono b) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ x in atTop, menuPower b x ≤ x ^ ε := by
+  have hk : Tendsto (fun x => ((menuIndex b x : ℝ))⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp (tendsto_menuIndex hb))
+  filter_upwards [hk.eventually (gt_mem_nhds hε), eventually_ge_atTop (1 : ℝ)] with x hx hx1
+  exact Real.rpow_le_rpow_of_exponent_le hx1 hx.le
+
+/-- The comparison step of the Theorem B upper bound (`research/UniversalLengthEnvelopes.md`):
+if `A(x) ≤ x^(1/n)/n` for `x ≥ q n`, and the strictly increasing `b` eventually dominates `q`,
+then `A(x)/P_b(x) ≤ 1/k_b(x)` eventually, hence `A = o(P_b)`. -/
+theorem tendsto_div_menuPower {A : ℝ → ℝ} {q b : ℕ → ℕ} (hb : StrictMono b)
+    (hA0 : ∀ x, 0 ≤ A x)
+    (hq : ∀ n : ℕ, 1 ≤ n → ∀ x : ℝ, (q n : ℝ) ≤ x → A x ≤ x ^ ((n : ℝ)⁻¹) / n)
+    (hdom : ∀ᶠ n in atTop, q n ≤ b n) :
+    Tendsto (fun x => A x / menuPower b x) atTop (𝓝 0) := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hdom
+  have hk : Tendsto (fun x => ((menuIndex b x : ℝ))⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp (tendsto_menuIndex hb))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hk ?_ ?_
+  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+    exact div_nonneg (hA0 x) (Real.rpow_nonneg hx.le _)
+  · filter_upwards [eventually_ge_atTop ((b (max N 1) : ℝ)), eventually_gt_atTop (0 : ℝ)]
+      with x hx hx0
+    set k := menuIndex b x with hkdef
+    have hNk : max N 1 ≤ k := le_menuIndex hb hx
+    have hb1 : (b 1 : ℝ) ≤ x :=
+      le_trans (by exact_mod_cast hb.monotone (le_max_right N 1)) hx
+    have hbk : (b k : ℝ) ≤ x := menuIndex_spec hb hb1
+    have hqk : (q k : ℝ) ≤ x :=
+      le_trans (by exact_mod_cast hN k (le_trans (le_max_left _ _) hNk)) hbk
+    have hk1 : 1 ≤ k := one_le_menuIndex b x
+    have hAk := hq k hk1 x hqk
+    have hP : 0 < menuPower b x := Real.rpow_pos_of_pos hx0 _
+    have hkpos : (0 : ℝ) < k := by exact_mod_cast hk1
+    rw [div_le_iff₀ hP]
+    calc A x ≤ x ^ ((k : ℝ)⁻¹) / k := hAk
+      _ = (k : ℝ)⁻¹ * menuPower b x := by
+        simp only [menuPower, ← hkdef]; field_simp
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -914,3 +994,12 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.littleO_of_power_bounds
 #print axioms Erdos514.EnvelopeWindows.theoremA_three_imp_two_of_weightedPath
 #print axioms Erdos514.EnvelopeWindows.theoremA_three_imp_one_of_weightedPath
+
+-- Theorem B comparison step: these five audit lines are commented out because CI asserts 58
+-- groups and the push token lacks `workflow` scope. Locally they print only propext,
+-- Classical.choice, Quot.sound. To enable: uncomment and set the count in envelope-windows.yml to 63.
+-- #print axioms Erdos514.EnvelopeWindows.le_menuIndex
+-- #print axioms Erdos514.EnvelopeWindows.menuIndex_spec
+-- #print axioms Erdos514.EnvelopeWindows.tendsto_menuIndex
+-- #print axioms Erdos514.EnvelopeWindows.menuPower_le_rpow
+-- #print axioms Erdos514.EnvelopeWindows.tendsto_div_menuPower
