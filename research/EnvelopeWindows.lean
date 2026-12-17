@@ -995,11 +995,8 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.theoremA_three_imp_two_of_weightedPath
 #print axioms Erdos514.EnvelopeWindows.theoremA_three_imp_one_of_weightedPath
 
--- Theorem B comparison step: these five audit lines are commented out because CI asserts 58
--- groups and the push token lacks `workflow` scope. Locally they print only propext,
--- Classical.choice, Quot.sound. To enable: uncomment and set the count in envelope-windows.yml to 63.
--- #print axioms Erdos514.EnvelopeWindows.le_menuIndex
--- #print axioms Erdos514.EnvelopeWindows.menuIndex_spec
--- #print axioms Erdos514.EnvelopeWindows.tendsto_menuIndex
--- #print axioms Erdos514.EnvelopeWindows.menuPower_le_rpow
--- #print axioms Erdos514.EnvelopeWindows.tendsto_div_menuPower
+#print axioms Erdos514.EnvelopeWindows.le_menuIndex
+#print axioms Erdos514.EnvelopeWindows.menuIndex_spec
+#print axioms Erdos514.EnvelopeWindows.tendsto_menuIndex
+#print axioms Erdos514.EnvelopeWindows.menuPower_le_rpow
+#print axioms Erdos514.EnvelopeWindows.tendsto_div_menuPower
