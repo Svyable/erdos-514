@@ -931,6 +931,187 @@ theorem tendsto_div_menuPower {A : ℝ → ℝ} {q b : ℕ → ℕ} (hb : Strict
       _ = (k : ℝ)⁻¹ * menuPower b x := by
         simp only [menuPower, ← hkdef]; field_simp
 
+
+/-- Theorem B upper bound: `P_b(x) ≥ 1` for `x ≥ 1`. -/
+theorem one_le_menuPower (b : ℕ → ℕ) {x : ℝ} (hx : 1 ≤ x) : 1 ≤ menuPower b x :=
+  Real.one_le_rpow hx (inv_nonneg.2 (Nat.cast_nonneg _))
+
+/-- Theorem B upper bound: `P_b(x) ≤ x` for `x ≥ 1`. -/
+theorem menuPower_le_self (b : ℕ → ℕ) {x : ℝ} (hx : 1 ≤ x) : menuPower b x ≤ x := by
+  have hk : (1 : ℝ) ≤ menuIndex b x := by exact_mod_cast one_le_menuIndex b x
+  calc menuPower b x ≤ x ^ (1 : ℝ) :=
+        Real.rpow_le_rpow_of_exponent_le hx (inv_le_one_of_one_le₀ hk)
+    _ = x := Real.rpow_one x
+
+/-- Theorem B upper bound: the nondecreasing hull `H_b(x) = sup_{1 ≤ y ≤ x} P_b(y)`
+(`sSup ∅ = 0` for `x < 1`). -/
+noncomputable def menuHull (b : ℕ → ℕ) (x : ℝ) : ℝ :=
+  sSup (menuPower b '' Set.Icc 1 x)
+
+theorem bddAbove_menuPower_image (b : ℕ → ℕ) (x : ℝ) :
+    BddAbove (menuPower b '' Set.Icc 1 x) := by
+  refine ⟨x, ?_⟩
+  rintro _ ⟨y, hy, rfl⟩
+  exact (menuPower_le_self b hy.1).trans hy.2
+
+/-- `P_b(y) ≤ H_b(x)` for `1 ≤ y ≤ x`. -/
+theorem menuPower_le_menuHull (b : ℕ → ℕ) {x y : ℝ} (hy : 1 ≤ y) (hyx : y ≤ x) :
+    menuPower b y ≤ menuHull b x :=
+  le_csSup (bddAbove_menuPower_image b x) ⟨y, ⟨hy, hyx⟩, rfl⟩
+
+theorem menuHull_nonneg (b : ℕ → ℕ) (x : ℝ) : 0 ≤ menuHull b x :=
+  Real.sSup_nonneg (by
+    rintro _ ⟨y, hy, rfl⟩
+    exact zero_le_one.trans (one_le_menuPower b hy.1))
+
+/-- `H_b` is nondecreasing on all of `ℝ`. -/
+theorem monotone_menuHull (b : ℕ → ℕ) : Monotone (menuHull b) := by
+  intro x x' hxx'
+  rcases lt_or_ge x 1 with hx | hx
+  · have he : Set.Icc (1 : ℝ) x = ∅ := Set.Icc_eq_empty (not_le.2 hx)
+    show sSup (menuPower b '' Set.Icc 1 x) ≤ menuHull b x'
+    rw [he, Set.image_empty, Real.sSup_empty]
+    exact menuHull_nonneg b x'
+  · exact csSup_le_csSup (bddAbove_menuPower_image b x')
+      ((Set.nonempty_Icc.2 hx).image _) (Set.image_mono (Set.Icc_subset_Icc_right hxx'))
+
+/-- `H_b` is subpower: for every `ε > 0`, eventually `H_b(x) ≤ x^ε`. -/
+theorem menuHull_le_rpow {b : ℕ → ℕ} (hb : StrictMono b) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ x in atTop, menuHull b x ≤ x ^ ε := by
+  obtain ⟨X, hX⟩ := eventually_atTop.1 (menuPower_le_rpow hb hε)
+  have hpow : Tendsto (fun x : ℝ => x ^ ε) atTop atTop := tendsto_rpow_atTop hε
+  filter_upwards [hpow.eventually (eventually_ge_atTop X), eventually_ge_atTop (1 : ℝ)]
+    with x hxX hx1
+  apply csSup_le ((Set.nonempty_Icc.2 hx1).image _)
+  rintro _ ⟨y, ⟨hy1, hyx⟩, rfl⟩
+  rcases le_total X y with hXy | hyX
+  · exact (hX y hXy).trans (Real.rpow_le_rpow (zero_le_one.trans hy1) hyx hε.le)
+  · exact ((menuPower_le_self b hy1).trans hyX).trans hxX
+
+/-- If `b n ≥ exp(n²)` then `P_b(x) ≥ exp(k_b(x))` once `x ≥ b 1`
+(because `k² ≤ log x`, so `log P_b(x) = log x / k ≥ k`). -/
+theorem exp_menuIndex_le_menuPower {b : ℕ → ℕ} (hb : StrictMono b)
+    (hexp : ∀ n : ℕ, Real.exp ((n : ℝ) ^ 2) ≤ b n) {x : ℝ} (hx : (b 1 : ℝ) ≤ x) :
+    Real.exp (menuIndex b x) ≤ menuPower b x := by
+  set k := menuIndex b x with hk
+  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast one_le_menuIndex b x
+  have hkpos : (0 : ℝ) < k := by linarith
+  have hbk : Real.exp ((k : ℝ) ^ 2) ≤ x := (hexp k).trans (menuIndex_spec hb hx)
+  have hx0 : 0 < x := (Real.exp_pos _).trans_le hbk
+  have hlog : (k : ℝ) ^ 2 ≤ Real.log x := by
+    rw [Real.le_log_iff_exp_le hx0]; exact hbk
+  rw [menuPower, ← hk, Real.rpow_def_of_pos hx0, Real.exp_le_exp, ← div_eq_mul_inv,
+    le_div_iff₀ hkpos]
+  nlinarith
+
+/-- If `b n ≥ exp(n²)` then `P_b → ∞`. -/
+theorem tendsto_menuPower_atTop {b : ℕ → ℕ} (hb : StrictMono b)
+    (hexp : ∀ n : ℕ, Real.exp ((n : ℝ) ^ 2) ≤ b n) :
+    Tendsto (menuPower b) atTop atTop := by
+  have h : Tendsto (fun x => Real.exp (menuIndex b x)) atTop atTop :=
+    Real.tendsto_exp_atTop.comp (tendsto_natCast_atTop_atTop.comp (tendsto_menuIndex hb))
+  refine tendsto_atTop_mono' _ ?_ h
+  filter_upwards [eventually_ge_atTop (b 1 : ℝ)] with x hx
+  exact exp_menuIndex_le_menuPower hb hexp hx
+
+/-- If `b n ≥ exp(n²)` then the hull `H_b` diverges. -/
+theorem tendsto_menuHull_atTop {b : ℕ → ℕ} (hb : StrictMono b)
+    (hexp : ∀ n : ℕ, Real.exp ((n : ℝ) ^ 2) ≤ b n) :
+    Tendsto (menuHull b) atTop atTop := by
+  refine tendsto_atTop_mono' _ ?_ (tendsto_menuPower_atTop hb hexp)
+  filter_upwards [eventually_ge_atTop (1 : ℝ)] with x hx
+  exact menuPower_le_menuHull b hx le_rfl
+
+/-- The comparison step for the hull: under the hypotheses of `tendsto_div_menuPower`,
+`A = o(H_b)`. -/
+theorem tendsto_div_menuHull {A : ℝ → ℝ} {q b : ℕ → ℕ} (hb : StrictMono b)
+    (hA0 : ∀ x, 0 ≤ A x)
+    (hq : ∀ n : ℕ, 1 ≤ n → ∀ x : ℝ, (q n : ℝ) ≤ x → A x ≤ x ^ ((n : ℝ)⁻¹) / n)
+    (hdom : ∀ᶠ n in atTop, q n ≤ b n) :
+    Tendsto (fun x => A x / menuHull b x) atTop (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (tendsto_div_menuPower hb hA0 hq hdom) ?_ ?_
+  · filter_upwards with x
+    exact div_nonneg (hA0 x) (menuHull_nonneg b x)
+  · filter_upwards [eventually_ge_atTop (1 : ℝ)] with x hx
+    exact div_le_div_of_nonneg_left (hA0 x)
+      (zero_lt_one.trans_le (one_le_menuPower b hx)) (menuPower_le_menuHull b hx le_rfl)
+
+/-- Threshold extraction: if `A = o(x^(1/n))` for every `n ≥ 1`, there are integer thresholds
+`q n` with `A(x) ≤ x^(1/n)/n` for all `x ≥ q n`. -/
+theorem exists_menuThreshold {A : ℝ → ℝ}
+    (hA : ∀ n : ℕ, 1 ≤ n → A =o[atTop] fun x => x ^ ((n : ℝ)⁻¹)) :
+    ∃ q : ℕ → ℕ, ∀ n : ℕ, 1 ≤ n → ∀ x : ℝ, (q n : ℝ) ≤ x → A x ≤ x ^ ((n : ℝ)⁻¹) / n := by
+  have h : ∀ n : ℕ, ∃ X : ℕ,
+      1 ≤ n → ∀ x : ℝ, (X : ℝ) ≤ x → A x ≤ x ^ ((n : ℝ)⁻¹) / n := by
+    intro n
+    by_cases hn : 1 ≤ n
+    · have hpos : (0 : ℝ) < (n : ℝ)⁻¹ := by
+        have : (0 : ℝ) < n := by exact_mod_cast hn
+        positivity
+      obtain ⟨X, hX⟩ :=
+        eventually_atTop.1 (((hA n hn).bound hpos).and (eventually_ge_atTop (0 : ℝ)))
+      refine ⟨⌈X⌉₊, fun _ x hx => ?_⟩
+      obtain ⟨h1, h0⟩ := hX x ((Nat.le_ceil X).trans hx)
+      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg h0 _)] at h1
+      calc A x ≤ |A x| := le_abs_self _
+        _ ≤ (n : ℝ)⁻¹ * x ^ ((n : ℝ)⁻¹) := h1
+        _ = x ^ ((n : ℝ)⁻¹) / n := by rw [div_eq_inv_mul]
+    · exact ⟨0, fun h => absurd h hn⟩
+  choose q hq using h
+  exact ⟨q, fun n hn => hq n hn⟩
+
+/-- The integer majorant `b_h(n) = ∑_{i ≤ n} (h i + ⌈exp(i²)⌉₊ + 1)`: strictly increasing,
+`b_h ≥ h` and `b_h(n) ≥ exp(n²)`. -/
+noncomputable def menuMajorant (h : ℕ → ℕ) (n : ℕ) : ℕ :=
+  ∑ i ∈ Finset.range (n + 1), (h i + ⌈Real.exp ((i : ℝ) ^ 2)⌉₊ + 1)
+
+theorem strictMono_menuMajorant (h : ℕ → ℕ) : StrictMono (menuMajorant h) := by
+  refine strictMono_nat_of_lt_succ fun n => ?_
+  simp only [menuMajorant]
+  rw [Finset.sum_range_succ _ (n + 1)]
+  omega
+
+theorem term_le_menuMajorant (h : ℕ → ℕ) (n : ℕ) :
+    h n + ⌈Real.exp ((n : ℝ) ^ 2)⌉₊ + 1 ≤ menuMajorant h n :=
+  Finset.single_le_sum (f := fun i => h i + ⌈Real.exp ((i : ℝ) ^ 2)⌉₊ + 1)
+    (fun _ _ => Nat.zero_le _) (Finset.self_mem_range_succ n)
+
+theorem le_menuMajorant (h : ℕ → ℕ) (n : ℕ) : h n ≤ menuMajorant h n := by
+  have := term_le_menuMajorant h n
+  omega
+
+theorem exp_le_menuMajorant (h : ℕ → ℕ) (n : ℕ) :
+    Real.exp ((n : ℝ) ^ 2) ≤ menuMajorant h n := by
+  have h1 : ⌈Real.exp ((n : ℝ) ^ 2)⌉₊ ≤ menuMajorant h n := by
+    have := term_le_menuMajorant h n
+    omega
+  exact (Nat.le_ceil _).trans (by exact_mod_cast h1)
+
+/-- Theorem B upper bound, elementary core (`research/UniversalLengthEnvelopes.md`, "Upper
+bound"), with the length function abstracted as `A`. From any dominating family
+`D : ι → ℕ → ℕ` it builds the menu `i ↦ H_{b_{D i}}` (indexed by the same `ι`, so of size at
+most `#ι`). Every member is nondecreasing, divergent and subpower, and every nonnegative `A`
+with `A = o(x^(1/n))` for all `n ≥ 1` satisfies `A = o(H)` for some member `H`.
+Not included: the substitution `A = L_γ ∘ M_f⁻¹`, which needs the weighted escape path. -/
+theorem theoremB_upper_core {ι : Type*} {D : ι → ℕ → ℕ}
+    (hD : ∀ g : ℕ → ℕ, ∃ i, ∀ᶠ n in atTop, g n ≤ D i n) :
+    (∀ i, Monotone (menuHull (menuMajorant (D i))) ∧
+        Tendsto (menuHull (menuMajorant (D i))) atTop atTop ∧
+        ∀ ε : ℝ, 0 < ε → ∀ᶠ x in atTop, menuHull (menuMajorant (D i)) x ≤ x ^ ε) ∧
+    ∀ A : ℝ → ℝ, (∀ x, 0 ≤ A x) →
+      (∀ n : ℕ, 1 ≤ n → A =o[atTop] fun x => x ^ ((n : ℝ)⁻¹)) →
+      ∃ i, Tendsto (fun x => A x / menuHull (menuMajorant (D i)) x) atTop (𝓝 0) := by
+  refine ⟨fun i => ⟨monotone_menuHull _,
+    tendsto_menuHull_atTop (strictMono_menuMajorant _) (exp_le_menuMajorant _),
+    fun ε hε => menuHull_le_rpow (strictMono_menuMajorant _) hε⟩, ?_⟩
+  intro A hA0 hA
+  obtain ⟨q, hq⟩ := exists_menuThreshold hA
+  obtain ⟨i, hi⟩ := hD q
+  refine ⟨i, tendsto_div_menuHull (strictMono_menuMajorant _) hA0 hq ?_⟩
+  filter_upwards [hi] with n hn
+  exact hn.trans (le_menuMajorant _ n)
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -1000,3 +1181,12 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.tendsto_menuIndex
 #print axioms Erdos514.EnvelopeWindows.menuPower_le_rpow
 #print axioms Erdos514.EnvelopeWindows.tendsto_div_menuPower
+
+#print axioms Erdos514.EnvelopeWindows.menuPower_le_self
+#print axioms Erdos514.EnvelopeWindows.monotone_menuHull
+#print axioms Erdos514.EnvelopeWindows.menuHull_le_rpow
+#print axioms Erdos514.EnvelopeWindows.tendsto_menuHull_atTop
+#print axioms Erdos514.EnvelopeWindows.tendsto_div_menuHull
+#print axioms Erdos514.EnvelopeWindows.exists_menuThreshold
+#print axioms Erdos514.EnvelopeWindows.strictMono_menuMajorant
+#print axioms Erdos514.EnvelopeWindows.theoremB_upper_core
