@@ -1112,6 +1112,39 @@ theorem theoremB_upper_core {ι : Type*} {D : ι → ℕ → ℕ}
   filter_upwards [hi] with n hn
   exact hn.trans (le_menuMajorant _ n)
 
+/-! ### Cardinal restatement of `theoremB_upper_core`
+
+`dominatingSizes`, `dominatingNumber` below are a local copy of the definitions in
+`Erdos514/CardinalThreshold.lean` (this file imports only Mathlib). -/
+
+/-- Feasible sizes of dominating families (representative type of each small cardinal). -/
+def dominatingSizes : Set Cardinal.{0} :=
+  {c | ∃ H : c.out → ℕ → ℕ, ∀ g : ℕ → ℕ, ∃ i, ∀ᶠ n in atTop, g n ≤ H i n}
+
+/-- The dominating number `𝔡` of `ℕ → ℕ` under eventual domination. -/
+noncomputable def dominatingNumber : Cardinal.{0} := sInf dominatingSizes
+
+theorem dominatingSizes_nonempty : dominatingSizes.Nonempty := by
+  refine ⟨Cardinal.mk (ℕ → ℕ), ?_⟩
+  let e : (Cardinal.mk (ℕ → ℕ)).out ≃ (ℕ → ℕ) := Cardinal.outMkEquiv
+  refine ⟨fun i => e i, fun g => ⟨e.symm g, Eventually.of_forall fun n => ?_⟩⟩
+  simp only [Equiv.apply_symm_apply, le_refl]
+
+/-- Cardinal form of the Theorem B upper-bound core: there is a menu of `dominatingNumber`
+many comparison functions (index type of cardinality exactly `𝔡`), each nondecreasing,
+divergent and subpower, such that every nonnegative `A = o(x^(1/n))` for all `n ≥ 1`
+satisfies `A = o(H)` for some member `H`. -/
+theorem theoremB_upper_cardinal :
+    ∃ H : dominatingNumber.out → ℝ → ℝ,
+      Cardinal.mk dominatingNumber.out = dominatingNumber ∧
+      (∀ i, Monotone (H i) ∧ Tendsto (H i) atTop atTop ∧
+        ∀ ε : ℝ, 0 < ε → ∀ᶠ x in atTop, H i x ≤ x ^ ε) ∧
+      ∀ A : ℝ → ℝ, (∀ x, 0 ≤ A x) →
+        (∀ n : ℕ, 1 ≤ n → A =o[atTop] fun x => x ^ ((n : ℝ)⁻¹)) →
+        ∃ i, Tendsto (fun x => A x / H i x) atTop (𝓝 0) := by
+  obtain ⟨D, hD⟩ : dominatingNumber ∈ dominatingSizes := csInf_mem dominatingSizes_nonempty
+  exact ⟨fun i => menuHull (menuMajorant (D i)), Cardinal.mk_out _, theoremB_upper_core hD⟩
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -1190,3 +1223,5 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.exists_menuThreshold
 #print axioms Erdos514.EnvelopeWindows.strictMono_menuMajorant
 #print axioms Erdos514.EnvelopeWindows.theoremB_upper_core
+#print axioms Erdos514.EnvelopeWindows.dominatingSizes_nonempty
+#print axioms Erdos514.EnvelopeWindows.theoremB_upper_cardinal
