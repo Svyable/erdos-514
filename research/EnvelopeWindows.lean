@@ -377,6 +377,560 @@ noncomputable def seriesOrderIso {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) :
 @[simp] theorem seriesOrderIso_apply {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (r : Set.Ioi (0 : ℝ)) :
     (seriesOrderIso hR r : ℝ) = series R r := rfl
 
+/-- Inverse-function lower bound from an upper bound on `M_f`: if `M_f(r) ≤ x` with `r > 0`,
+then `r ≤ s(x)` where `s = M_f⁻¹`. -/
+theorem le_seriesOrderIso_symm {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (x : Set.Ioi (0 : ℝ))
+    {r : ℝ} (hr : 0 < r) (hrx : series R r ≤ x) :
+    r ≤ ((seriesOrderIso hR).symm x : ℝ) := by
+  have h : (⟨r, hr⟩ : Set.Ioi (0 : ℝ)) ≤ (seriesOrderIso hR).symm x :=
+    (OrderIso.le_symm_apply _).2 (by
+      change (seriesOrderIso hR ⟨r, hr⟩ : ℝ) ≤ x
+      simpa using hrx)
+  exact h
+
+/-- The window bound for the inverse (`research/UniversalLengthEnvelopes.md`, Lemma 2):
+for `1 ≤ n` and `1 ≤ x ≤ R_n^n`, `s(x) ≥ x^(1/n)`. -/
+theorem rpow_inv_le_seriesOrderIso_symm {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {n : ℕ} (hn : 1 ≤ n)
+    (x : Set.Ioi (0 : ℝ)) (hx1 : 1 ≤ (x : ℝ)) (hxR : (x : ℝ) ≤ R n ^ n) :
+    (x : ℝ) ^ (1 / (n : ℝ)) ≤ ((seriesOrderIso hR).symm x : ℝ) := by
+  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  have hx0 : (0 : ℝ) ≤ x := le_of_lt x.2
+  set r : ℝ := (x : ℝ) ^ (1 / (n : ℝ)) with hr_def
+  have hr1 : 1 ≤ r := Real.one_le_rpow hx1 (by positivity)
+  have hrn : r ^ n = x := by
+    rw [hr_def, ← Real.rpow_natCast, ← Real.rpow_mul hx0, one_div_mul_cancel hn0, Real.rpow_one]
+  have hrR : r ≤ R n := by
+    have : r ^ n ≤ R n ^ n := hrn ▸ hxR
+    exact le_of_pow_le_pow_left₀ (by omega) (hR n).le this
+  refine le_seriesOrderIso_symm hR x (by linarith) ?_
+  calc series R r ≤ r ^ n := series_le_window hR hn hr1 hrR
+    _ = x := hrn
+
+/-- The Gaussian bound for the inverse: for every `x ≥ 1`, `s(x) ≥ exp(2 √(log x))`. -/
+theorem exp_two_sqrt_log_le_seriesOrderIso_symm {R : ℕ → ℝ} (hR : ∀ j, 0 < R j)
+    (x : Set.Ioi (0 : ℝ)) (hx1 : 1 ≤ (x : ℝ)) :
+    Real.exp (2 * Real.sqrt (Real.log x)) ≤ ((seriesOrderIso hR).symm x : ℝ) := by
+  have hlog : 0 ≤ Real.log x := Real.log_nonneg hx1
+  refine le_seriesOrderIso_symm hR x (Real.exp_pos _) ?_
+  calc series R (Real.exp (2 * Real.sqrt (Real.log x)))
+      ≤ Real.exp (Real.log (Real.exp (2 * Real.sqrt (Real.log x))) ^ 2 / 4) :=
+        series_le_gaussian hR (Real.one_le_exp (by positivity))
+    _ = x := by
+        rw [Real.log_exp, mul_pow, Real.sq_sqrt hlog]
+        rw [show (2 : ℝ) ^ 2 * Real.log x / 4 = Real.log x by ring]
+        exact Real.exp_log x.2
+
+/-- The step used in the proof of Theorem A: if additionally `x ≥ exp(2n²)`, then
+`s(x) ≥ exp(2n)`. -/
+theorem exp_two_mul_le_seriesOrderIso_symm {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) {n : ℕ}
+    (hn : 1 ≤ n) (x : Set.Ioi (0 : ℝ)) (hxR : (x : ℝ) ≤ R n ^ n)
+    (hxe : Real.exp (2 * (n : ℝ) ^ 2) ≤ x) :
+    Real.exp (2 * (n : ℝ)) ≤ ((seriesOrderIso hR).symm x : ℝ) := by
+  have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hx1 : 1 ≤ (x : ℝ) := le_trans (Real.one_le_exp (by positivity)) hxe
+  refine le_trans ?_ (rpow_inv_le_seriesOrderIso_symm hR hn x hx1 hxR)
+  calc Real.exp (2 * (n : ℝ)) = Real.exp (2 * (n : ℝ) ^ 2) ^ (1 / (n : ℝ)) := by
+        rw [← Real.exp_mul]; congr 1; field_simp
+    _ ≤ (x : ℝ) ^ (1 / (n : ℝ)) :=
+        Real.rpow_le_rpow (Real.exp_pos _).le hxe (by positivity)
+
+/-- Arithmetic core of the converse in Theorem A (`research/UniversalLengthEnvelopes.md`):
+if `x ≥ exp(2n²)`, `0 < h < x^(1/(2n))`, `s ≥ x^(1/n)` and `2c ≤ s`, then
+`(s - c)/h ≥ exp(n)/2`. Here `s = M_f⁻¹(x)`, `h = H(x)` and `c = |γ(0)|`. -/
+theorem half_exp_le_ratio {s c h x : ℝ} {n : ℕ} (hn : 1 ≤ n)
+    (hxe : Real.exp (2 * (n : ℝ) ^ 2) ≤ x) (hh : 0 < h)
+    (hhx : h < x ^ (1 / (2 * (n : ℝ)))) (hs : x ^ (1 / (n : ℝ)) ≤ s) (hc : 2 * c ≤ s) :
+    Real.exp (n : ℝ) / 2 ≤ (s - c) / h := by
+  have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hx0 : 0 < x := lt_of_lt_of_le (Real.exp_pos _) hxe
+  set t : ℝ := x ^ (1 / (2 * (n : ℝ))) with ht
+  have ht0 : 0 < t := Real.rpow_pos_of_pos hx0 _
+  have hsq : x ^ (1 / (n : ℝ)) = t ^ 2 := by
+    rw [← Real.rpow_natCast, ht, ← Real.rpow_mul hx0.le]
+    congr 1
+    push_cast
+    field_simp
+  have hte : Real.exp (n : ℝ) ≤ t := by
+    calc Real.exp (n : ℝ) = Real.exp (2 * (n : ℝ) ^ 2) ^ (1 / (2 * (n : ℝ))) := by
+          rw [← Real.exp_mul]; congr 1; field_simp
+      _ ≤ t := Real.rpow_le_rpow (Real.exp_pos _).le hxe (by positivity)
+  have hts : t ^ 2 ≤ s := hsq ▸ hs
+  have hsc : t ^ 2 / 2 ≤ s - c := by linarith
+  rw [le_div_iff₀ hh]
+  calc Real.exp (n : ℝ) / 2 * h ≤ t / 2 * t :=
+        mul_le_mul (by linarith) hhx.le hh.le (by linarith)
+    _ = t ^ 2 / 2 := by ring
+    _ ≤ s - c := hsc
+
+/-- Witness points `x_n` for a weak envelope (Theorem A); `x_0 = 1` is a dummy value. -/
+noncomputable def weakPoint (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) (n : ℕ) : ℝ :=
+  if h : 1 ≤ n then Classical.choose (weak_envelope_witness H hweak n h) else 1
+
+theorem weakPoint_spec (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    {n : ℕ} (hn : 1 ≤ n) :
+    Real.exp (2 * (n : ℝ) ^ 2) ≤ weakPoint H hweak n ∧
+      H (weakPoint H hweak n) < weakPoint H hweak n ^ (1 / (2 * (n : ℝ))) := by
+  unfold weakPoint
+  simp only [hn, ↓reduceDIte]
+  exact Classical.choose_spec (weak_envelope_witness H hweak n hn)
+
+theorem weakPoint_pos (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) (n : ℕ) :
+    0 < weakPoint H hweak n := by
+  by_cases hn : 1 ≤ n
+  · exact lt_of_lt_of_le (Real.exp_pos _) (weakPoint_spec H hweak hn).1
+  · unfold weakPoint
+    simp only [hn, ↓reduceDIte]
+    exact one_pos
+
+/-- Window radii `R_n = x_n^(1/n)` used to build `f` in Theorem A. -/
+noncomputable def weakRadius (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) (n : ℕ) : ℝ :=
+  weakPoint H hweak n ^ (1 / (n : ℝ))
+
+theorem weakRadius_pos (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) (n : ℕ) :
+    0 < weakRadius H hweak n :=
+  Real.rpow_pos_of_pos (weakPoint_pos H hweak n) _
+
+theorem weakRadius_pow (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    {n : ℕ} (hn : 1 ≤ n) :
+    weakRadius H hweak n ^ n = weakPoint H hweak n := by
+  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  unfold weakRadius
+  rw [← Real.rpow_natCast, ← Real.rpow_mul (weakPoint_pos H hweak n).le,
+    one_div_mul_cancel hn0, Real.rpow_one]
+
+/-- Radial divergence in the converse of Theorem A. For a weak envelope `H` that is positive
+on `(0, ∞)`, build `f` from the window radii `R_n = x_n^(1/n)` and let `s = M_f⁻¹`. Then for
+every constant `c` (later `c = |γ(0)|`), `(s(x_n) - c)/H(x_n) → ∞`. Combined with the
+radial Lemma 1 (`Lγ(s) ≥ s - |γ(0)|`, `radial_length_lower_bound` below) this gives the
+stated failure of any `O(H(M_f))` length bound along `s_n` (`theoremA_not_length_bound`). -/
+theorem theoremA_radial_divergence (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hHpos : ∀ x : ℝ, 0 < x → 0 < H x) (c : ℝ) :
+    Tendsto (fun n : ℕ =>
+      ((((seriesOrderIso (weakRadius_pos H hweak)).symm
+          ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ) - c)
+        / H (weakPoint H hweak n)) atTop atTop := by
+  have hexp : Tendsto (fun n : ℕ => Real.exp (n : ℝ) / 2) atTop atTop :=
+    Tendsto.atTop_div_const (by norm_num)
+      (Real.tendsto_exp_atTop.comp tendsto_natCast_atTop_atTop)
+  refine tendsto_atTop_mono' atTop ?_ hexp
+  have h2 : Tendsto (fun n : ℕ => Real.exp (2 * (n : ℝ))) atTop atTop :=
+    Real.tendsto_exp_atTop.comp
+      (Tendsto.const_mul_atTop (by norm_num : (0 : ℝ) < 2) tendsto_natCast_atTop_atTop)
+  filter_upwards [eventually_ge_atTop 1, h2.eventually_ge_atTop (2 * c)] with n hn hc
+  obtain ⟨hxe, hHx⟩ := weakPoint_spec H hweak hn
+  have hxR : ((⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ) ≤
+      weakRadius H hweak n ^ n := (weakRadius_pow H hweak hn).ge
+  have hx1 : 1 ≤ weakPoint H hweak n := le_trans (Real.one_le_exp (by positivity)) hxe
+  have hs := rpow_inv_le_seriesOrderIso_symm (weakRadius_pos H hweak) hn
+    ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ hx1 hxR
+  have hs2 := exp_two_mul_le_seriesOrderIso_symm (weakRadius_pos H hweak) hn
+    ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ hxR hxe
+  exact half_exp_le_ratio hn hxe (hHpos _ (weakPoint_pos H hweak n)) hHx hs (le_trans hc hs2)
+
+/-- Arc-length parametrization on `[0, ∞)` (the convention of `Erdos514.PathLength`) gives the
+endpoint bound `dist (γ a) (γ b) ≤ b - a` for `0 ≤ a ≤ b`. -/
+theorem dist_le_of_arcLength {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) : dist (γ a) (γ b) ≤ b - a := by
+  have hh := eVariationOn.edist_le γ (Set.left_mem_Icc.mpr hab) (Set.right_mem_Icc.mpr hab)
+  rw [hγ a b ha hab, edist_dist] at hh
+  have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top hh
+  simpa [ENNReal.toReal_ofReal, dist_nonneg, sub_nonneg.mpr hab] using h
+
+/-- Lemma 1, first-hit form (`research/UniversalLengthEnvelopes.md`): along an arc-length path,
+any time `t ≥ 0` with `|γ(t)| ≥ r` satisfies `t ≥ r - |γ(0)|`. -/
+theorem sub_norm_le_of_le_norm {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    {r t : ℝ} (ht : 0 ≤ t) (hr : r ≤ ‖γ t‖) : r - ‖γ 0‖ ≤ t := by
+  have hd := dist_le_of_arcLength hγ le_rfl ht
+  have htri : ‖γ t‖ ≤ ‖γ 0‖ + dist (γ 0) (γ t) := by
+    rw [dist_comm, dist_eq_norm]
+    calc ‖γ t‖ = ‖γ 0 + (γ t - γ 0)‖ := by congr 1; ring
+      _ ≤ ‖γ 0‖ + ‖γ t - γ 0‖ := norm_add_le _ _
+  linarith
+
+/-- Lemma 1, full-disc form: the measure of `{t ≥ 0 : |γ(t)| < r}` (returns included) is at
+least `r - |γ(0)|` for every arc-length path `γ` and every real `r`. -/
+theorem radial_length_lower_bound {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    (r : ℝ) :
+    ENNReal.ofReal (r - ‖γ 0‖) ≤ MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} := by
+  have h0 : ENNReal.ofReal (r - ‖γ 0‖) = MeasureTheory.volume (Set.Ico (0 : ℝ) (r - ‖γ 0‖)) := by
+    rw [Real.volume_Ico, sub_zero]
+  rw [h0]
+  refine MeasureTheory.measure_mono fun t ht => ⟨ht.1, ?_⟩
+  by_contra h
+  have := sub_norm_le_of_le_norm hγ ht.1 (not_lt.1 h)
+  exact absurd ht.2 (not_lt.2 this)
+
+/-- `M_f(s(x)) = x`: the inverse really inverts the positive-ray maximum modulus. -/
+theorem series_seriesOrderIso_symm {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (x : Set.Ioi (0 : ℝ)) :
+    series R ((seriesOrderIso hR).symm x : ℝ) = x := by
+  rw [← seriesOrderIso_apply hR, OrderIso.apply_symm_apply]
+
+/-- Converse of Theorem A, path-length form. For a weak envelope `H` positive on `(0, ∞)`, build
+`f` from the window radii `R_n = x_n^(1/n)` and put `s_n = M_f⁻¹(x_n)`. Then for every
+arc-length path `γ` on `[0, ∞)` and every real constant `C`, eventually in `n`
+`C · H(M_f(s_n)) < |{t ≥ 0 : |γ(t)| < s_n}|`. So no bound `Lγ(r) = O(H(M_f(r)))` holds along
+`r = s_n`, for any path. `M_f(s_n)` is written `series R s_n`, the circle maximum by
+`isGreatest_norm_entire_sphere`. -/
+theorem theoremA_not_length_bound (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hHpos : ∀ x : ℝ, 0 < x → 0 < H x) {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b →
+      eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    (C : ℝ) :
+    ∀ᶠ n : ℕ in atTop,
+      ENNReal.ofReal (C * H (series (weakRadius H hweak)
+          (((seriesOrderIso (weakRadius_pos H hweak)).symm
+            ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ))) <
+        MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ <
+          (((seriesOrderIso (weakRadius_pos H hweak)).symm
+            ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ)} := by
+  filter_upwards [(theoremA_radial_divergence H hweak hHpos ‖γ 0‖).eventually_gt_atTop
+    (max C 0)] with n hn
+  set s : ℝ := (((seriesOrderIso (weakRadius_pos H hweak)).symm
+    ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ)
+  rw [series_seriesOrderIso_symm]
+  have hH := hHpos _ (weakPoint_pos H hweak n)
+  rw [lt_div_iff₀ hH] at hn
+  have hpos : 0 < s - ‖γ 0‖ :=
+    lt_of_le_of_lt (mul_nonneg (le_max_right _ _) hH.le) hn
+  have hlt : C * H (weakPoint H hweak n) < s - ‖γ 0‖ :=
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_max_left _ _) hH.le) hn
+  exact lt_of_lt_of_le ((ENNReal.ofReal_lt_ofReal_iff hpos).2 hlt)
+    (radial_length_lower_bound hγ s)
+
+/-- First-hit form of the same failure: eventually in `n`, every time `t ≥ 0` at which `γ`
+reaches `|γ(t)| ≥ s_n` satisfies `t > C · H(M_f(s_n))`. -/
+theorem theoremA_not_firstHit_bound (H : ℝ → ℝ)
+    (hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hHpos : ∀ x : ℝ, 0 < x → 0 < H x) {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b →
+      eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    (C : ℝ) :
+    ∀ᶠ n : ℕ in atTop, ∀ t : ℝ, 0 ≤ t →
+      (((seriesOrderIso (weakRadius_pos H hweak)).symm
+          ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ) ≤ ‖γ t‖ →
+      C * H (series (weakRadius H hweak)
+          (((seriesOrderIso (weakRadius_pos H hweak)).symm
+            ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ)) < t := by
+  filter_upwards [(theoremA_radial_divergence H hweak hHpos ‖γ 0‖).eventually_gt_atTop
+    (max C 0)] with n hn t ht hst
+  rw [series_seriesOrderIso_symm]
+  have hH := hHpos _ (weakPoint_pos H hweak n)
+  rw [lt_div_iff₀ hH] at hn
+  have hlt := lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_max_left _ _) hH.le) hn
+  exact lt_of_lt_of_le hlt (sub_norm_le_of_le_norm hγ ht hst)
+
+/-- Theorem A, (3) ⇔ (4) in eventual form. For `H` eventually positive, `H x ≥ c x^α` eventually
+for some `c, α > 0` iff `log H(x) / log x ≥ β` eventually for some `β > 0`. -/
+theorem theoremA_three_iff_eventually_log_ratio {H : ℝ → ℝ}
+    (hHpos : ∀ᶠ x : ℝ in atTop, 0 < H x) :
+    (∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) ↔
+      ∃ β : ℝ, 0 < β ∧ ∀ᶠ x : ℝ in atTop, β ≤ Real.log (H x) / Real.log x := by
+  constructor
+  · rintro ⟨c, α, hc, hα, h⟩
+    refine ⟨α / 2, by positivity, ?_⟩
+    have hlim : Tendsto (fun x : ℝ => Real.log c / Real.log x) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop Real.tendsto_log_atTop
+    have hev : ∀ᶠ x : ℝ in atTop, -(α / 2) < Real.log c / Real.log x :=
+      hlim.eventually (lt_mem_nhds (by linarith))
+    filter_upwards [h, hev, eventually_gt_atTop (1 : ℝ)] with x hx hx2 hx1
+    have hx0 : 0 < x := by linarith
+    have hlx : 0 < Real.log x := Real.log_pos hx1
+    have hxa : 0 < x ^ α := Real.rpow_pos_of_pos hx0 _
+    have hcx : 0 < c * x ^ α := mul_pos hc hxa
+    have hlog : Real.log c + α * Real.log x ≤ Real.log (H x) := by
+      rw [← Real.log_rpow hx0, ← Real.log_mul hc.ne' hxa.ne']
+      exact Real.log_le_log hcx hx
+    rw [le_div_iff₀ hlx]
+    rw [lt_div_iff₀ hlx] at hx2
+    nlinarith
+  · rintro ⟨β, hβ, h⟩
+    refine ⟨1, β, one_pos, hβ, ?_⟩
+    filter_upwards [h, hHpos, eventually_gt_atTop (1 : ℝ)] with x hx hHx hx1
+    have hx0 : 0 < x := by linarith
+    have hlx : 0 < Real.log x := Real.log_pos hx1
+    rw [le_div_iff₀ hlx] at hx
+    rw [one_mul, ← Real.exp_log hHx, ← Real.exp_log (Real.rpow_pos_of_pos hx0 β),
+      Real.log_rpow hx0]
+    exact Real.exp_le_exp.2 (by linarith)
+
+/-- Theorem A, (3) ⇔ (4), with condition (4) stated as a genuine `liminf` in `EReal` (a complete
+lattice, so no junk values): for `H` eventually positive, `H x ≥ c x^α` eventually for some
+`c, α > 0` iff `liminf_{x → ∞} log H(x) / log x > 0`. -/
+theorem theoremA_three_iff_four {H : ℝ → ℝ} (hHpos : ∀ᶠ x : ℝ in atTop, 0 < H x) :
+    (∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) ↔
+      0 < liminf (fun x : ℝ => ((Real.log (H x) / Real.log x : ℝ) : EReal)) atTop := by
+  rw [theoremA_three_iff_eventually_log_ratio hHpos]
+  constructor
+  · rintro ⟨β, hβ, h⟩
+    calc (0 : EReal) < (β : EReal) := by exact_mod_cast hβ
+      _ ≤ _ := le_liminf_of_le (by isBoundedDefault)
+          (h.mono fun x hx => by exact_mod_cast hx)
+  · intro h
+    obtain ⟨β, h0β, hβl⟩ := EReal.lt_iff_exists_real_btwn.1 h
+    refine ⟨β, by exact_mod_cast h0β, ?_⟩
+    filter_upwards [eventually_lt_of_lt_liminf hβl] with x hx
+    exact (EReal.coe_lt_coe_iff.1 hx).le
+
+/-- Weakness (failure of (3)) is exactly `liminf_{x → ∞} log H(x) / log x ≤ 0`, as stated in
+`research/UniversalLengthEnvelopes.md`. -/
+theorem weak_iff_liminf_nonpos {H : ℝ → ℝ} (hHpos : ∀ᶠ x : ℝ in atTop, 0 < H x) :
+    (¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x) ↔
+      liminf (fun x : ℝ => ((Real.log (H x) / Real.log x : ℝ) : EReal)) atTop ≤ 0 := by
+  rw [theoremA_three_iff_four hHpos, not_lt]
+
+/-- Packaged converse of Theorem A, ¬(4) ⇒ failure of (1) on one explicit function, collecting the
+pieces proved above. If `H` is positive on `(0, ∞)` and `liminf log H(x) / log x ≤ 0`, there are
+positive radii `R` such that `f = entire R` is entire and not a polynomial, `M_f = series R` is
+the circle maximum with `log M_f(r) ≤ (log r)²/4`, and radii `s_n → ∞` with: for every arc-length
+path `γ` on `[0, ∞)` and every real `C`, eventually `C · H(M_f(s_n)) < |{t ≥ 0 : |γ(t)| < s_n}|`
+and every `t ≥ 0` with `|γ(t)| ≥ s_n` has `t > C · H(M_f(s_n))`. -/
+theorem theoremA_converse_of_liminf_nonpos (H : ℝ → ℝ) (hHpos : ∀ x : ℝ, 0 < x → 0 < H x)
+    (h4 : liminf (fun x : ℝ => ((Real.log (H x) / Real.log x : ℝ) : EReal)) atTop ≤ 0) :
+    ∃ R : ℕ → ℝ, (∀ j, 0 < R j) ∧
+      Differentiable ℂ (entire R) ∧
+      (¬ ∃ p : Polynomial ℂ, ∀ z, entire R z = p.eval z) ∧
+      (∀ r : ℝ, 0 ≤ r →
+        IsGreatest ((fun z => ‖entire R z‖) '' Metric.sphere (0 : ℂ) r) (series R r)) ∧
+      (∀ r : ℝ, 1 ≤ r → series R r ≤ Real.exp (Real.log r ^ 2 / 4)) ∧
+      ∃ s : ℕ → ℝ, (∀ n, 0 < s n) ∧ Tendsto s atTop atTop ∧
+        ∀ γ : ℝ → ℂ, (∀ a b : ℝ, 0 ≤ a → a ≤ b →
+            eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) →
+          ∀ C : ℝ, ∀ᶠ n : ℕ in atTop,
+            ENNReal.ofReal (C * H (series R (s n))) <
+                MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < s n} ∧
+              ∀ t : ℝ, 0 ≤ t → s n ≤ ‖γ t‖ → C * H (series R (s n)) < t := by
+  have hweak : ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x :=
+    (weak_iff_liminf_nonpos ((eventually_gt_atTop 0).mono hHpos)).2 h4
+  have hR := weakRadius_pos H hweak
+  refine ⟨weakRadius H hweak, hR, differentiable_entire hR,
+    not_exists_polynomial_eq_entire hR, fun r hr => isGreatest_norm_entire_sphere hR hr,
+    fun r hr => series_le_gaussian hR hr,
+    fun n => (((seriesOrderIso (weakRadius_pos H hweak)).symm
+      ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩ : Set.Ioi (0 : ℝ)) : ℝ),
+    fun n => ((seriesOrderIso (weakRadius_pos H hweak)).symm
+      ⟨weakPoint H hweak n, weakPoint_pos H hweak n⟩).2, ?_, ?_⟩
+  · have hexp : Tendsto (fun n : ℕ => Real.exp (2 * (n : ℝ))) atTop atTop :=
+      Real.tendsto_exp_atTop.comp
+        (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos)
+    refine tendsto_atTop_mono' atTop ?_ hexp
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    exact exp_two_mul_le_seriesOrderIso_symm (weakRadius_pos H hweak) hn _
+      (weakRadius_pow H hweak hn).ge (weakPoint_spec H hweak hn).1
+  · intro γ hγ C
+    filter_upwards [theoremA_not_length_bound H hweak hHpos hγ C,
+      theoremA_not_firstHit_bound H hweak hHpos hγ C] with n h1 h2
+    exact ⟨h1, h2⟩
+
+/-! ### Theorem A, (3) ⇒ (2) ⇒ (1), relative to the weighted escape path
+
+The classical weighted escape path (Lewis–Rossi–Weitsman 1984, Theorem 1) is not available in this
+Mathlib-only file: in this repository it is the conclusion of
+`Erdos514.ShortAscent.erdos514_ii_of_sublevel` (root, conditional on roadmap L15) and of
+`Erdos514.TauL15.erdos514_ii` (Lean v4.36 package `experiments/tauceti-l15`). Below it enters as
+the explicit hypothesis `hW`, stated with the same definitions unfolded (arc length on `[0, ∞)`,
+`Continuous γ ∧ |γ| → ∞`, superpolynomial growth, and `lengthInDisc γ r ≤ δ · M_f(r)^ε`
+eventually for every `ε, δ > 0`), so that `hW` has exactly the type of those conclusions. -/
+
+-- As in the root (`Erdos514.PathLength`): `Transcendental ℂ[X] f` uses `Polynomial.algebraPi`.
+attribute [local instance] Polynomial.algebraPi
+
+/-- Maximum modulus principle on a closed disk, for the circle maximum
+`⨆ z : {z // |z| = r}, |f z|` (port of `Erdos514.PathLength.norm_le_maxModulus_disk`). -/
+theorem norm_le_circleMax_disk {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    {z : ℂ} {r : ℝ} (hr : 0 < r) (hz : ‖z‖ ≤ r) :
+    ‖f z‖ ≤ ⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖ := by
+  let U : Set ℂ := Metric.ball (0 : ℂ) r
+  have hb : Bornology.IsBounded U := Metric.isBounded_ball
+  have hne : U.Nonempty := Metric.nonempty_ball.mpr hr
+  have hd : DiffContOnCl ℂ f U := hf.diffContOnCl
+  obtain ⟨w, hw, hmax⟩ := Complex.exists_mem_frontier_isMaxOn_norm hb hne hd
+  have hwr : ‖w‖ = r := by
+    simpa [U, frontier_ball (0 : ℂ) hr.ne', Metric.mem_sphere, dist_zero_right] using hw
+  have hzcl : z ∈ closure U := by
+    rw [show U = Metric.ball (0 : ℂ) r from rfl, closure_ball (0 : ℂ) hr.ne']
+    simpa [Metric.mem_closedBall, dist_zero_right] using hz
+  have hbound : BddAbove (Set.range (fun v : {v : ℂ // ‖v‖ = r} => ‖f v‖)) := by
+    refine ⟨‖f w‖, ?_⟩
+    rintro _ ⟨v, rfl⟩
+    apply hmax
+    rw [show U = Metric.ball (0 : ℂ) r from rfl, closure_ball (0 : ℂ) hr.ne']
+    simp [Metric.mem_closedBall, dist_zero_right, v.property]
+  exact (hmax hzcl).trans (le_ciSup hbound ⟨w, hwr⟩)
+
+/-- If `|f| → ∞` along some path, the circle maximum `M_f(r)` tends to infinity (port of
+`Erdos514.PathLength.maxModulus_tendsto_of_escape`). -/
+theorem tendsto_circleMax_of_escape {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    {γ : ℝ → ℂ} (hg : Tendsto (fun t => ‖f (γ t)‖) atTop atTop) :
+    Tendsto (fun r : ℝ => ⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖) atTop atTop := by
+  refine tendsto_atTop.2 fun b => ?_
+  obtain ⟨t, ht⟩ := (hg.eventually_ge_atTop b).exists
+  filter_upwards [eventually_ge_atTop (max 1 ‖γ t‖)] with r hr
+  have hr0 : 0 < r := zero_lt_one.trans_le ((le_max_left _ _).trans hr)
+  exact ht.trans (norm_le_circleMax_disk hf hr0 ((le_max_right _ _).trans hr))
+
+/-- The analytic core of (3) ⇒ (2): if `M → ∞`, `H x ≥ c x^α` eventually, and
+`L(r) ≤ δ M(r)^ε` eventually for every `ε, δ > 0`, then `L(r) = o(H(M(r)))`, i.e.
+`L(r) ≤ δ H(M(r))` eventually for every `δ > 0`. -/
+theorem littleO_of_power_bounds {M H : ℝ → ℝ} {L : ℝ → ENNReal}
+    (hM : Tendsto M atTop atTop)
+    (h3 : ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hL : ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop, L r ≤ ENNReal.ofReal (δ * M r ^ ε)) :
+    ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop, L r ≤ ENNReal.ofReal (δ * H (M r)) := by
+  obtain ⟨c, α, hc, hα, hH⟩ := h3
+  intro δ hδ
+  filter_upwards [hL α hα (δ * c) (mul_pos hδ hc), hM.eventually hH] with r hr hHr
+  refine hr.trans (ENNReal.ofReal_le_ofReal ?_)
+  calc δ * c * M r ^ α = δ * (c * M r ^ α) := by ring
+    _ ≤ δ * H (M r) := mul_le_mul_of_nonneg_left hHr hδ.le
+
+/-- **Theorem A, (3) ⇒ (2), relative to the weighted escape path.** Let `hW` be the classical
+weighted escape path for every transcendental entire `f` (the exact conclusion of
+`Erdos514.ShortAscent.erdos514_ii_of_sublevel` / `Erdos514.TauL15.erdos514_ii`, definitions
+unfolded). If `H x ≥ c x^α` eventually for some `c, α > 0`, then `H` is little-o universal on
+superpolynomial escape paths: every transcendental entire `f` has an arc-length superpolynomial
+escape path with `|{t ≥ 0 : |γ(t)| < r}| ≤ δ · H(M_f(r))` eventually, for every `δ > 0`,
+where `M_f(r) = ⨆_{|z| = r} |f z|`. -/
+theorem theoremA_three_imp_two_of_weightedPath (H : ℝ → ℝ)
+    (h3 : ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hW : ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+      ∃ γ : ℝ → ℂ,
+        (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+        (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+            ENNReal.ofReal (δ * (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖) ^ ε)) :
+    ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+      ∃ γ : ℝ → ℂ,
+        (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+        (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+            ENNReal.ofReal (δ * H (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖)) := by
+  intro f hf ht
+  obtain ⟨γ, harc, hesc, hpoly, hlen⟩ := hW f hf ht
+  have hval : Tendsto (fun t => ‖f (γ t)‖) atTop atTop := by
+    simpa only [pow_zero, div_one] using hpoly 0
+  exact ⟨γ, harc, hesc, hpoly,
+    littleO_of_power_bounds (tendsto_circleMax_of_escape hf hval) h3 hlen⟩
+
+/-- **Theorem A, (3) ⇒ (1), relative to the weighted escape path.** Under the same hypotheses,
+`H` is universal for full-disc path length: `|{t ≥ 0 : |γ(t)| < r}| = O(H(M_f(r)))`, with an
+explicit constant (`C = 1`, from the little-o bound with `δ = 1`). -/
+theorem theoremA_three_imp_one_of_weightedPath (H : ℝ → ℝ)
+    (h3 : ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x)
+    (hW : ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+      ∃ γ : ℝ → ℂ,
+        (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+        (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+            ENNReal.ofReal (δ * (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖) ^ ε)) :
+    ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+      ∃ γ : ℝ → ℂ,
+        (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+        (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∃ C : ℝ, ∀ᶠ r : ℝ in atTop,
+          MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+            ENNReal.ofReal (C * H (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖)) := by
+  intro f hf ht
+  obtain ⟨γ, harc, hesc, hpoly, hlen⟩ := theoremA_three_imp_two_of_weightedPath H h3 hW f hf ht
+  exact ⟨γ, harc, hesc, hpoly, 1, hlen 1 one_pos⟩
+
+/-- Theorem B upper bound: the index `k_b(x) = max ({1} ∪ {n ≥ 1 : b n ≤ x})`.
+For strictly increasing `b : ℕ → ℕ`, `b n ≤ x` forces `n ≤ ⌊x⌋₊`, so `Nat.findGreatest`
+over `⌊x⌋₊` computes the maximum. -/
+noncomputable def menuIndex (b : ℕ → ℕ) (x : ℝ) : ℕ :=
+  max 1 (Nat.findGreatest (fun n => (b n : ℝ) ≤ x) ⌊x⌋₊)
+
+/-- Theorem B upper bound: the envelope candidate `P_b(x) = x^(1/k_b(x))`. -/
+noncomputable def menuPower (b : ℕ → ℕ) (x : ℝ) : ℝ :=
+  x ^ ((menuIndex b x : ℝ)⁻¹)
+
+theorem one_le_menuIndex (b : ℕ → ℕ) (x : ℝ) : 1 ≤ menuIndex b x := le_max_left _ _
+
+/-- If `b m ≤ x` then `m ≤ k_b(x)`. -/
+theorem le_menuIndex {b : ℕ → ℕ} (hb : StrictMono b) {m : ℕ} {x : ℝ} (hx : (b m : ℝ) ≤ x) :
+    m ≤ menuIndex b x := by
+  have hm : m ≤ ⌊x⌋₊ := by
+    apply Nat.le_floor
+    exact le_trans (by exact_mod_cast hb.id_le m) hx
+  exact le_trans (Nat.le_findGreatest hm hx) (le_max_right _ _)
+
+/-- Once `x ≥ b 1`, the index is attained: `b (k_b x) ≤ x`. -/
+theorem menuIndex_spec {b : ℕ → ℕ} (hb : StrictMono b) {x : ℝ} (hx : (b 1 : ℝ) ≤ x) :
+    (b (menuIndex b x) : ℝ) ≤ x := by
+  have h1 : 1 ≤ Nat.findGreatest (fun n => (b n : ℝ) ≤ x) ⌊x⌋₊ := by
+    have hm : 1 ≤ ⌊x⌋₊ :=
+      Nat.le_floor (le_trans (by exact_mod_cast hb.id_le 1) hx)
+    exact Nat.le_findGreatest hm hx
+  have : menuIndex b x = Nat.findGreatest (fun n => (b n : ℝ) ≤ x) ⌊x⌋₊ :=
+    max_eq_right h1
+  rw [this]
+  exact Nat.findGreatest_spec (P := fun n => (b n : ℝ) ≤ x) (m := 1)
+    (Nat.le_floor (le_trans (by exact_mod_cast hb.id_le 1) hx)) hx
+
+/-- `k_b(x) → ∞`. -/
+theorem tendsto_menuIndex {b : ℕ → ℕ} (hb : StrictMono b) :
+    Tendsto (menuIndex b) atTop atTop := by
+  rw [tendsto_atTop_atTop]
+  intro m
+  exact ⟨b m, fun x hx => le_menuIndex hb hx⟩
+
+/-- `P_b` is subpower: for every `ε > 0`, eventually `P_b(x) ≤ x^ε`. -/
+theorem menuPower_le_rpow {b : ℕ → ℕ} (hb : StrictMono b) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ x in atTop, menuPower b x ≤ x ^ ε := by
+  have hk : Tendsto (fun x => ((menuIndex b x : ℝ))⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp (tendsto_menuIndex hb))
+  filter_upwards [hk.eventually (gt_mem_nhds hε), eventually_ge_atTop (1 : ℝ)] with x hx hx1
+  exact Real.rpow_le_rpow_of_exponent_le hx1 hx.le
+
+/-- The comparison step of the Theorem B upper bound (`research/UniversalLengthEnvelopes.md`):
+if `A(x) ≤ x^(1/n)/n` for `x ≥ q n`, and the strictly increasing `b` eventually dominates `q`,
+then `A(x)/P_b(x) ≤ 1/k_b(x)` eventually, hence `A = o(P_b)`. -/
+theorem tendsto_div_menuPower {A : ℝ → ℝ} {q b : ℕ → ℕ} (hb : StrictMono b)
+    (hA0 : ∀ x, 0 ≤ A x)
+    (hq : ∀ n : ℕ, 1 ≤ n → ∀ x : ℝ, (q n : ℝ) ≤ x → A x ≤ x ^ ((n : ℝ)⁻¹) / n)
+    (hdom : ∀ᶠ n in atTop, q n ≤ b n) :
+    Tendsto (fun x => A x / menuPower b x) atTop (𝓝 0) := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hdom
+  have hk : Tendsto (fun x => ((menuIndex b x : ℝ))⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp (tendsto_menuIndex hb))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hk ?_ ?_
+  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+    exact div_nonneg (hA0 x) (Real.rpow_nonneg hx.le _)
+  · filter_upwards [eventually_ge_atTop ((b (max N 1) : ℝ)), eventually_gt_atTop (0 : ℝ)]
+      with x hx hx0
+    set k := menuIndex b x with hkdef
+    have hNk : max N 1 ≤ k := le_menuIndex hb hx
+    have hb1 : (b 1 : ℝ) ≤ x :=
+      le_trans (by exact_mod_cast hb.monotone (le_max_right N 1)) hx
+    have hbk : (b k : ℝ) ≤ x := menuIndex_spec hb hb1
+    have hqk : (q k : ℝ) ≤ x :=
+      le_trans (by exact_mod_cast hN k (le_trans (le_max_left _ _) hNk)) hbk
+    have hk1 : 1 ≤ k := one_le_menuIndex b x
+    have hAk := hq k hk1 x hqk
+    have hP : 0 < menuPower b x := Real.rpow_pos_of_pos hx0 _
+    have hkpos : (0 : ℝ) < k := by exact_mod_cast hk1
+    rw [div_le_iff₀ hP]
+    calc A x ≤ x ^ ((k : ℝ)⁻¹) / k := hAk
+      _ = (k : ℝ)⁻¹ * menuPower b x := by
+        simp only [menuPower, ← hkdef]; field_simp
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -412,3 +966,37 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.bijOn_series
 #print axioms Erdos514.EnvelopeWindows.seriesOrderIso
 #print axioms Erdos514.EnvelopeWindows.seriesOrderIso_apply
+#print axioms Erdos514.EnvelopeWindows.le_seriesOrderIso_symm
+#print axioms Erdos514.EnvelopeWindows.rpow_inv_le_seriesOrderIso_symm
+#print axioms Erdos514.EnvelopeWindows.exp_two_sqrt_log_le_seriesOrderIso_symm
+#print axioms Erdos514.EnvelopeWindows.exp_two_mul_le_seriesOrderIso_symm
+#print axioms Erdos514.EnvelopeWindows.half_exp_le_ratio
+#print axioms Erdos514.EnvelopeWindows.weakPoint_spec
+#print axioms Erdos514.EnvelopeWindows.weakPoint_pos
+#print axioms Erdos514.EnvelopeWindows.weakRadius_pos
+#print axioms Erdos514.EnvelopeWindows.weakRadius_pow
+#print axioms Erdos514.EnvelopeWindows.theoremA_radial_divergence
+
+#print axioms Erdos514.EnvelopeWindows.dist_le_of_arcLength
+#print axioms Erdos514.EnvelopeWindows.sub_norm_le_of_le_norm
+#print axioms Erdos514.EnvelopeWindows.radial_length_lower_bound
+#print axioms Erdos514.EnvelopeWindows.series_seriesOrderIso_symm
+#print axioms Erdos514.EnvelopeWindows.theoremA_not_length_bound
+#print axioms Erdos514.EnvelopeWindows.theoremA_not_firstHit_bound
+
+#print axioms Erdos514.EnvelopeWindows.theoremA_three_iff_eventually_log_ratio
+#print axioms Erdos514.EnvelopeWindows.theoremA_three_iff_four
+#print axioms Erdos514.EnvelopeWindows.weak_iff_liminf_nonpos
+#print axioms Erdos514.EnvelopeWindows.theoremA_converse_of_liminf_nonpos
+
+#print axioms Erdos514.EnvelopeWindows.norm_le_circleMax_disk
+#print axioms Erdos514.EnvelopeWindows.tendsto_circleMax_of_escape
+#print axioms Erdos514.EnvelopeWindows.littleO_of_power_bounds
+#print axioms Erdos514.EnvelopeWindows.theoremA_three_imp_two_of_weightedPath
+#print axioms Erdos514.EnvelopeWindows.theoremA_three_imp_one_of_weightedPath
+
+#print axioms Erdos514.EnvelopeWindows.le_menuIndex
+#print axioms Erdos514.EnvelopeWindows.menuIndex_spec
+#print axioms Erdos514.EnvelopeWindows.tendsto_menuIndex
+#print axioms Erdos514.EnvelopeWindows.menuPower_le_rpow
+#print axioms Erdos514.EnvelopeWindows.tendsto_div_menuPower
