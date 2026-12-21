@@ -1145,6 +1145,389 @@ theorem theoremB_upper_cardinal :
   obtain ⟨D, hD⟩ : dominatingNumber ∈ dominatingSizes := csInf_mem dominatingSizes_nonempty
   exact ⟨fun i => menuHull (menuMajorant (D i)), Cardinal.mk_out _, theoremB_upper_core hD⟩
 
+/-! ### Unconditional Theorem B lower bound
+
+If a family of positive weak envelopes is indexed by a type of cardinality strictly less
+than `dominatingNumber`, a single sequence of window radii produces one entire
+transcendental function of Gaussian growth that simultaneously defeats every member of
+the family, on every arc-length escaping path, for both full-disc and first-hit length.
+No monotonicity of the envelopes is assumed. -/
+
+/-- A dominating family indexed by any small type witnesses that its cardinality lies in
+`dominatingSizes`. Local copy of the corresponding `SmallMenu` argument (this file is
+Mathlib-only). -/
+theorem mk_mem_dominatingSizes {ι : Type} (H : ι → ℕ → ℕ)
+    (hH : ∀ g : ℕ → ℕ, ∃ i, ∀ᶠ n in atTop, g n ≤ H i n) :
+    Cardinal.mk ι ∈ dominatingSizes := by
+  let e : (Cardinal.mk ι).out ≃ ι := Cardinal.outMkEquiv
+  refine ⟨fun j => H (e j), fun g => ?_⟩
+  obtain ⟨i, hi⟩ := hH g
+  exact ⟨e.symm i, by simpa using hi⟩
+
+/-- A family of integer sequences indexed by a type of cardinality strictly less than
+`dominatingNumber` is not dominating. -/
+theorem not_dominating_of_mk_lt {ι : Type} (H : ι → ℕ → ℕ)
+    (h : Cardinal.mk ι < dominatingNumber) :
+    ¬ ∀ g : ℕ → ℕ, ∃ i, ∀ᶠ n in atTop, g n ≤ H i n := fun hH =>
+  (not_le_of_gt h) (csInf_le' (mk_mem_dominatingSizes H hH))
+
+/-- Failure of domination: some `g` frequently strictly exceeds every member of the family. -/
+theorem exists_frequently_lt_of_not_dominating {ι : Type} {H : ι → ℕ → ℕ}
+    (h : ¬ ∀ g : ℕ → ℕ, ∃ i, ∀ᶠ n in atTop, g n ≤ H i n) :
+    ∃ g : ℕ → ℕ, ∀ i, ∃ᶠ n in atTop, H i n < g n := by
+  rw [not_forall] at h
+  obtain ⟨g, hg⟩ := h
+  refine ⟨g, fun i => ?_⟩
+  have hi : ¬ ∀ᶠ n in atTop, g n ≤ H i n := fun hle => hg ⟨i, hle⟩
+  exact (not_eventually.1 hi).mono fun n hn => lt_of_not_ge hn
+
+/-- Integer sizes `h_i(n) = ⌈x_{i,n}⌉₊` of the weak-envelope witnesses (`n = 0` is a dummy). -/
+noncomputable def familySize {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    (i : ι) (n : ℕ) : ℕ :=
+  ⌈weakPoint (F i) (hweak i) n⌉₊
+
+theorem weakPoint_le_familySize {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    (i : ι) (n : ℕ) :
+    weakPoint (F i) (hweak i) n ≤ familySize F hweak i n :=
+  Nat.le_ceil _
+
+/-- From `Cardinal.mk ι < dominatingNumber`, the witness sizes `{h_i}` are not dominating. -/
+theorem exists_frequently_familySize_lt {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    (hsmall : Cardinal.mk ι < dominatingNumber) :
+    ∃ g : ℕ → ℕ, ∀ i, ∃ᶠ n in atTop, familySize F hweak i n < g n :=
+  exists_frequently_lt_of_not_dominating (not_dominating_of_mk_lt (familySize F hweak) hsmall)
+
+/-- Simultaneous window radii: `R_n = max(g n, exp(2 n²))^(1/n)` for `n ≥ 1`, and `R_0 = 1`. -/
+noncomputable def familyRadius (g : ℕ → ℕ) (n : ℕ) : ℝ :=
+  if 1 ≤ n then max (g n : ℝ) (Real.exp (2 * (n : ℝ) ^ 2)) ^ (1 / (n : ℝ)) else 1
+
+theorem familyRadius_pos (g : ℕ → ℕ) (n : ℕ) : 0 < familyRadius g n := by
+  unfold familyRadius
+  split_ifs with hn
+  · exact Real.rpow_pos_of_pos
+      (lt_of_lt_of_le (Real.exp_pos _) (le_max_right _ _)) _
+  · exact one_pos
+
+theorem familyRadius_pow (g : ℕ → ℕ) {n : ℕ} (hn : 1 ≤ n) :
+    familyRadius g n ^ n = max (g n : ℝ) (Real.exp (2 * (n : ℝ) ^ 2)) := by
+  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  have hbase : 0 ≤ max (g n : ℝ) (Real.exp (2 * (n : ℝ) ^ 2)) :=
+    le_trans (Real.exp_pos _).le (le_max_right _ _)
+  unfold familyRadius
+  simp only [hn, ↓reduceIte]
+  rw [← Real.rpow_natCast, ← Real.rpow_mul hbase, one_div_mul_cancel hn0, Real.rpow_one]
+
+/-- Whenever `n ≥ 1` and `h_i(n) < g n`, the witness `x_{i,n}` lies in the window
+`x ≤ R_n^n`. -/
+theorem weakPoint_le_familyRadius_pow {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    {g : ℕ → ℕ} {i : ι} {n : ℕ} (hn : 1 ≤ n)
+    (hlt : familySize F hweak i n < g n) :
+    weakPoint (F i) (hweak i) n ≤ familyRadius g n ^ n := by
+  have hx : weakPoint (F i) (hweak i) n ≤ (g n : ℝ) :=
+    (weakPoint_le_familySize F hweak i n).trans (by exact_mod_cast Nat.le_of_lt hlt)
+  rw [familyRadius_pow g hn]
+  exact hx.trans (le_max_left _ _)
+
+/-- The inverse radius attached to the `i`-th witness sequence, for a fixed radius sequence `R`. -/
+noncomputable def familyInverseRadius {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (i : ι) (n : ℕ) : ℝ :=
+  ((seriesOrderIso hR).symm
+    ⟨weakPoint (F i) (hweak i) n, weakPoint_pos (F i) (hweak i) n⟩ : Set.Ioi (0 : ℝ))
+
+theorem familyInverseRadius_pos {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (i : ι) (n : ℕ) :
+    0 < familyInverseRadius F hweak hR i n :=
+  ((seriesOrderIso hR).symm
+    ⟨weakPoint (F i) (hweak i) n, weakPoint_pos (F i) (hweak i) n⟩).2
+
+/-- Gaussian inversion: `x ≥ exp(2 n²)` forces `s(x) ≥ exp(2 √2 · n)`, independently of the
+window radii. -/
+theorem exp_two_sqrt_two_mul_le_familyInverseRadius {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (i : ι) {n : ℕ} (hn : 1 ≤ n) :
+    Real.exp (2 * Real.sqrt 2 * (n : ℝ)) ≤ familyInverseRadius F hweak hR i n := by
+  obtain ⟨hxe, _⟩ := weakPoint_spec (F i) (hweak i) hn
+  have hx1 : 1 ≤ weakPoint (F i) (hweak i) n :=
+    le_trans (Real.one_le_exp (by positivity)) hxe
+  have hlog : 2 * (n : ℝ) ^ 2 ≤ Real.log (weakPoint (F i) (hweak i) n) := by
+    rw [Real.le_log_iff_exp_le (weakPoint_pos (F i) (hweak i) n)]
+    exact hxe
+  have hsqrt : Real.sqrt 2 * (n : ℝ) ≤ Real.sqrt (Real.log (weakPoint (F i) (hweak i) n)) := by
+    have h2n : 0 ≤ 2 * (n : ℝ) ^ 2 := by positivity
+    have := Real.sqrt_le_sqrt hlog
+    rwa [Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 2), Real.sqrt_sq (Nat.cast_nonneg n)] at this
+  refine le_trans ?_ (exp_two_sqrt_log_le_seriesOrderIso_symm hR
+    ⟨weakPoint (F i) (hweak i) n, weakPoint_pos (F i) (hweak i) n⟩ hx1)
+  exact Real.exp_le_exp.2 (by nlinarith)
+
+/-- The inverse radii attached to any weak-envelope witness sequence tend to infinity. -/
+theorem tendsto_familyInverseRadius_atTop {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    {R : ℕ → ℝ} (hR : ∀ j, 0 < R j) (i : ι) :
+    Tendsto (familyInverseRadius F hweak hR i) atTop atTop := by
+  have hexp : Tendsto (fun n : ℕ => Real.exp (2 * Real.sqrt 2 * (n : ℝ))) atTop atTop :=
+    Real.tendsto_exp_atTop.comp
+      (tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity : (0 : ℝ) < 2 * Real.sqrt 2))
+  refine tendsto_atTop_mono' atTop ?_ hexp
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  exact exp_two_sqrt_two_mul_le_familyInverseRadius F hweak hR i hn
+
+/-- On a window index, the inverse radius satisfies the same lower bounds as in Theorem A:
+`s_{i,n} ≥ x_{i,n}^{1/n} ≥ exp(2 n)`. -/
+theorem familyInverseRadius_window {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    {g : ℕ → ℕ} {i : ι} {n : ℕ} (hn : 1 ≤ n)
+    (hlt : familySize F hweak i n < g n) :
+    weakPoint (F i) (hweak i) n ^ (1 / (n : ℝ)) ≤
+        familyInverseRadius F hweak (familyRadius_pos g) i n ∧
+      Real.exp (2 * (n : ℝ)) ≤ familyInverseRadius F hweak (familyRadius_pos g) i n := by
+  obtain ⟨hxe, _⟩ := weakPoint_spec (F i) (hweak i) hn
+  have hx1 : 1 ≤ weakPoint (F i) (hweak i) n :=
+    le_trans (Real.one_le_exp (by positivity)) hxe
+  have hxR : ((⟨weakPoint (F i) (hweak i) n, weakPoint_pos (F i) (hweak i) n⟩ :
+      Set.Ioi (0 : ℝ)) : ℝ) ≤ familyRadius g n ^ n :=
+    weakPoint_le_familyRadius_pow F hweak hn hlt
+  exact ⟨rpow_inv_le_seriesOrderIso_symm (familyRadius_pos g) hn _ hx1 hxR,
+    exp_two_mul_le_seriesOrderIso_symm (familyRadius_pos g) hn _ hxR hxe⟩
+
+/-- Radial ratio on a window index: `(s_{i,n} - c) / F_i(x_{i,n}) ≥ exp(n)/2` once
+`2 c ≤ s_{i,n}`. Same arithmetic as `half_exp_le_ratio`. -/
+theorem family_half_exp_le_ratio {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    (hFpos : ∀ i, ∀ x : ℝ, 0 < x → 0 < F i x)
+    {g : ℕ → ℕ} {i : ι} {n : ℕ} (hn : 1 ≤ n)
+    (hlt : familySize F hweak i n < g n) {c : ℝ}
+    (hc : 2 * c ≤ familyInverseRadius F hweak (familyRadius_pos g) i n) :
+    Real.exp (n : ℝ) / 2 ≤
+      (familyInverseRadius F hweak (familyRadius_pos g) i n - c) /
+        F i (weakPoint (F i) (hweak i) n) := by
+  obtain ⟨hxe, hFx⟩ := weakPoint_spec (F i) (hweak i) hn
+  obtain ⟨hs, _⟩ := familyInverseRadius_window F hweak hn hlt
+  exact half_exp_le_ratio hn hxe (hFpos i _ (weakPoint_pos (F i) (hweak i) n)) hFx hs hc
+
+/-- For every index `i` and every constant `c`, the radial ratio is frequently arbitrarily
+large: `limsup_n (s_{i,n} - c) / F_i(M_f(s_{i,n})) = +∞`. -/
+theorem theoremB_lower_ratio_frequently {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    (hFpos : ∀ i, ∀ x : ℝ, 0 < x → 0 < F i x)
+    {g : ℕ → ℕ} (hg : ∀ i, ∃ᶠ n in atTop, familySize F hweak i n < g n)
+    (i : ι) (c M : ℝ) :
+    ∃ᶠ n : ℕ in atTop,
+      M < (familyInverseRadius F hweak (familyRadius_pos g) i n - c) /
+        F i (series (familyRadius g) (familyInverseRadius F hweak (familyRadius_pos g) i n)) := by
+  have h2 : Tendsto (fun n : ℕ => Real.exp (2 * (n : ℝ))) atTop atTop :=
+    Real.tendsto_exp_atTop.comp
+      (Tendsto.const_mul_atTop (by norm_num : (0 : ℝ) < 2) tendsto_natCast_atTop_atTop)
+  have hexp : Tendsto (fun n : ℕ => Real.exp (n : ℝ) / 2) atTop atTop :=
+    Tendsto.atTop_div_const (by norm_num)
+      (Real.tendsto_exp_atTop.comp tendsto_natCast_atTop_atTop)
+  have hev : ∀ᶠ n : ℕ in atTop,
+      1 ≤ n ∧ 2 * c ≤ Real.exp (2 * (n : ℝ)) ∧ M < Real.exp (n : ℝ) / 2 := by
+    filter_upwards [eventually_ge_atTop 1, h2.eventually_ge_atTop (2 * c),
+      hexp.eventually_gt_atTop M] with n hn hc hM
+    exact ⟨hn, hc, hM⟩
+  refine ((hg i).and_eventually hev).mono fun n hn => ?_
+  obtain ⟨hlt, hn1, hc, hM⟩ := hn
+  have hs2 := (familyInverseRadius_window F hweak hn1 hlt).2
+  have hratio := family_half_exp_le_ratio F hweak hFpos hn1 hlt (le_trans hc hs2)
+  have hser : series (familyRadius g) (familyInverseRadius F hweak (familyRadius_pos g) i n) =
+      weakPoint (F i) (hweak i) n :=
+    series_seriesOrderIso_symm (familyRadius_pos g) _
+  rw [hser]
+  exact hM.trans_le hratio
+
+/-- Full-disc length form: for every index, every arc-length path and every constant `C`,
+there are infinitely many witness radii at which the length exceeds `C · F_i(M_f)`. -/
+theorem theoremB_lower_not_length_bound {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    (hFpos : ∀ i, ∀ x : ℝ, 0 < x → 0 < F i x)
+    {g : ℕ → ℕ} (hg : ∀ i, ∃ᶠ n in atTop, familySize F hweak i n < g n)
+    (i : ι) {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b →
+      eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    (C : ℝ) :
+    ∃ᶠ n : ℕ in atTop,
+      ENNReal.ofReal (C * F i (series (familyRadius g)
+          (familyInverseRadius F hweak (familyRadius_pos g) i n))) <
+        MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ <
+          familyInverseRadius F hweak (familyRadius_pos g) i n} := by
+  refine (theoremB_lower_ratio_frequently F hweak hFpos hg i ‖γ 0‖ (max C 0)).mono fun n hn => ?_
+  set s : ℝ := familyInverseRadius F hweak (familyRadius_pos g) i n
+  have hser : series (familyRadius g) s = weakPoint (F i) (hweak i) n :=
+    series_seriesOrderIso_symm (familyRadius_pos g) _
+  rw [hser] at hn ⊢
+  have hH := hFpos i _ (weakPoint_pos (F i) (hweak i) n)
+  rw [lt_div_iff₀ hH] at hn
+  have hpos : 0 < s - ‖γ 0‖ :=
+    lt_of_le_of_lt (mul_nonneg (le_max_right _ _) hH.le) hn
+  have hlt : C * F i (weakPoint (F i) (hweak i) n) < s - ‖γ 0‖ :=
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_max_left _ _) hH.le) hn
+  exact lt_of_lt_of_le ((ENNReal.ofReal_lt_ofReal_iff hpos).2 hlt)
+    (radial_length_lower_bound hγ s)
+
+/-- First-hit form of the same simultaneous failure. -/
+theorem theoremB_lower_not_firstHit_bound {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    (hFpos : ∀ i, ∀ x : ℝ, 0 < x → 0 < F i x)
+    {g : ℕ → ℕ} (hg : ∀ i, ∃ᶠ n in atTop, familySize F hweak i n < g n)
+    (i : ι) {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b →
+      eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    (C : ℝ) :
+    ∃ᶠ n : ℕ in atTop, ∀ t : ℝ, 0 ≤ t →
+      familyInverseRadius F hweak (familyRadius_pos g) i n ≤ ‖γ t‖ →
+      C * F i (series (familyRadius g)
+          (familyInverseRadius F hweak (familyRadius_pos g) i n)) < t := by
+  refine (theoremB_lower_ratio_frequently F hweak hFpos hg i ‖γ 0‖ (max C 0)).mono
+    fun n hn t ht hst => ?_
+  set s : ℝ := familyInverseRadius F hweak (familyRadius_pos g) i n
+  have hser : series (familyRadius g) s = weakPoint (F i) (hweak i) n :=
+    series_seriesOrderIso_symm (familyRadius_pos g) _
+  rw [hser] at hn ⊢
+  have hH := hFpos i _ (weakPoint_pos (F i) (hweak i) n)
+  rw [lt_div_iff₀ hH] at hn
+  have hlt := lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_max_left _ _) hH.le) hn
+  exact lt_of_lt_of_le hlt (sub_norm_le_of_le_norm hγ ht hst)
+
+/-- Combined path form: the same frequent indices witness both the full-disc and the
+first-hit length failures. -/
+theorem theoremB_lower_path_frequently {ι : Type} (F : ι → ℝ → ℝ)
+    (hweak : ∀ i, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    (hFpos : ∀ i, ∀ x : ℝ, 0 < x → 0 < F i x)
+    {g : ℕ → ℕ} (hg : ∀ i, ∃ᶠ n in atTop, familySize F hweak i n < g n)
+    (i : ι) {γ : ℝ → ℂ}
+    (hγ : ∀ a b : ℝ, 0 ≤ a → a ≤ b →
+      eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a))
+    (C : ℝ) :
+    ∃ᶠ n : ℕ in atTop,
+      ENNReal.ofReal (C * F i (series (familyRadius g)
+          (familyInverseRadius F hweak (familyRadius_pos g) i n))) <
+        MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ <
+          familyInverseRadius F hweak (familyRadius_pos g) i n} ∧
+      ∀ t : ℝ, 0 ≤ t →
+        familyInverseRadius F hweak (familyRadius_pos g) i n ≤ ‖γ t‖ →
+        C * F i (series (familyRadius g)
+          (familyInverseRadius F hweak (familyRadius_pos g) i n)) < t := by
+  refine (theoremB_lower_ratio_frequently F hweak hFpos hg i ‖γ 0‖ (max C 0)).mono fun n hn => ?_
+  set s : ℝ := familyInverseRadius F hweak (familyRadius_pos g) i n
+  have hser : series (familyRadius g) s = weakPoint (F i) (hweak i) n :=
+    series_seriesOrderIso_symm (familyRadius_pos g) _
+  rw [hser] at hn ⊢
+  have hH := hFpos i _ (weakPoint_pos (F i) (hweak i) n)
+  rw [lt_div_iff₀ hH] at hn
+  have hpos : 0 < s - ‖γ 0‖ :=
+    lt_of_le_of_lt (mul_nonneg (le_max_right _ _) hH.le) hn
+  have hlt : C * F i (weakPoint (F i) (hweak i) n) < s - ‖γ 0‖ :=
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_max_left _ _) hH.le) hn
+  refine ⟨lt_of_lt_of_le ((ENNReal.ofReal_lt_ofReal_iff hpos).2 hlt)
+      (radial_length_lower_bound hγ s), ?_⟩
+  intro t ht hst
+  exact lt_of_lt_of_le hlt (sub_norm_le_of_le_norm hγ ht hst)
+
+/-- Theorem B lower bound from a frequently escaping integer sequence `g`. The radii
+`familyRadius g` produce one entire function that defeats every weak envelope of the family. -/
+theorem theoremB_lower_of_not_dominating {ι : Type} (F : ι → ℝ → ℝ)
+    (hFpos : ∀ i : ι, ∀ x : ℝ, 0 < x → 0 < F i x)
+    (hweak : ∀ i : ι, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    {g : ℕ → ℕ} (hg : ∀ i, ∃ᶠ n in atTop, familySize F hweak i n < g n) :
+    (∀ j, 0 < familyRadius g j) ∧
+      Differentiable ℂ (entire (familyRadius g)) ∧
+      (¬ ∃ p : Polynomial ℂ, ∀ z, entire (familyRadius g) z = p.eval z) ∧
+      (∀ r : ℝ, 0 ≤ r →
+        IsGreatest ((fun z => ‖entire (familyRadius g) z‖) '' Metric.sphere (0 : ℂ) r)
+          (series (familyRadius g) r)) ∧
+      (∀ r : ℝ, 1 ≤ r → series (familyRadius g) r ≤ Real.exp (Real.log r ^ 2 / 4)) ∧
+      ∀ i : ι,
+        (∀ n, 0 < familyInverseRadius F hweak (familyRadius_pos g) i n) ∧
+        Tendsto (familyInverseRadius F hweak (familyRadius_pos g) i) atTop atTop ∧
+        (∀ c M : ℝ, ∃ᶠ n : ℕ in atTop,
+          M < (familyInverseRadius F hweak (familyRadius_pos g) i n - c) /
+            F i (series (familyRadius g)
+              (familyInverseRadius F hweak (familyRadius_pos g) i n))) ∧
+        ∀ γ : ℝ → ℂ, (∀ a b : ℝ, 0 ≤ a → a ≤ b →
+            eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) →
+          ∀ C : ℝ, ∃ᶠ n : ℕ in atTop,
+            ENNReal.ofReal (C * F i (series (familyRadius g)
+                (familyInverseRadius F hweak (familyRadius_pos g) i n))) <
+                MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ <
+                  familyInverseRadius F hweak (familyRadius_pos g) i n} ∧
+              ∀ t : ℝ, 0 ≤ t →
+                familyInverseRadius F hweak (familyRadius_pos g) i n ≤ ‖γ t‖ →
+                C * F i (series (familyRadius g)
+                  (familyInverseRadius F hweak (familyRadius_pos g) i n)) < t := by
+  have hR := familyRadius_pos g
+  refine ⟨hR, differentiable_entire hR, not_exists_polynomial_eq_entire hR,
+    fun r hr => isGreatest_norm_entire_sphere hR hr, fun r hr => series_le_gaussian hR hr, ?_⟩
+  intro i
+  refine ⟨familyInverseRadius_pos F hweak hR i, tendsto_familyInverseRadius_atTop F hweak hR i,
+    fun c M => theoremB_lower_ratio_frequently F hweak hFpos hg i c M, ?_⟩
+  intro γ hγ C
+  exact theoremB_lower_path_frequently F hweak hFpos hg i hγ C
+
+/-- Unconditional Theorem B lower bound, core form. A family of positive weak envelopes
+indexed by a type of cardinality strictly less than `dominatingNumber` is simultaneously
+defeated by one entire transcendental function of Gaussian growth. -/
+theorem theoremB_lower_core {ι : Type} (F : ι → ℝ → ℝ)
+    (hFpos : ∀ i : ι, ∀ x : ℝ, 0 < x → 0 < F i x)
+    (hweak : ∀ i : ι, ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ F i x)
+    (hsmall : Cardinal.mk ι < dominatingNumber) :
+    ∃ R : ℕ → ℝ, (∀ j, 0 < R j) ∧
+      Differentiable ℂ (entire R) ∧
+      (¬ ∃ p : Polynomial ℂ, ∀ z, entire R z = p.eval z) ∧
+      (∀ r : ℝ, 0 ≤ r →
+        IsGreatest ((fun z => ‖entire R z‖) '' Metric.sphere (0 : ℂ) r) (series R r)) ∧
+      (∀ r : ℝ, 1 ≤ r → series R r ≤ Real.exp (Real.log r ^ 2 / 4)) ∧
+      ∀ i : ι, ∃ s : ℕ → ℝ, (∀ n, 0 < s n) ∧ Tendsto s atTop atTop ∧
+        (∀ c M : ℝ, ∃ᶠ n : ℕ in atTop, M < (s n - c) / F i (series R (s n))) ∧
+        ∀ γ : ℝ → ℂ, (∀ a b : ℝ, 0 ≤ a → a ≤ b →
+            eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) →
+          ∀ C : ℝ, ∃ᶠ n : ℕ in atTop,
+            ENNReal.ofReal (C * F i (series R (s n))) <
+                MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < s n} ∧
+              ∀ t : ℝ, 0 ≤ t → s n ≤ ‖γ t‖ → C * F i (series R (s n)) < t := by
+  obtain ⟨g, hg⟩ := exists_frequently_familySize_lt F hweak hsmall
+  have hR := familyRadius_pos g
+  refine ⟨familyRadius g, hR, differentiable_entire hR, not_exists_polynomial_eq_entire hR,
+    fun r hr => isGreatest_norm_entire_sphere hR hr, fun r hr => series_le_gaussian hR hr, ?_⟩
+  intro i
+  refine ⟨familyInverseRadius F hweak hR i, familyInverseRadius_pos F hweak hR i,
+    tendsto_familyInverseRadius_atTop F hweak hR i,
+    fun c M => theoremB_lower_ratio_frequently F hweak hFpos hg i c M, ?_⟩
+  intro γ hγ C
+  exact theoremB_lower_path_frequently F hweak hFpos hg i hγ C
+
+/-- Packaged Theorem B lower bound, `liminf` form. If every `F i` is positive on `(0, ∞)`
+and `liminf log (F i x) / log x ≤ 0`, and the index type has cardinality strictly less than
+`dominatingNumber`, the same simultaneous defeat holds. -/
+theorem theoremB_lower_cardinal {ι : Type} (F : ι → ℝ → ℝ)
+    (hFpos : ∀ i : ι, ∀ x : ℝ, 0 < x → 0 < F i x)
+    (h4 : ∀ i : ι,
+      liminf (fun x : ℝ => ((Real.log (F i x) / Real.log x : ℝ) : EReal)) atTop ≤ 0)
+    (hsmall : Cardinal.mk ι < dominatingNumber) :
+    ∃ R : ℕ → ℝ, (∀ j, 0 < R j) ∧
+      Differentiable ℂ (entire R) ∧
+      (¬ ∃ p : Polynomial ℂ, ∀ z, entire R z = p.eval z) ∧
+      (∀ r : ℝ, 0 ≤ r →
+        IsGreatest ((fun z => ‖entire R z‖) '' Metric.sphere (0 : ℂ) r) (series R r)) ∧
+      (∀ r : ℝ, 1 ≤ r → series R r ≤ Real.exp (Real.log r ^ 2 / 4)) ∧
+      ∀ i : ι, ∃ s : ℕ → ℝ, (∀ n, 0 < s n) ∧ Tendsto s atTop atTop ∧
+        (∀ c M : ℝ, ∃ᶠ n : ℕ in atTop, M < (s n - c) / F i (series R (s n))) ∧
+        ∀ γ : ℝ → ℂ, (∀ a b : ℝ, 0 ≤ a → a ≤ b →
+            eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) →
+          ∀ C : ℝ, ∃ᶠ n : ℕ in atTop,
+            ENNReal.ofReal (C * F i (series R (s n))) <
+                MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < s n} ∧
+              ∀ t : ℝ, 0 ≤ t → s n ≤ ‖γ t‖ → C * F i (series R (s n)) < t :=
+  theoremB_lower_core F hFpos
+    (fun i => (weak_iff_liminf_nonpos ((eventually_gt_atTop 0).mono (hFpos i))).2 (h4 i))
+    hsmall
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -1225,3 +1608,24 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.theoremB_upper_core
 #print axioms Erdos514.EnvelopeWindows.dominatingSizes_nonempty
 #print axioms Erdos514.EnvelopeWindows.theoremB_upper_cardinal
+
+#print axioms Erdos514.EnvelopeWindows.mk_mem_dominatingSizes
+#print axioms Erdos514.EnvelopeWindows.not_dominating_of_mk_lt
+#print axioms Erdos514.EnvelopeWindows.exists_frequently_lt_of_not_dominating
+#print axioms Erdos514.EnvelopeWindows.weakPoint_le_familySize
+#print axioms Erdos514.EnvelopeWindows.exists_frequently_familySize_lt
+#print axioms Erdos514.EnvelopeWindows.familyRadius_pos
+#print axioms Erdos514.EnvelopeWindows.familyRadius_pow
+#print axioms Erdos514.EnvelopeWindows.weakPoint_le_familyRadius_pow
+#print axioms Erdos514.EnvelopeWindows.familyInverseRadius_pos
+#print axioms Erdos514.EnvelopeWindows.exp_two_sqrt_two_mul_le_familyInverseRadius
+#print axioms Erdos514.EnvelopeWindows.tendsto_familyInverseRadius_atTop
+#print axioms Erdos514.EnvelopeWindows.familyInverseRadius_window
+#print axioms Erdos514.EnvelopeWindows.family_half_exp_le_ratio
+#print axioms Erdos514.EnvelopeWindows.theoremB_lower_ratio_frequently
+#print axioms Erdos514.EnvelopeWindows.theoremB_lower_not_length_bound
+#print axioms Erdos514.EnvelopeWindows.theoremB_lower_not_firstHit_bound
+#print axioms Erdos514.EnvelopeWindows.theoremB_lower_path_frequently
+#print axioms Erdos514.EnvelopeWindows.theoremB_lower_of_not_dominating
+#print axioms Erdos514.EnvelopeWindows.theoremB_lower_core
+#print axioms Erdos514.EnvelopeWindows.theoremB_lower_cardinal
