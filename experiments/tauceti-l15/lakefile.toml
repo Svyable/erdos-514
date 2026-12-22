@@ -101,3 +101,14 @@ name = "LengthSolution"
 
 [[lean_lib]]
 name = "LengthBridgeEnd"
+
+# Mathlib-only envelope classification, compiled in place with this
+# package's toolchain. The source file stays at research/EnvelopeWindows.lean
+# so the root v4.35.0-rc2 envelope-windows audit is unchanged.
+[[lean_lib]]
+name = "EnvelopeWindows"
+srcDir = "../.."
+roots = ["research.EnvelopeWindows"]
+
+[[lean_lib]]
+name = "EnvelopeClassificationEnd"
