@@ -1093,7 +1093,8 @@ bound"), with the length function abstracted as `A`. From any dominating family
 `D : ι → ℕ → ℕ` it builds the menu `i ↦ H_{b_{D i}}` (indexed by the same `ι`, so of size at
 most `#ι`). Every member is nondecreasing, divergent and subpower, and every nonnegative `A`
 with `A = o(x^(1/n))` for all `n ≥ 1` satisfies `A = o(H)` for some member `H`.
-Not included: the substitution `A = L_γ ∘ M_f⁻¹`, which needs the weighted escape path. -/
+The substitution `A = L_γ ∘ M_f⁻¹` is carried out below, relative to the weighted
+escape path `hW`. -/
 theorem theoremB_upper_core {ι : Type*} {D : ι → ℕ → ℕ}
     (hD : ∀ g : ℕ → ℕ, ∃ i, ∀ᶠ n in atTop, g n ≤ D i n) :
     (∀ i, Monotone (menuHull (menuMajorant (D i))) ∧
@@ -1528,6 +1529,293 @@ theorem theoremB_lower_cardinal {ι : Type} (F : ι → ℝ → ℝ)
     (fun i => (weak_iff_liminf_nonpos ((eventually_gt_atTop 0).mono (hFpos i))).2 (h4 i))
     hsmall
 
+/-! ### Theorem B upper bound: substitution `A = L_γ ∘ M_f⁻¹`, relative to `hW`
+
+No strict monotonicity of the circle maximum and no explicit inverse are used.
+For an escaping path `γ` and entire `f`, write `L_γ(r)` for the full-disc length and
+`M_f(r)` for the circle maximum. The comparison function is the running supremum
+`A(x) = sup { L_γ(r) : r ≥ 0, M_f(r) ≤ x }`. Spatial escape makes `L_γ(r)` finite
+and monotone, and `M_f(r) → ∞` makes the supremum finite. The weighted little-o
+power bounds on `L_γ` then give `A = o(x^(1/n))` for every `n ≥ 1`, so
+`theoremB_upper_cardinal` supplies a menu member with `A = o(H)`. Substituting
+`x = M_f(r)` yields the little-o length bound. The menu is independent of `f`.
+
+`menuHull` is `0` for `x < 1`, so the constructed envelopes are eventually
+positive (`H → ∞`) rather than positive on all of `(0, ∞)`. -/
+
+/-- Full-disc length `L_γ(r) = |{t ≥ 0 : |γ(t)| < r}|`. -/
+noncomputable def pathLength (γ : ℝ → ℂ) (r : ℝ) : ENNReal :=
+  MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r}
+
+/-- Circle maximum `M_f(r) = ⨆_{|w| = r} |f w|`. -/
+noncomputable def circleMax (f : ℂ → ℂ) (r : ℝ) : ℝ :=
+  ⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖
+
+theorem circleMax_nonneg (f : ℂ → ℂ) (r : ℝ) : 0 ≤ circleMax f r :=
+  Real.sSup_nonneg fun _ ⟨_, hw⟩ => hw ▸ norm_nonneg _
+
+theorem monotone_pathLength (γ : ℝ → ℂ) : Monotone (pathLength γ) := by
+  intro r r' hrr'
+  exact MeasureTheory.measure_mono fun t ht => ⟨ht.1, ht.2.trans_le hrr'⟩
+
+/-- Spatial escape makes the full-disc length finite: `{t ≥ 0 : |γ(t)| < r}` is
+contained in a compact interval. -/
+theorem pathLength_ne_top_of_escape {γ : ℝ → ℂ}
+    (hesc : Tendsto (fun t => ‖γ t‖) atTop atTop) (r : ℝ) :
+    pathLength γ r ≠ ⊤ := by
+  obtain ⟨T, hT⟩ := eventually_atTop.1 (hesc.eventually_ge_atTop r)
+  let T' : ℝ := max T 0
+  have hsub : {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ⊆ Set.Icc 0 T' := by
+    intro t ht
+    refine ⟨ht.1, ?_⟩
+    by_contra hgt
+    have htT : T ≤ t := (le_max_left T 0).trans (not_le.1 hgt).le
+    exact (not_le.2 ht.2) (hT t htT)
+  have hfin : MeasureTheory.volume (Set.Icc (0 : ℝ) T') ≠ ⊤ := by
+    rw [Real.volume_Icc]
+    exact ENNReal.ofReal_ne_top
+  exact ne_top_of_le_ne_top hfin (MeasureTheory.measure_mono hsub)
+
+/-- The comparison function `A(x) = sup { L_γ(r).toReal : r ≥ 0, M_f(r) ≤ x }`. -/
+noncomputable def lengthEnvelope (γ : ℝ → ℂ) (f : ℂ → ℂ) (x : ℝ) : ℝ :=
+  sSup {y : ℝ | ∃ r : ℝ, 0 ≤ r ∧ circleMax f r ≤ x ∧ y = (pathLength γ r).toReal}
+
+theorem bddAbove_lengthEnvelope_set {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    {γ : ℝ → ℂ} (hesc : Tendsto (fun t => ‖γ t‖) atTop atTop)
+    (hval : Tendsto (fun t => ‖f (γ t)‖) atTop atTop) (x : ℝ) :
+    BddAbove {y : ℝ | ∃ r : ℝ, 0 ≤ r ∧ circleMax f r ≤ x ∧ y = (pathLength γ r).toReal} := by
+  have hM : Tendsto (circleMax f) atTop atTop := tendsto_circleMax_of_escape hf hval
+  obtain ⟨R1, hR1⟩ := eventually_atTop.1 (hM.eventually_gt_atTop x)
+  let R : ℝ := max R1 0
+  refine ⟨(pathLength γ R).toReal, ?_⟩
+  rintro y ⟨r, hr0, hMr, rfl⟩
+  have hrR : r ≤ R := by
+    by_contra h
+    have hR1r : R1 ≤ r := (le_max_left R1 0).trans (not_le.1 h).le
+    exact (not_le.2 (hR1 r hR1r)) hMr
+  exact ENNReal.toReal_mono (pathLength_ne_top_of_escape hesc R) (monotone_pathLength γ hrR)
+
+theorem lengthEnvelope_nonneg (γ : ℝ → ℂ) (f : ℂ → ℂ) (x : ℝ) :
+    0 ≤ lengthEnvelope γ f x :=
+  Real.sSup_nonneg fun y hy => by
+    obtain ⟨r, -, -, rfl⟩ := hy
+    exact ENNReal.toReal_nonneg
+
+theorem pathLength_toReal_le_lengthEnvelope {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+    {γ : ℝ → ℂ} (hesc : Tendsto (fun t => ‖γ t‖) atTop atTop)
+    (hval : Tendsto (fun t => ‖f (γ t)‖) atTop atTop) {r : ℝ} (hr : 0 ≤ r) :
+    (pathLength γ r).toReal ≤ lengthEnvelope γ f (circleMax f r) :=
+  le_csSup (bddAbove_lengthEnvelope_set hf hesc hval _) ⟨r, hr, le_rfl, rfl⟩
+
+/-- Weighted little-o power bounds on `L_γ` imply the same little-o bounds on `A`. -/
+theorem lengthEnvelope_eventually_le_mul_rpow {f : ℂ → ℂ} {γ : ℝ → ℂ}
+    (hesc : Tendsto (fun t => ‖γ t‖) atTop atTop)
+    (hlen : ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+      pathLength γ r ≤ ENNReal.ofReal (δ * circleMax f r ^ ε))
+    {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) :
+    ∀ᶠ x in atTop, lengthEnvelope γ f x ≤ δ * x ^ ε := by
+  obtain ⟨R0, hR0⟩ := eventually_atTop.1 (hlen ε hε (δ / 2) (half_pos hδ))
+  let R0' : ℝ := max R0 0
+  let C : ℝ := (pathLength γ R0').toReal
+  have hδ2 : 0 < δ / 2 := half_pos hδ
+  have hpow : Tendsto (fun x : ℝ => x ^ ε) atTop atTop := tendsto_rpow_atTop hε
+  filter_upwards [eventually_ge_atTop (1 : ℝ),
+      hpow.eventually_ge_atTop (C / (δ / 2))] with x hx1 hxpow
+  have hx0 : 0 ≤ x := zero_le_one.trans hx1
+  have hxε : 0 ≤ x ^ ε := Real.rpow_nonneg hx0 _
+  have hC : C ≤ (δ / 2) * x ^ ε := by
+    have := mul_le_mul_of_nonneg_left hxpow hδ2.le
+    rwa [mul_div_cancel₀ C hδ2.ne'] at this
+  let S : Set ℝ :=
+    {y : ℝ | ∃ r : ℝ, 0 ≤ r ∧ circleMax f r ≤ x ∧ y = (pathLength γ r).toReal}
+  change sSup S ≤ δ * x ^ ε
+  rcases S.eq_empty_or_nonempty with hE | hNE
+  · rw [hE, Real.sSup_empty]
+    exact mul_nonneg hδ.le hxε
+  · refine csSup_le hNE ?_
+    rintro y ⟨r, hr0, hMx, rfl⟩
+    by_cases hrR : r ≤ R0'
+    · have hyC : (pathLength γ r).toReal ≤ C :=
+        ENNReal.toReal_mono (pathLength_ne_top_of_escape hesc R0')
+          (monotone_pathLength γ hrR)
+      have hhalf : (δ / 2) * x ^ ε ≤ δ * x ^ ε :=
+        mul_le_mul_of_nonneg_right (by linarith) hxε
+      exact hyC.trans (hC.trans hhalf)
+    · have hrR0 : R0 ≤ r := (le_max_left R0 0).trans (not_le.1 hrR).le
+      have hLr := hR0 r hrR0
+      have hM0 : 0 ≤ circleMax f r := circleMax_nonneg f r
+      have hnn : 0 ≤ (δ / 2) * circleMax f r ^ ε :=
+        mul_nonneg hδ2.le (Real.rpow_nonneg hM0 _)
+      have hto : (pathLength γ r).toReal ≤ (δ / 2) * circleMax f r ^ ε := by
+        have := ENNReal.toReal_mono ENNReal.ofReal_ne_top hLr
+        rwa [ENNReal.toReal_ofReal hnn] at this
+      have hlepow : circleMax f r ^ ε ≤ x ^ ε := Real.rpow_le_rpow hM0 hMx hε.le
+      have hhalf : (δ / 2) * x ^ ε ≤ δ * x ^ ε :=
+        mul_le_mul_of_nonneg_right (by linarith) hxε
+      calc (pathLength γ r).toReal
+          ≤ (δ / 2) * circleMax f r ^ ε := hto
+        _ ≤ (δ / 2) * x ^ ε := mul_le_mul_of_nonneg_left hlepow hδ2.le
+        _ ≤ δ * x ^ ε := hhalf
+
+theorem lengthEnvelope_isLittleO {f : ℂ → ℂ} {γ : ℝ → ℂ}
+    (hesc : Tendsto (fun t => ‖γ t‖) atTop atTop)
+    (hlen : ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+      pathLength γ r ≤ ENNReal.ofReal (δ * circleMax f r ^ ε))
+    {n : ℕ} (hn : 1 ≤ n) :
+    lengthEnvelope γ f =o[atTop] fun x => x ^ ((n : ℝ)⁻¹) := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hε : 0 < (n : ℝ)⁻¹ := inv_pos.2 hn0
+  rw [Asymptotics.isLittleO_iff]
+  intro c hc
+  filter_upwards [lengthEnvelope_eventually_le_mul_rpow hesc hlen hε hc,
+    eventually_ge_atTop (0 : ℝ)] with x hx hx0
+  have hA := lengthEnvelope_nonneg γ f x
+  have hp : 0 ≤ x ^ ((n : ℝ)⁻¹) := Real.rpow_nonneg hx0 _
+  simpa [Real.norm_eq_abs, abs_of_nonneg hA, abs_of_nonneg hp] using hx
+
+/-- A subpower envelope cannot eventually dominate a positive multiple of a
+positive power, so it is weak. -/
+theorem subpower_imp_weak {H : ℝ → ℝ}
+    (hH : ∀ ε : ℝ, 0 < ε → ∀ᶠ x in atTop, H x ≤ x ^ ε) :
+    ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H x := by
+  rintro ⟨c, α, hc, hα, hle⟩
+  have hα2 : 0 < α / 2 := half_pos hα
+  have hpow : Tendsto (fun x : ℝ => x ^ (α / 2)) atTop atTop := tendsto_rpow_atTop hα2
+  have hdiv : ∀ᶠ x : ℝ in atTop, c * x ^ (α / 2) ≤ 1 := by
+    filter_upwards [hle, hH (α / 2) hα2, eventually_gt_atTop (0 : ℝ)] with x hx hxH hx0
+    have hxα : 0 < x ^ (α / 2) := Real.rpow_pos_of_pos hx0 _
+    have hsum : x ^ α = x ^ (α / 2) * x ^ (α / 2) := by
+      rw [← Real.rpow_add hx0, add_halves]
+    have : c * x ^ (α / 2) * x ^ (α / 2) ≤ x ^ (α / 2) := by
+      calc c * x ^ (α / 2) * x ^ (α / 2)
+          = c * x ^ α := by rw [hsum]; ring
+        _ ≤ H x := hx
+        _ ≤ x ^ (α / 2) := hxH
+    exact (mul_le_mul_iff_of_pos_right hxα).1 (by simpa [mul_assoc] using this)
+  obtain ⟨x, hx, hx1⟩ :=
+    ((hpow.eventually_gt_atTop (1 / c)).and hdiv).exists
+  have : 1 < c * x ^ (α / 2) := by
+    rwa [div_lt_iff₀ hc, mul_comm] at hx
+  exact (not_le.2 this) hx1
+
+/-- **Theorem B upper bound, relative to the weighted escape path.** Let `hW` be
+the same weighted-escape hypothesis as in `theoremA_three_imp_two_of_weightedPath`.
+There is a menu of cardinality `dominatingNumber` whose members are nondecreasing,
+divergent, subpower and eventually positive, such that every transcendental entire
+`f` has a member `H i` and an arc-length superpolynomial escape path with
+`|{t ≥ 0 : |γ(t)| < r}| ≤ δ · H i (M_f(r))` eventually, for every `δ > 0`.
+The menu is independent of `f`. This does not claim `hW` unconditionally. -/
+theorem theoremB_upper_of_weightedPath
+    (hW : ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+      ∃ γ : ℝ → ℂ,
+        (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+        (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+            ENNReal.ofReal (δ * (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖) ^ ε)) :
+    ∃ H : dominatingNumber.out → ℝ → ℝ,
+      Cardinal.mk dominatingNumber.out = dominatingNumber ∧
+      (∀ i, Monotone (H i) ∧ Tendsto (H i) atTop atTop ∧
+        (∀ ε : ℝ, 0 < ε → ∀ᶠ x in atTop, H i x ≤ x ^ ε) ∧
+        ∀ᶠ x in atTop, 0 < H i x) ∧
+      ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+        ∃ i : dominatingNumber.out, ∃ γ : ℝ → ℂ,
+          (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+          (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+          (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+          ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+            MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+              ENNReal.ofReal (δ * H i (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖)) := by
+  obtain ⟨H, hcard, hH, hcore⟩ := theoremB_upper_cardinal
+  refine ⟨H, hcard, fun i => ⟨(hH i).1, (hH i).2.1, (hH i).2.2,
+    (hH i).2.1.eventually_gt_atTop 0⟩, ?_⟩
+  intro f hf ht
+  obtain ⟨γ, harc, hesc, hpoly, hlen⟩ := hW f hf ht
+  have hval : Tendsto (fun t => ‖f (γ t)‖) atTop atTop := by
+    simpa only [pow_zero, div_one] using hpoly 0
+  have hM : Tendsto (circleMax f) atTop atTop := tendsto_circleMax_of_escape hf hval
+  have hlen' : ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+      pathLength γ r ≤ ENNReal.ofReal (δ * circleMax f r ^ ε) := by
+    intro ε hε δ hδ
+    simpa [pathLength, circleMax] using hlen ε hε δ hδ
+  let A : ℝ → ℝ := lengthEnvelope γ f
+  have hA0 : ∀ x, 0 ≤ A x := lengthEnvelope_nonneg γ f
+  have hAo : ∀ n : ℕ, 1 ≤ n → A =o[atTop] fun x => x ^ ((n : ℝ)⁻¹) :=
+    fun n hn => lengthEnvelope_isLittleO hesc.2 hlen' hn
+  obtain ⟨i, hi⟩ := hcore A hA0 hAo
+  refine ⟨i, γ, harc, hesc, hpoly, ?_⟩
+  intro δ hδ
+  have hHpos : ∀ᶠ x : ℝ in atTop, 0 < H i x := (hH i).2.1.eventually_gt_atTop 0
+  have hAle : ∀ᶠ x : ℝ in atTop, A x ≤ δ * H i x := by
+    filter_upwards [hi.eventually (Iio_mem_nhds hδ), hHpos] with x hx hpos
+    exact ((div_lt_iff₀ hpos).1 hx).le
+  filter_upwards [hM.eventually hAle, eventually_ge_atTop (0 : ℝ),
+      hM.eventually hHpos] with r hA hr0 hHp
+  have hL : (pathLength γ r).toReal ≤ A (circleMax f r) :=
+    pathLength_toReal_le_lengthEnvelope hf hesc.2 hval hr0
+  have hfin : pathLength γ r ≠ ⊤ := pathLength_ne_top_of_escape hesc.2 r
+  have hnn : 0 ≤ δ * H i (circleMax f r) := mul_nonneg hδ.le hHp.le
+  change pathLength γ r ≤ ENNReal.ofReal (δ * H i (circleMax f r))
+  rw [← ENNReal.ofReal_toReal hfin]
+  exact ENNReal.ofReal_le_ofReal (hL.trans hA)
+
+/-- Exact cardinal threshold for universal weak/subpower length-envelope menus,
+relative to the weighted escape path `hW`. Under `hW`, a menu of size
+`dominatingNumber` consisting of nondecreasing divergent subpower (hence weak)
+envelopes is little-o universal. Unconditionally, every family of positive weak
+envelopes of cardinality strictly less than `dominatingNumber` fails to be
+O-universal: one entire function of Gaussian growth simultaneously defeats every
+member, on every arc-length path. This keeps `hW` as a hypothesis on the upper
+side and does not claim that Erdős #514 is solved. -/
+theorem theoremB_cardinal_threshold_of_weightedPath
+    (hW : ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+      ∃ γ : ℝ → ℂ,
+        (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+        (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+        (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+        ∀ ε > (0 : ℝ), ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+          MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+            ENNReal.ofReal (δ * (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖) ^ ε)) :
+    (∃ H : dominatingNumber.out → ℝ → ℝ,
+      Cardinal.mk dominatingNumber.out = dominatingNumber ∧
+      (∀ i, Monotone (H i) ∧ Tendsto (H i) atTop atTop ∧
+        (∀ ε : ℝ, 0 < ε → ∀ᶠ x in atTop, H i x ≤ x ^ ε) ∧
+        (∀ᶠ x in atTop, 0 < H i x) ∧
+        ¬ ∃ c α : ℝ, 0 < c ∧ 0 < α ∧ ∀ᶠ x : ℝ in atTop, c * x ^ α ≤ H i x) ∧
+      ∀ f : ℂ → ℂ, Differentiable ℂ f → Transcendental (Polynomial ℂ) f →
+        ∃ i : dominatingNumber.out, ∃ γ : ℝ → ℂ,
+          (∀ a b : ℝ, 0 ≤ a → a ≤ b → eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) ∧
+          (Continuous γ ∧ Tendsto (fun t => ‖γ t‖) atTop atTop) ∧
+          (∀ n : ℕ, Tendsto (fun t => ‖f (γ t) / γ t ^ n‖) atTop atTop) ∧
+          ∀ δ > (0 : ℝ), ∀ᶠ r : ℝ in atTop,
+            MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < r} ≤
+              ENNReal.ofReal (δ * H i (⨆ w : {w : ℂ // ‖w‖ = r}, ‖f w‖))) ∧
+    ∀ {ι : Type} (F : ι → ℝ → ℝ),
+      (∀ i : ι, ∀ x : ℝ, 0 < x → 0 < F i x) →
+      (∀ i : ι,
+        liminf (fun x : ℝ => ((Real.log (F i x) / Real.log x : ℝ) : EReal)) atTop ≤ 0) →
+      Cardinal.mk ι < dominatingNumber →
+      ∃ R : ℕ → ℝ, (∀ j, 0 < R j) ∧
+        Differentiable ℂ (entire R) ∧
+        (¬ ∃ p : Polynomial ℂ, ∀ z, entire R z = p.eval z) ∧
+        (∀ r : ℝ, 0 ≤ r →
+          IsGreatest ((fun z => ‖entire R z‖) '' Metric.sphere (0 : ℂ) r) (series R r)) ∧
+        (∀ r : ℝ, 1 ≤ r → series R r ≤ Real.exp (Real.log r ^ 2 / 4)) ∧
+        ∀ i : ι, ∃ s : ℕ → ℝ, (∀ n, 0 < s n) ∧ Tendsto s atTop atTop ∧
+          (∀ c M : ℝ, ∃ᶠ n : ℕ in atTop, M < (s n - c) / F i (series R (s n))) ∧
+          ∀ γ : ℝ → ℂ, (∀ a b : ℝ, 0 ≤ a → a ≤ b →
+              eVariationOn γ (Set.Icc a b) = ENNReal.ofReal (b - a)) →
+            ∀ C : ℝ, ∃ᶠ n : ℕ in atTop,
+              ENNReal.ofReal (C * F i (series R (s n))) <
+                  MeasureTheory.volume {t : ℝ | 0 ≤ t ∧ ‖γ t‖ < s n} ∧
+                ∀ t : ℝ, 0 ≤ t → s n ≤ ‖γ t‖ → C * F i (series R (s n)) < t := by
+  obtain ⟨H, hcard, hH, huniv⟩ := theoremB_upper_of_weightedPath hW
+  refine ⟨⟨H, hcard, fun i => ⟨(hH i).1, (hH i).2.1, (hH i).2.2.1, (hH i).2.2.2,
+    subpower_imp_weak (hH i).2.2.1⟩, huniv⟩, ?_⟩
+  intro ι F hFpos h4 hsmall
+  exact theoremB_lower_cardinal F hFpos h4 hsmall
+
 end Erdos514.EnvelopeWindows
 
 #print axioms Erdos514.EnvelopeWindows.coef_pos
@@ -1629,3 +1917,15 @@ end Erdos514.EnvelopeWindows
 #print axioms Erdos514.EnvelopeWindows.theoremB_lower_of_not_dominating
 #print axioms Erdos514.EnvelopeWindows.theoremB_lower_core
 #print axioms Erdos514.EnvelopeWindows.theoremB_lower_cardinal
+
+#print axioms Erdos514.EnvelopeWindows.circleMax_nonneg
+#print axioms Erdos514.EnvelopeWindows.monotone_pathLength
+#print axioms Erdos514.EnvelopeWindows.pathLength_ne_top_of_escape
+#print axioms Erdos514.EnvelopeWindows.bddAbove_lengthEnvelope_set
+#print axioms Erdos514.EnvelopeWindows.lengthEnvelope_nonneg
+#print axioms Erdos514.EnvelopeWindows.pathLength_toReal_le_lengthEnvelope
+#print axioms Erdos514.EnvelopeWindows.lengthEnvelope_eventually_le_mul_rpow
+#print axioms Erdos514.EnvelopeWindows.lengthEnvelope_isLittleO
+#print axioms Erdos514.EnvelopeWindows.subpower_imp_weak
+#print axioms Erdos514.EnvelopeWindows.theoremB_upper_of_weightedPath
+#print axioms Erdos514.EnvelopeWindows.theoremB_cardinal_threshold_of_weightedPath
