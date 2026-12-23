@@ -85,6 +85,7 @@ roots = [
   "Erdos514.Transcendence",
   "Erdos514.UnivalentRadialLength",
   "Solution",
+  "research.EnvelopeWindows",
 ]
 
 [[lean_lib]]
@@ -101,3 +102,6 @@ name = "LengthSolution"
 
 [[lean_lib]]
 name = "LengthBridgeEnd"
+
+[[lean_lib]]
+name = "EnvelopeClassificationEnd"
