@@ -16,12 +16,13 @@ jobs:
           persist-credentials: false
       - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
         with:
-          build: false
+          build: true
       - name: Numerical falsification checks
         run: python3 experiments/slow-sum-witness/check.py
       - name: Check slow-sum witness lemmas and audit axioms
         run: |
           set -o pipefail
+          lake build Erdos514.JointGrowth Erdos514.Defs Erdos514.Transcendence
           lake env lean research/SlowSumWitness.lean | tee slow-sum-witness-audit.txt
           python3 - <<'PY'
           import pathlib, re
