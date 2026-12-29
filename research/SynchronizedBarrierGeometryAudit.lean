@@ -1,0 +1,22 @@
+module
+
+public import Erdos514.SynchronizedBarrierGeometry
+public import Erdos514.SynchronizedBarrierClass
+
+#print axioms Erdos514.SynchronizedBarriers.innerPiece_injOn
+#print axioms Erdos514.SynchronizedBarriers.outerPiece_injOn
+#print axioms Erdos514.SynchronizedBarriers.radiusPiece_injOn
+#print axioms Erdos514.SynchronizedBarriers.contDiff_polar_angle
+#print axioms Erdos514.SynchronizedBarriers.contDiff_polar_radius
+#print axioms Erdos514.SynchronizedBarriers.inner_outer_disjoint
+#print axioms Erdos514.SynchronizedBarriers.low_high_disjoint
+#print axioms Erdos514.SynchronizedBarriers.inner_low_inter
+#print axioms Erdos514.SynchronizedBarriers.inner_high_inter
+#print axioms Erdos514.SynchronizedBarriers.outer_low_inter
+#print axioms Erdos514.SynchronizedBarriers.outer_high_inter
+#print axioms Erdos514.SynchronizedBarriers.barrierCurve_eq_pieces
+#print axioms Erdos514.SynchronizedBarriers.finiteSyncIn_of_lt_d
+#print axioms Erdos514.SynchronizedBarriers.commonSeqIn_of_lt_b
+#print axioms Erdos514.SynchronizedBarriers.finiteSync_of_finiteSyncIn
+#print axioms Erdos514.SynchronizedBarriers.commonSeq_of_commonSeqIn
+#print axioms Erdos514.SynchronizedBarriers.barrier_class_thresholds

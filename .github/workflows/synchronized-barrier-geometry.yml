@@ -1,0 +1,68 @@
+name: Synchronized barrier geometry and restriction audit
+on:
+  push:
+    branches: [research/synchronized-jordan-bridge]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+          lint: false
+          test: false
+      - name: Verify exact geometry and restriction with standard axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object Erdos514/SynchronizedBarriers.lean)" = "a8f206fe11f5ae769c9aa48354fc10ab4488d3c55d62c887b5fcbdd2e5b20034"
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' Erdos514/SynchronizedBarrierGeometry.lean Erdos514/SynchronizedBarrierClass.lean; then exit 1; fi
+          lake build Erdos514.SynchronizedBarrierGeometry Erdos514.SynchronizedBarrierClass
+          lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false Erdos514/SynchronizedBarrierGeometry.lean
+          lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false Erdos514/SynchronizedBarrierClass.lean
+          lake env lean -DwarningAsError=true research/SynchronizedBarrierGeometryAudit.lean | tee geometry-audit.txt
+          python3 - <<'PY'
+          import re,pathlib
+          t=pathlib.Path('geometry-audit.txt').read_text()
+          names=["innerPiece_injOn","outerPiece_injOn","radiusPiece_injOn","contDiff_polar_angle","contDiff_polar_radius","inner_outer_disjoint","low_high_disjoint","inner_low_inter","inner_high_inter","outer_low_inter","outer_high_inter","barrierCurve_eq_pieces","finiteSyncIn_of_lt_d","commonSeqIn_of_lt_b","finiteSync_of_finiteSyncIn","commonSeq_of_commonSeqIn","barrier_class_thresholds"]
+          for n in names:
+              m=re.search(r"'[^']*\."+re.escape(n)+r"' depends on axioms: \[([^\]]*)\]",t)
+              if not m:
+                  assert re.search(r"'[^']*\."+re.escape(n)+r"' does not depend on any axioms",t),n
+                  continue
+              assert set(x.strip() for x in m[1].split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, (n,m[1])
+          print('PASS: all named geometry and class declarations standard-only')
+          PY
+          lake env leanchecker -v Erdos514.SynchronizedBarrierGeometry
+          lake env leanchecker -v Erdos514.SynchronizedBarrierClass
+          echo 'PASS: independent geometry and class kernel replay'
+      - name: Verify actual piecewise-smooth simple loop and thresholds
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' Erdos514/SynchronizedBarrierJordan.lean; then exit 1; fi
+          lake build Erdos514.SynchronizedBarrierJordan
+          lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false Erdos514/SynchronizedBarrierJordan.lean
+          lake env lean -DwarningAsError=true research/SynchronizedBarrierJordanAudit.lean | tee jordan-audit.txt
+          python3 - <<'PY'
+          import re,pathlib
+          t=pathlib.Path('jordan-audit.txt').read_text()
+          names=["barrierLoop_injOn","barrierLoop_image","barrierLoop_smooth_inner","barrierLoop_smooth_low","barrierLoop_smooth_outer","barrierLoop_smooth_high","barrierLoop_continuousOn","barrierLoop_equal_radii_not_injOn","barrierCurve_piecewiseSmoothJordan","synchronized_jordan_barrier_thresholds"]
+          for n in names:
+              m=re.search(r"'[^']*\."+re.escape(n)+r"' depends on axioms: \[([^\]]*)\]",t)
+              if not m:
+                  assert re.search(r"'[^']*\."+re.escape(n)+r"' does not depend on any axioms",t),n
+                  continue
+              assert set(x.strip() for x in m[1].split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, (n,m[1])
+          print('PASS: all named simple-loop and threshold declarations standard-only')
+          PY
+          lake env leanchecker -v Erdos514.SynchronizedBarrierJordan
+          echo 'PASS: independent simple-loop kernel replay'

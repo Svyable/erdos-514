@@ -1,0 +1,14 @@
+module
+
+public import Erdos514.SynchronizedBarrierJordan
+
+#print axioms Erdos514.SynchronizedBarriers.barrierLoop_injOn
+#print axioms Erdos514.SynchronizedBarriers.barrierLoop_image
+#print axioms Erdos514.SynchronizedBarriers.barrierLoop_smooth_inner
+#print axioms Erdos514.SynchronizedBarriers.barrierLoop_smooth_low
+#print axioms Erdos514.SynchronizedBarriers.barrierLoop_smooth_outer
+#print axioms Erdos514.SynchronizedBarriers.barrierLoop_smooth_high
+#print axioms Erdos514.SynchronizedBarriers.barrierLoop_continuousOn
+#print axioms Erdos514.SynchronizedBarriers.barrierLoop_equal_radii_not_injOn
+#print axioms Erdos514.SynchronizedBarriers.barrierCurve_piecewiseSmoothJordan
+#print axioms Erdos514.SynchronizedBarriers.synchronized_jordan_barrier_thresholds
