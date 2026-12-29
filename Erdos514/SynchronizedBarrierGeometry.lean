@@ -3,6 +3,7 @@ module
 public import Erdos514.SynchronizedBarriers
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.Complex.RealDeriv
 
 /-!
 # The four simple pieces of the explicit synchronized barrier
@@ -69,12 +70,14 @@ theorem radiusPiece_injOn (n m : ℕ) (θ : ℝ) :
 /-- The two circular parametrizations are globally smooth. -/
 theorem contDiff_polar_angle (r : ℝ) : ContDiff ℝ ⊤ (polar r) := by
   unfold polar ArcRotation.phase
-  fun_prop
+  have h : ContDiff ℝ ⊤ (fun θ : ℝ => (θ : ℂ)) := Complex.ofRealCLM.contDiff
+  exact contDiff_const.mul ((h.mul contDiff_const).cexp)
 
 /-- The radial parametrizations are globally smooth. -/
 theorem contDiff_polar_radius (θ : ℝ) : ContDiff ℝ ⊤ (fun r : ℝ => polar r θ) := by
   unfold polar
-  fun_prop
+  have h : ContDiff ℝ ⊤ (fun r : ℝ => (r : ℂ)) := Complex.ofRealCLM.contDiff
+  exact h.mul contDiff_const
 
 theorem inner_outer_disjoint {n m : ℕ} (hnm : n < m) :
     Disjoint (innerPiece n) (outerPiece n m) := by

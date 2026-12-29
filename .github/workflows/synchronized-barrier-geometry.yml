@@ -44,3 +44,25 @@ jobs:
           lake env leanchecker -v Erdos514.SynchronizedBarrierGeometry
           lake env leanchecker -v Erdos514.SynchronizedBarrierClass
           echo 'PASS: independent geometry and class kernel replay'
+      - name: Verify actual piecewise-smooth simple loop and thresholds
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' Erdos514/SynchronizedBarrierJordan.lean; then exit 1; fi
+          lake build Erdos514.SynchronizedBarrierJordan
+          lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false Erdos514/SynchronizedBarrierJordan.lean
+          lake env lean -DwarningAsError=true research/SynchronizedBarrierJordanAudit.lean | tee jordan-audit.txt
+          python3 - <<'PY'
+          import re,pathlib
+          t=pathlib.Path('jordan-audit.txt').read_text()
+          names=["barrierLoop_injOn","barrierLoop_image","barrierLoop_smooth_inner","barrierLoop_smooth_low","barrierLoop_smooth_outer","barrierLoop_smooth_high","barrierLoop_continuousOn","barrierLoop_equal_radii_not_injOn","barrierCurve_piecewiseSmoothJordan","synchronized_jordan_barrier_thresholds"]
+          for n in names:
+              m=re.search(r"'[^']*\."+re.escape(n)+r"' depends on axioms: \[([^\]]*)\]",t)
+              if not m:
+                  assert re.search(r"'[^']*\."+re.escape(n)+r"' does not depend on any axioms",t),n
+                  continue
+              assert set(x.strip() for x in m[1].split(',') if x.strip()) <= {'propext','Classical.choice','Quot.sound'}, (n,m[1])
+          print('PASS: all named simple-loop and threshold declarations standard-only')
+          PY
+          lake env leanchecker -v Erdos514.SynchronizedBarrierJordan
+          echo 'PASS: independent simple-loop kernel replay'
