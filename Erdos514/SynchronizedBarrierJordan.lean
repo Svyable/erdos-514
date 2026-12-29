@@ -14,26 +14,27 @@ namespace Erdos514.SynchronizedBarriers
 
 open DominatingThreshold GrowthThreshold
 
-private def lerp (a b t : ℝ) : ℝ := a + t * (b - a)
+/-- Affine interpolation between two real endpoints. -/
+def barrierLerp (a b t : ℝ) : ℝ := a + t * (b - a)
 
-@[simp] private theorem lerp_zero (a b : ℝ) : lerp a b 0 = a := by simp [lerp]
-@[simp] private theorem lerp_one (a b : ℝ) : lerp a b 1 = b := by unfold lerp; ring
+@[simp] private theorem lerp_zero (a b : ℝ) : barrierLerp a b 0 = a := by simp [barrierLerp]
+@[simp] private theorem lerp_one (a b : ℝ) : barrierLerp a b 1 = b := by unfold barrierLerp; ring
 
 private theorem lerp_mem {a b t : ℝ} (hab : a ≤ b) (ht : t ∈ Icc (0 : ℝ) 1) :
-    lerp a b t ∈ Icc a b := by
-  unfold lerp
+    barrierLerp a b t ∈ Icc a b := by
+  unfold barrierLerp
   exact ⟨by linarith [mul_nonneg ht.1 (sub_nonneg.mpr hab)],
     by linarith [mul_le_mul_of_nonneg_right ht.2 (sub_nonneg.mpr hab)]⟩
 
-private theorem lerp_inj {a b : ℝ} (hab : a < b) : Function.Injective (lerp a b) := by
+private theorem lerp_inj {a b : ℝ} (hab : a < b) : Function.Injective (barrierLerp a b) := by
   intro t s h
   exact mul_right_cancel₀ (sub_ne_zero.mpr (ne_of_gt hab)) (add_left_cancel h)
 
 private theorem lerp_surj {a b x : ℝ} (hab : a < b) (hx : x ∈ Icc a b) :
-    ∃ t ∈ Icc (0 : ℝ) 1, lerp a b t = x := by
+    ∃ t ∈ Icc (0 : ℝ) 1, barrierLerp a b t = x := by
   refine ⟨(x - a) / (b - a), ⟨div_nonneg (sub_nonneg.mpr hx.1) (sub_nonneg.mpr hab.le),
     (div_le_one (sub_pos.mpr hab)).2 (by linarith [hx.2])⟩, ?_⟩
-  unfold lerp
+  unfold barrierLerp
   rw [div_mul_cancel₀ _ (sub_ne_zero.mpr (ne_of_gt hab))]
   ring
 
@@ -42,13 +43,13 @@ private theorem inner_span (n : ℕ) : sectorHi n < sectorLo n + 2 * Real.pi := 
 
 /-- Traverse the inner arc, low radial edge, outer arc, and high radial edge in turn. -/
 noncomputable def barrierLoop (n m : ℕ) (t : ℝ) : ℂ :=
-  if t < 1 then polar (radius n) (lerp (sectorHi n) (sectorLo n + 2 * Real.pi) t)
-  else if t < 2 then polar (lerp (radius n) (radius m) (t - 1)) (sectorLo n)
-  else if t < 3 then polar (radius m) (lerp (sectorLo n) (sectorHi n) (t - 2))
-  else polar (lerp (radius n) (radius m) (4 - t)) (sectorHi n)
+  if t < 1 then polar (radius n) (barrierLerp (sectorHi n) (sectorLo n + 2 * Real.pi) t)
+  else if t < 2 then polar (barrierLerp (radius n) (radius m) (t - 1)) (sectorLo n)
+  else if t < 3 then polar (radius m) (barrierLerp (sectorLo n) (sectorHi n) (t - 2))
+  else polar (barrierLerp (radius n) (radius m) (4 - t)) (sectorHi n)
 
 private theorem loop_inner {n m : ℕ} {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    barrierLoop n m t = polar (radius n) (lerp (sectorHi n) (sectorLo n + 2 * Real.pi) t) := by
+    barrierLoop n m t = polar (radius n) (barrierLerp (sectorHi n) (sectorLo n + 2 * Real.pi) t) := by
   by_cases h : t < 1
   · simp [barrierLoop, h]
   · have h1 : t = 1 := le_antisymm ht.2 (le_of_not_gt h)
@@ -56,7 +57,7 @@ private theorem loop_inner {n m : ℕ} {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     norm_num [barrierLoop, polar_add_two_pi]
 
 private theorem loop_low {n m : ℕ} {t : ℝ} (ht : t ∈ Icc (1 : ℝ) 2) :
-    barrierLoop n m t = polar (lerp (radius n) (radius m) (t - 1)) (sectorLo n) := by
+    barrierLoop n m t = polar (barrierLerp (radius n) (radius m) (t - 1)) (sectorLo n) := by
   by_cases h : t < 2
   · simp [barrierLoop, not_lt_of_ge ht.1, h]
   · have h2 : t = 2 := le_antisymm ht.2 (le_of_not_gt h)
@@ -64,7 +65,7 @@ private theorem loop_low {n m : ℕ} {t : ℝ} (ht : t ∈ Icc (1 : ℝ) 2) :
     norm_num [barrierLoop]
 
 private theorem loop_outer {n m : ℕ} {t : ℝ} (ht : t ∈ Icc (2 : ℝ) 3) :
-    barrierLoop n m t = polar (radius m) (lerp (sectorLo n) (sectorHi n) (t - 2)) := by
+    barrierLoop n m t = polar (radius m) (barrierLerp (sectorLo n) (sectorHi n) (t - 2)) := by
   by_cases h : t < 3
   · simp [barrierLoop, not_lt_of_ge (show 1 ≤ t by linarith [ht.1]),
       not_lt_of_ge ht.1, h]
@@ -73,7 +74,7 @@ private theorem loop_outer {n m : ℕ} {t : ℝ} (ht : t ∈ Icc (2 : ℝ) 3) :
     norm_num [barrierLoop]
 
 private theorem loop_high {n m : ℕ} {t : ℝ} (ht : t ∈ Icc (3 : ℝ) 4) :
-    barrierLoop n m t = polar (lerp (radius n) (radius m) (4 - t)) (sectorHi n) := by
+    barrierLoop n m t = polar (barrierLerp (radius n) (radius m) (4 - t)) (sectorHi n) := by
   simp [barrierLoop, not_lt_of_ge (show 1 ≤ t by linarith [ht.1]),
     not_lt_of_ge (show 2 ≤ t by linarith [ht.1]), not_lt_of_ge ht.1]
 
@@ -238,29 +239,29 @@ theorem barrierLoop_image {n m : ℕ} (hnm : n < m) :
 
 theorem barrierLoop_smooth_inner (n m : ℕ) :
     ContDiffOn ℝ ⊤ (barrierLoop n m) (Icc (0 : ℝ) 1) := by
-  have h : ContDiff ℝ ⊤ (lerp (sectorHi n) (sectorLo n + 2 * Real.pi)) := by
-    unfold lerp
+  have h : ContDiff ℝ ⊤ (barrierLerp (sectorHi n) (sectorLo n + 2 * Real.pi)) := by
+    unfold barrierLerp
     fun_prop
   exact ((contDiff_polar_angle (radius n)).comp h).contDiffOn.congr fun _ ht => loop_inner ht
 
 theorem barrierLoop_smooth_low (n m : ℕ) :
     ContDiffOn ℝ ⊤ (barrierLoop n m) (Icc (1 : ℝ) 2) := by
-  have h : ContDiff ℝ ⊤ (fun t : ℝ => lerp (radius n) (radius m) (t - 1)) := by
-    unfold lerp
+  have h : ContDiff ℝ ⊤ (fun t : ℝ => barrierLerp (radius n) (radius m) (t - 1)) := by
+    unfold barrierLerp
     fun_prop
   exact ((contDiff_polar_radius (sectorLo n)).comp h).contDiffOn.congr fun _ ht => loop_low ht
 
 theorem barrierLoop_smooth_outer (n m : ℕ) :
     ContDiffOn ℝ ⊤ (barrierLoop n m) (Icc (2 : ℝ) 3) := by
-  have h : ContDiff ℝ ⊤ (fun t : ℝ => lerp (sectorLo n) (sectorHi n) (t - 2)) := by
-    unfold lerp
+  have h : ContDiff ℝ ⊤ (fun t : ℝ => barrierLerp (sectorLo n) (sectorHi n) (t - 2)) := by
+    unfold barrierLerp
     fun_prop
   exact ((contDiff_polar_angle (radius m)).comp h).contDiffOn.congr fun _ ht => loop_outer ht
 
 theorem barrierLoop_smooth_high (n m : ℕ) :
     ContDiffOn ℝ ⊤ (barrierLoop n m) (Icc (3 : ℝ) 4) := by
-  have h : ContDiff ℝ ⊤ (fun t : ℝ => lerp (radius n) (radius m) (4 - t)) := by
-    unfold lerp
+  have h : ContDiff ℝ ⊤ (fun t : ℝ => barrierLerp (radius n) (radius m) (4 - t)) := by
+    unfold barrierLerp
     fun_prop
   exact ((contDiff_polar_radius (sectorHi n)).comp h).contDiffOn.congr fun _ ht => loop_high ht
 
@@ -282,7 +283,7 @@ theorem barrierLoop_equal_radii_not_injOn (n : ℕ) :
   intro h
   have he : barrierLoop n n 1 = barrierLoop n n (3 / 2) := by
     rw [barrierLoop_one, loop_low (show (3 / 2 : ℝ) ∈ Icc 1 2 by norm_num)]
-    simp [lerp]
+    simp [barrierLerp]
   have bad := h (show (1 : ℝ) ∈ Ico 0 4 by norm_num)
     (show (3 / 2 : ℝ) ∈ Ico 0 4 by norm_num) he
   norm_num at bad
@@ -306,10 +307,14 @@ theorem barrierCurve_piecewiseSmoothJordan {n m : ℕ} (hnm : n < m) :
   · simpa using barrierLoop_image hnm
   · intro i hi
     interval_cases i
-    · simpa using (barrierLoop_smooth_inner n m).of_le (show (1 : WithTop ℕ∞) ≤ ⊤ from le_top)
-    · simpa using (barrierLoop_smooth_low n m).of_le (show (1 : WithTop ℕ∞) ≤ ⊤ from le_top)
-    · simpa using (barrierLoop_smooth_outer n m).of_le (show (1 : WithTop ℕ∞) ≤ ⊤ from le_top)
-    · simpa using (barrierLoop_smooth_high n m).of_le (show (1 : WithTop ℕ∞) ≤ ⊤ from le_top)
+    · norm_num
+      exact (barrierLoop_smooth_inner n m).of_le (show (1 : WithTop ℕ∞) ≤ ⊤ from le_top)
+    · norm_num
+      exact (barrierLoop_smooth_low n m).of_le (show (1 : WithTop ℕ∞) ≤ ⊤ from le_top)
+    · norm_num
+      exact (barrierLoop_smooth_outer n m).of_le (show (1 : WithTop ℕ∞) ≤ ⊤ from le_top)
+    · norm_num
+      exact (barrierLoop_smooth_high n m).of_le (show (1 : WithTop ℕ∞) ≤ ⊤ from le_top)
 
 /-- Exact thresholds with genuine simple piecewise-smooth enclosing loop witnesses. -/
 theorem synchronized_jordan_barrier_thresholds :
