@@ -1,0 +1,10 @@
+module
+
+public import Erdos514.SynchronizedBarriers
+
+#print axioms Erdos514.SynchronizedBarriers.enclosing_barrierCurve
+#print axioms Erdos514.SynchronizedBarriers.finiteSync_of_lt_d
+#print axioms Erdos514.SynchronizedBarriers.commonSeq_of_lt_b
+#print axioms Erdos514.SynchronizedBarriers.seqBarrierNumber_eq
+#print axioms Erdos514.SynchronizedBarriers.finBarrierNumber_eq
+#print axioms Erdos514.SynchronizedBarriers.synchronized_barrier_thresholds
