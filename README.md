@@ -1,4 +1,22 @@
-# Erdős Problem 514(iii)
+# Erdős Problem 514: how fast can an entire function grow along a path?
+
+Let `f` be a transcendental entire function, and let `M(r)` be its largest absolute value on the circle of radius `r`. Part (iii) of [Erdős Problem 514](https://www.erdosproblems.com/514) asks whether some path to infinity always keeps `|f|` above a fixed power of `M`.
+
+**The answer is no,** a classical result that goes back to Hayman. This repository proves it in Lean and then measures how badly it fails.
+
+| Result | Lean declaration |
+| --- | --- |
+| One explicit function defeats every positive power of `M`, on every path to infinity | [`directConstruction`](Erdos514/Transcendence.lean) |
+| No single unbounded comparison function, however slow, works for all `f` | [`not_exists_universal_comparison`](Solution.lean) |
+| The fewest comparison functions that together handle every `f` is exactly the **dominating number 𝔡** of set theory | [`exact_threshold_unconditional`](Erdos514/SectorSpikes.lean) |
+
+The last result links complex analysis to set theory: that minimum is uncountable and at most the size of the continuum. The same [cardinal package](CardinalSolution.lean) shows that any smaller family is defeated by one function.
+
+The [cardinal proof](https://github.com/Svyable/erdos-514/actions/runs/52378214770) and the [main proofs](https://github.com/Svyable/erdos-514/actions/runs/52378214698) passed CI on December 28, 2026. No mathematical priority is claimed. The unrestricted path-length question in part (ii) is not settled here; a full-disc variant is [registered separately](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-11-000027&version=1).
+
+Read the [manuscript](paper/erdos514.tex), or cite this work with [CITATION.cff](CITATION.cff). Full status, build steps and sources follow.
+
+## Part (iii) in detail
 
 Direct alternating-exponential counterexamples for the power and prescribed divergent comparison readings of Erdős 514(iii). The negative power and arbitrary-prescribed-comparison theorems are independently verified and merged. The unconditional adaptive positive theorem is independently verified and merged. The countable-family obstruction is Lean/axiom-verified and merged. The unconditional cardinal classification and small-menu strengthening are also Lean/axiom-verified and merged in PR #11, with independent cardinal replay passed (see Cardinal classification below).
 
